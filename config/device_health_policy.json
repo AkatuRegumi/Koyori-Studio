@@ -1,0 +1,64 @@
+{
+  "schema": "device_health_policy_v0_1",
+  "sample_interval_ms": 2000,
+  "stale_after_ms": 8000,
+  "cooldown_min_ms": 15000,
+  "cooldown_healthy_samples": 3,
+  "metrics": {
+    "GPU.temperature_core_c": {
+      "elevated": 75.0,
+      "hot": 84.0,
+      "critical": 92.0,
+      "hysteresis": 3.0,
+      "elevated_samples": 2,
+      "hot_samples": 2,
+      "critical_samples": 1
+    },
+    "GPU.temperature_memory_c": {
+      "elevated": 90.0,
+      "hot": 100.0,
+      "critical": 108.0,
+      "hysteresis": 4.0,
+      "elevated_samples": 2,
+      "hot_samples": 2,
+      "critical_samples": 1
+    },
+    "GPU.vram_used_pct": {
+      "elevated": 85.0,
+      "hot": 93.0,
+      "critical": 98.0,
+      "hysteresis": 3.0,
+      "elevated_samples": 2,
+      "hot_samples": 2,
+      "critical_samples": 2
+    },
+    "CPU.temperature_package_c": {
+      "elevated": 80.0,
+      "hot": 90.0,
+      "critical": 100.0,
+      "hysteresis": 4.0,
+      "elevated_samples": 2,
+      "hot_samples": 2,
+      "critical_samples": 1
+    },
+    "MEMORY.used_pct": {
+      "elevated": 80.0,
+      "hot": 90.0,
+      "critical": 97.0,
+      "hysteresis": 3.0,
+      "elevated_samples": 2,
+      "hot_samples": 2,
+      "critical_samples": 2
+    },
+    "STORAGE.used_pct": {
+      "elevated": 85.0,
+      "hot": 93.0,
+      "critical": 98.0,
+      "hysteresis": 2.0,
+      "elevated_samples": 1,
+      "hot_samples": 1,
+      "critical_samples": 1
+    }
+  },
+  "component_overrides": {}
+}

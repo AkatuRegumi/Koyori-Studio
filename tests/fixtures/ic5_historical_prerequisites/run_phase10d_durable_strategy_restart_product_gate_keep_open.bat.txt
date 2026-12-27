@@ -1,0 +1,138 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
+set "BLUEPRINT=examples\phase10_visual_strategy_live_product_gate_v4332\visual_strategy_live_product_gate.blueprint_v2.json"
+set "TARGET_REPORT=runs\latest\phase10d_visual_strategy_restart_surface_report.json"
+set "TARGET_TITLE=Automation Studio Phase 10 Live Strategy Arena"
+set "NATIVE_HOST=native\capture_host_wgc_gpu\bin\Release\automation_capture_host_wgc_gpu.exe"
+set "STRATEGY_MEMORY_PATH=%CD%\runs\latest\phase10d_durable_strategy_memory.json"
+set "AUTOMATION_STUDIO_STRATEGY_MEMORY_PATH=%STRATEGY_MEMORY_PATH%"
+
+if exist ".venv\Scripts\python.exe" (
+  set "PY=.venv\Scripts\python.exe"
+) else (
+  set "PY=python"
+)
+
+if /I "%~1"=="--reset" (
+  if exist "%STRATEGY_MEMORY_PATH%" del /q "%STRATEGY_MEMORY_PATH%"
+  echo [RESET] Isolated Phase 10D durable memory removed.
+)
+
+set "QT_QPA_PLATFORM=offscreen"
+
+echo Automation Studio Phase 10D Durable Strategy Repository / Restart Product Gate
+echo ============================================================================
+echo.
+echo [1/6] Compile/import sanity
+"%PY%" -m compileall -q ^
+  automation_studio\strategy_memory_repository.py ^
+  automation_studio\strategy_memory.py ^
+  automation_studio\canonical_application_run_service.py ^
+  automation_studio\input_diagnostic_projection.py ^
+  automation_studio\ui_qt\panels\runtime_debug_panel.py
+if errorlevel 1 goto :failed
+
+echo [2/6] Focused Phase 10D and adjacent Strategy Memory validation
+"%PY%" -m pytest -q ^
+  tests\test_v4332_phase10d_durable_strategy_repository.py ^
+  tests\test_v4332_phase10_live_visual_strategy_product_gate.py ^
+  tests\test_v4332_phase10_visual_strategy_arena.py ^
+  tests\test_v4332_phase10c_generic_strategy_episode_attribution.py ^
+  tests\test_v4332_phase10b_canonical_candidate_memory_wiring.py ^
+  tests\test_v4332_phase10a_strategy_decision_projection.py ^
+  tests\test_v4328_p6a_verified_strategy_memory_foundation.py ^
+  tests\test_v4329_p6b_verified_strategy_optimization_product_closure.py ^
+  tests\test_v4332_hotfix3_strategy_memory_revision_zero_terminal_commit.py ^
+  tests\test_v4227_declarative_candidate_evaluator.py ^
+  tests\test_intent_candidate_v02_multi_entity_arbitration.py ^
+  tests\test_v4212_intent_candidate_arbiter.py ^
+  tests\test_output_dispatch_final_admission.py ^
+  tests\test_intent_dispatch_admission_v01.py ^
+  tests\test_phase8b_canonical_keyboard_menu_cross_kind_preemption.py ^
+  tests\test_v4256_qt_u0_atomic_canonical_application_entry_switch.py ^
+  tests\test_runtime_debug_information_architecture_ui_contract.py
+if errorlevel 1 goto :failed
+
+set "QT_QPA_PLATFORM="
+
+echo [3/6] Architecture/version guards
+"%PY%" -c "from automation_studio.architecture_guard import guard_source_tree; r=guard_source_tree('.'); print('[OK] architecture guard passed' if r.ok else '\n'.join(i.format() for i in r.issues)); raise SystemExit(0 if r.ok else 1)"
+if errorlevel 1 goto :failed
+"%PY%" -m automation_studio.release_contract_version_decoupling_guard
+if errorlevel 1 goto :failed
+
+echo [4/6] Durable repository status
+if not exist "runs\latest" mkdir "runs\latest"
+"%PY%" -c "from automation_studio.strategy_memory_repository import DurableStrategyRepository; p=r'%STRATEGY_MEMORY_PATH%'; r=DurableStrategyRepository(p).load(); print('[OK] repository path=' + p); print('[OK] found=' + str(r.found) + ' blocked=' + str(r.blocked) + ' revision=' + str((r.state or {}).get('revision', 0))); raise SystemExit(0 if r.ok else 2)"
+if errorlevel 1 goto :repository_failed
+
+echo [5/6] Native WGC prerequisite and self-owned target
+if not exist "%NATIVE_HOST%" goto :native_missing
+"%PY%" -c "from automation_studio.services.window_service import WindowService; title='%TARGET_TITLE%'; matches=[w for w in WindowService().list_windows(include_noise=True) if w.title == title]; print('[OK] no stale Phase 10D target is open' if not matches else '[ERROR] close the existing Phase 10 live surface before retrying: count=' + str(len(matches))); raise SystemExit(0 if not matches else 2)"
+if errorlevel 1 goto :stale_target
+if exist "%TARGET_REPORT%" del /q "%TARGET_REPORT%"
+start "Phase 10D Restart Strategy Surface" "%PY%" -m automation_studio.phase10_visual_strategy_live_surface --report "%TARGET_REPORT%"
+"%PY%" -c "from automation_studio.semantic_real_toy_moveto_v4209 import wait_for_toy_window; from automation_studio.services.window_service import WindowService; from automation_studio.capture_source_registry import resolve_window_target; title='%TARGET_TITLE%'; wait_for_toy_window(title, 15.0); info=resolve_window_target(WindowService(), {'title_match': {'mode': 'exact', 'value': title}, 'window_class': '', 'process_executable': 'python.exe'}); print('[OK] live target ready: ' + info.title + ' ' + info.hwnd_hex)"
+if errorlevel 1 goto :target_failed
+
+echo [6/6] Launch normal Automation Studio product UI
+if not exist "%BLUEPRINT%" goto :failed
+start "Automation Studio Phase 10D Restart Gate" "%PY%" -m automation_studio.ui_qt.app --project "%BLUEPRINT%"
+
+echo.
+echo [OK] Phase 10D focused validation passed. Product uses the isolated durable repository:
+echo      %STRATEGY_MEMORY_PATH%
+echo.
+echo [FIRST PASS - CLEAN MEMORY]
+echo   Run this BAT once with --reset.
+echo   Enable live-test input and run exactly once with Emergency OFF.
+echo   EXPECT: HARVEST - H - visible failure; repository revision becomes 1.
+echo   After the run completes, CLOSE Automation Studio and the target surface.
+echo.
+echo [SECOND PASS - FRESH APPLICATION PROCESS]
+echo   Run this BAT again WITHOUT --reset.
+echo   Repository status above should report found=True revision=1.
+echo   Enable live-test input and run exactly once with Emergency OFF.
+echo   EXPECT: FARM - F - verified success on the FIRST run after restart.
+echo   This proves startup restore changes the fresh run utility without any disk read in Candidate/Arbiter.
+echo.
+echo [OPTIONAL HARD-PRIORITY CHECK]
+echo   Toggle Emergency ON and run once: EXPECT E / EMERGENCY HANDLED.
+echo   Run once more after it clears: EXPECT FARM again.
+echo.
+echo [GROUND TRUTH] %TARGET_REPORT%
+goto :end
+
+:repository_failed
+echo.
+echo [BLOCKED] Durable repository is corrupt, unsupported, or otherwise unavailable.
+echo The product fails closed: it will not overwrite or learn into that state.
+goto :end
+
+:native_missing
+echo.
+echo [BLOCKED] Native WGC host is missing: %NATIVE_HOST%
+echo Build it with build_native_wgc_gpu_surface_host_keep_open.bat and retry.
+goto :end
+
+:stale_target
+echo.
+echo [BLOCKED] An older target window is still open. Close it and retry.
+goto :end
+
+:target_failed
+echo.
+echo [BLOCKED] The self-owned target did not become uniquely resolvable.
+goto :end
+
+:failed
+echo.
+echo [FAILED] Phase 10D durable Strategy Repository focused validation failed.
+
+:end
+echo.
+pause
+endlocal

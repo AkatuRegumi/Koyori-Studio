@@ -1,0 +1,51 @@
+{
+  "baseline_release": "V4.406.0_GTP5_HOTFIX1",
+  "documents": {
+    "CURRENT_ROADMAP.md": {
+      "sha256": "08ee58636b674b23c34aa50b2085191abed7a55e31d9dc7931d5ad14b30a6c74",
+      "size": 17701459
+    },
+    "FEATURE_PARITY_MATRIX.md": {
+      "sha256": "53dc589db4939d27c99fbf063f766a110e13875be605f5cb6987c118e5e8bd99",
+      "size": 17607214
+    },
+    "LEGACY_V4_8_42_GAP_AUDIT.md": {
+      "sha256": "7e8f7ef81925a80c1ae48513c3143d5c2085d09c77361b598e3df4af59396393",
+      "size": 17262725
+    },
+    "PROJECT_HANDOFF_CURRENT.md": {
+      "sha256": "6d32d451506f71992b7d1972db6e6792c669781cfdccfc9d60d12c7df3366c8a",
+      "size": 19143268
+    },
+    "automation_studio/project_status.py": {
+      "sha256": "b28ec9f0f155b94bb9e14b1f9849410c50974782afc681ac564d09ed120463de",
+      "size": 2848217
+    },
+    "automation_studio/ui_surface.py": {
+      "sha256": "b3d19e71e50b90c0ecc9035b9b3d9a8a9e4c7ee1326750412d218a0a5a14b123",
+      "size": 759626
+    },
+    "docs/FEATURE_PARITY_AND_ENGINE_GAP.md": {
+      "sha256": "ecd25f066486bae3780f856a8b55ba73f52f4ee635b7a2957013113c124cf845",
+      "size": 17480543
+    },
+    "docs/HANDOFF_NOTES.md": {
+      "sha256": "c6d87b9ea653ed788051360b9269437264fb7a45baa84e3a603fa282c737fb30",
+      "size": 18148766
+    },
+    "docs/PROJECT_CURRENT_STATUS.md": {
+      "sha256": "5287ec224934a9d96390819929b442916d31a678b6d4dbd5e23b32b95c82d803",
+      "size": 17673875
+    },
+    "docs/REGRESSION_TEST_MATRIX.md": {
+      "sha256": "aa26e5f6fad088ef746019d8e90021d24840dec2f0734dfbb74f247408804ce2",
+      "size": 18165649
+    },
+    "docs/ROADMAP_V4.15_TO_V4.20.md": {
+      "sha256": "c16155394f522b81d7bd4841ee59727e89777b2e2f41e116fcaa7ba3e2346911",
+      "size": 23154534
+    }
+  },
+  "policy": "immutable_historical_release_documents_are_hash_sealed_and_must_not_be_rebased_from_current_tree",
+  "schema": "release_document_immutable_baselines_v1"
+}

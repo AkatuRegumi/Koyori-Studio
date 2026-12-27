@@ -1,0 +1,691 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P1C Supervised Broad-desktop Real Product Closure",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 80,
+    "dry_run": false,
+    "real_input": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Bounded observe/action loop",
+      "position": {
+        "x": 220,
+        "y": 0
+      },
+      "params": {
+        "max_cycles": 3,
+        "max_dispatches": 2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe virtual desktop",
+      "position": {
+        "x": 460,
+        "y": 0
+      },
+      "params": {
+        "source_id": "p1c_virtual_desktop_scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:p1c_virtual_desktop",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "p1c_virtual_desktop",
+          "coordinate_space": "screen",
+          "frame_max_age_ms": 1800,
+          "event_ttl_ms": 1800,
+          "state_ttl_ms": 1800,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.35,
+          "observers": [
+            {
+              "observer_id": "dynamic_green_target",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  38,
+                  220,
+                  95
+                ],
+                "tolerance": 12,
+                "min_pixels": 1200
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "target",
+                "entity_id": "p1c_dynamic_target"
+              }
+            },
+            {
+              "observer_id": "success_blue_coverage",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  32,
+                  92,
+                  255
+                ],
+                "tolerance": 12,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.p1c_success_blue_coverage",
+                "measurement_unit": "ratio"
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          }
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "p1c_resolution",
+          "required_coordinate_space": "screen",
+          "max_evidence_age_ms": 1800,
+          "minimum_confidence": 0.35,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "p1c_fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "dynamic_green_target": 20,
+            "success_blue_coverage": 10
+          },
+          "observer_type_priorities": {
+            "rgb_color_region": 10,
+            "rgb_region_coverage": 0
+          },
+          "position_merge_distance_px": 12.0,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "success_condition",
+      "spec": "logic.scene_state_path_condition",
+      "title": "Success blue coverage?",
+      "position": {
+        "x": 720,
+        "y": 0
+      },
+      "params": {
+        "path": "measurements.p1c_success_blue_coverage.value",
+        "operator": ">=",
+        "expected": 0.2,
+        "require_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "dynamic_target",
+      "spec": "target.from_scene_state",
+      "title": "Dynamic green target",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "navigation_path": "navigation.target_position",
+        "require_visible": true,
+        "require_fresh": true,
+        "offset_x": 0,
+        "offset_y": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "P1C supervised desktop policy",
+      "position": {
+        "x": 980,
+        "y": 500
+      },
+      "params": {
+        "resource_id": "p1c_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "mouse_move",
+      "spec": "input.mouse_move",
+      "title": "Move to observed target",
+      "position": {
+        "x": 1240,
+        "y": 0
+      },
+      "params": {
+        "target_mode": "connected_action_target",
+        "duration": 0.08
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "mouse_click",
+      "spec": "input.mouse_click",
+      "title": "Click observed target",
+      "position": {
+        "x": 1480,
+        "y": 0
+      },
+      "params": {
+        "target_mode": "connected_action_target",
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait",
+      "spec": "core.wait",
+      "title": "Wait for new pixels",
+      "position": {
+        "x": 1720,
+        "y": 0
+      },
+      "params": {
+        "seconds": 0.45
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "P1C verified",
+      "position": {
+        "x": 1000,
+        "y": -260
+      },
+      "params": {
+        "message": "P1C dynamic desktop target verified from a newer real frame"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "P1C failed closed",
+      "position": {
+        "x": 1480,
+        "y": 300
+      },
+      "params": {
+        "message": "P1C broad desktop goal failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Virtual desktop transport",
+      "position": {
+        "x": 80,
+        "y": 300
+      },
+      "params": {
+        "resource_id": "capture_transport_p1c"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "Foreground desktop output",
+      "position": {
+        "x": 80,
+        "y": 420
+      },
+      "params": {
+        "resource_id": "output_transport_p1c"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_gate",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_continue",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "continue",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_completed",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "completed",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_failed",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_condition",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "success_condition",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failed",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_condition_done",
+      "kind": "exec",
+      "src_node": "success_condition",
+      "src_port": "true",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_condition_target",
+      "kind": "exec",
+      "src_node": "success_condition",
+      "src_port": "false",
+      "dst_node": "dynamic_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_condition_failed",
+      "kind": "exec",
+      "src_node": "success_condition",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_move",
+      "kind": "exec",
+      "src_node": "dynamic_target",
+      "src_port": "success",
+      "dst_node": "mouse_move",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_failed",
+      "kind": "exec",
+      "src_node": "dynamic_target",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_click",
+      "kind": "exec",
+      "src_node": "mouse_move",
+      "src_port": "success",
+      "dst_node": "mouse_click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_failed",
+      "kind": "exec",
+      "src_node": "mouse_move",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_wait",
+      "kind": "exec",
+      "src_node": "mouse_click",
+      "src_port": "success",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_failed",
+      "kind": "exec",
+      "src_node": "mouse_click",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_gate",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_failed",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_condition",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "success_condition",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_target",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "dynamic_target",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_target_move",
+      "kind": "data",
+      "src_node": "dynamic_target",
+      "src_port": "target",
+      "dst_node": "mouse_move",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_target_click",
+      "kind": "data",
+      "src_node": "dynamic_target",
+      "src_port": "target",
+      "dst_node": "mouse_click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_policy_move",
+      "kind": "resource",
+      "src_node": "policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "mouse_move",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_policy_click",
+      "kind": "resource",
+      "src_node": "policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "mouse_click",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_transport",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport_mouse_move",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "mouse_move",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport_mouse_click",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "mouse_click",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "p1c_policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "P1C dynamic broad desktop policy",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "p1c_dynamic_desktop_goal",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "virtual_desktop",
+        "window_binding_id": "",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "mouse_move",
+          "mouse_click"
+        ],
+        "allowed_coordinate_spaces": [
+          "screen"
+        ],
+        "max_actions": 2,
+        "max_total_duration_ms": 12000,
+        "max_target_age_ms": 2500,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": "One run-scoped operator authorization; no standing permission."
+    },
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "P1C full virtual desktop pixels",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:p1c_virtual_desktop",
+        "source_kind": "virtual_desktop",
+        "coordinate_space": "screen",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Full virtual desktop MSS capture; no WindowBinding and no saved runtime coordinates."
+    },
+    {
+      "id": "capture_transport_p1c",
+      "resource_type": "capture_transport",
+      "name": "P1C explicit virtual desktop transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:p1c_mss_virtual_desktop",
+        "provider_id": "mss_virtual_desktop",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Backend-neutral capture transport authority."
+    },
+    {
+      "id": "output_transport_p1c",
+      "resource_type": "output_transport",
+      "name": "P1C explicit foreground output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:p1c_foreground",
+        "backend_id": "foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Technical output channel for supervised broad desktop actions."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": [],
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "project_uid": "p1c-supervised-broad-desktop-real-goal-v4318",
+    "description": "Normal Saved Blueprint: full virtual desktop pixels -> dynamic green target ActionTarget -> move/click -> newer blue frame verification.",
+    "p1c_contract": "normal_saved_blueprint_dynamic_virtual_desktop_perception_bounded_mouse_goal_newer_frame_verification_cleanup_v0_1",
+    "no_hardcoded_action_coordinates": true,
+    "no_hidden_target_api": true
+  }
+}

@@ -1,0 +1,37 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+echo Automation Studio / Koyori HD12C Explicit HD10E Admission + Durable LearnedBehaviorLibrary Installation
+echo ========================================================================================================================
+echo [INFO] HD12A and HD12B focused product-owned lifecycle gates are accepted. HD12C closes the same learning-lifecycle safety domain; no separate Full Local Regression was required between these focused slices.
+echo [INFO] HD12C exposes exact HD10D admission-ready candidates through authenticated Resident control and accepts only an explicit human or approved-project-policy HD10E decision.
+echo [INFO] Approved candidates reuse the existing HD10E LC1 Manifest materializer, then reuse the existing HD11A exact-byte LearnedBehaviorLibrary membership ingestion path. Rejected candidates remain terminal without Library membership.
+echo [INFO] LearnedCapabilityRegistry and SemanticIndex are NOT directly mutated by the learning service. They remain derived caches refreshed by the existing normal query path after Library membership changes.
+echo [INFO] No Blueprint authoring, RuntimePlan construction, Runner, Capture, FrameLease, input, or model authority is added. This BAT is a validator only and does not submit admission decisions or install learned knowledge on behalf of Koyori.
+echo.
+
+if exist ".venv\Scripts\python.exe" (set "PY=.venv\Scripts\python.exe") else (set "PY=python")
+
+echo [INFO] Running HD12C explicit admission / durable Library installation focused gate...
+"%PY%" -m pytest -q ^
+  tests/test_hd12c_resident_learned_capability_admission_installation.py ^
+  tests/test_hd12c_release_contract.py ^
+  tests/test_hd10e_human_demonstration_capability_candidate_admission_materialization.py ^
+  tests/test_hd11a_human_demonstration_learned_capability_library_ingestion.py ^
+  tests/test_hd12b_resident_learned_capability_grounding_verification.py ^
+  tests/test_hd12b_release_contract.py ^
+  tests/test_hd12a_resident_learned_capability_lifecycle.py ^
+  tests/test_hd12a_release_contract.py ^
+  tests/test_resident_product_process_entry_r1.py ^
+  tests/test_current_project_status_identity_shape.py ^
+  tests/test_v4332_release_contract.py
+if errorlevel 1 (echo. & echo [FAIL] HD12C focused gate failed & pause & exit /b 1)
+
+echo.
+echo [OK] HD12C EXPLICIT HD10E ADMISSION + DURABLE LEARNEDBEHAVIORLIBRARY INSTALLATION PASSED
+echo [INFO] The normal Resident-owned Human Demonstration lifecycle now reaches explicit HD10E admission and durable LearnedBehaviorLibrary installation without tools/hd*.py orchestration.
+echo [INFO] Registry / SemanticIndex remain existing derived query-owned paths; learned knowledge still has no direct execution authority.
+echo [INFO] HD12 safety domain is now ready for ONE Full Local Regression. If PASS, proceed to the independent Human Demonstration Learning Chapter Graduation Exam.
+pause
+endlocal

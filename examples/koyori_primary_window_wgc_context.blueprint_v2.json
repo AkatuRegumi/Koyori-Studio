@@ -1,0 +1,240 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Koyori Primary Window WGC Context",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 30000,
+    "description": "Read-only ON_DEMAND observation of the current ProductWindowTarget primary window through explicit WGC window capture."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_source_resource",
+      "spec": "resource.capture_source",
+      "title": "Primary Product Window CaptureSource",
+      "position": {
+        "x": 0,
+        "y": 90
+      },
+      "params": {
+        "resource_id": "capture_source_koyori_primary_window_wgc",
+        "source": "bound_auto"
+      },
+      "enabled": true,
+      "note": "Backend-neutral window_client source; concrete HWND comes only from ProductWindowTarget target_role=primary.",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Primary Window WGC CaptureTransport",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "resource_id": "capture_transport_koyori_primary_window_wgc"
+      },
+      "enabled": true,
+      "note": "Explicit WGC window transport. No fallback and no automatic backend selection.",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Primary Product Window Frame Probe",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "source_id": "koyori_primary_window_wgc_scene",
+        "required_fresh": true,
+        "capture_source_id": "",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "koyori_primary_window_wgc",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 5000,
+          "event_ttl_ms": 5000,
+          "state_ttl_ms": 5000,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0,
+          "observers": [],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          },
+          "observation_mode": "frame_probe_only"
+        }
+      },
+      "enabled": true,
+      "note": "Read-only fresh window frame/geometry context. ProductWindowTarget owns runtime target identity.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Primary Window Observation Complete",
+      "position": {
+        "x": 520,
+        "y": -40
+      },
+      "params": {
+        "message": "primary ProductWindowTarget WGC observation complete"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Primary Window Observation Failed",
+      "position": {
+        "x": 520,
+        "y": 80
+      },
+      "params": {
+        "message": "primary ProductWindowTarget WGC observation failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_done",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failed",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_source",
+      "kind": "resource",
+      "src_node": "capture_source_resource",
+      "src_port": "capture_source",
+      "dst_node": "scene",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "capture_source_koyori_primary_window_wgc",
+      "resource_type": "capture_source",
+      "name": "Koyori ProductWindowTarget primary window",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:koyori_primary_window_wgc",
+        "source_kind": "window_client",
+        "window_binding_id": "",
+        "target_role": "primary",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": "No saved HWND/title/class/process identity; runtime lease comes from ProductWindowTarget Authority."
+    },
+    {
+      "id": "capture_transport_koyori_primary_window_wgc",
+      "resource_type": "capture_transport",
+      "name": "Koyori ProductWindowTarget WGC window transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:koyori_primary_window_wgc",
+        "provider_id": "wgc_window",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": "Explicit CPU-visible WGC window capture for Resident observation/evidence. Native GPU preview remains a separate future product surface."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "koyori_primary_product_window_context",
+    "resident_context_source": true,
+    "capture_backend": "wgc_window",
+    "product_window_target_role": "primary",
+    "product_window_target_environment": {
+      "schema": "product_window_target_environment_identity_v0_1",
+      "target_role": "primary",
+      "identity_basis": "active_profile_id"
+    },
+    "real_input": false,
+    "runner_hotpath_changed": false,
+    "frame_probe_only": true,
+    "automatic_backend_selection": false,
+    "fallback": false,
+    "resource_graph_capture_parity": true
+  }
+}

@@ -1,0 +1,577 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P5C Real External Target Preparation / Loss / Rebind Product Closure",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "p5b_deterministic_target_rebind": true,
+    "run_timeout_ms": 8000
+  },
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "root_document_id": "project.p5c.root",
+    "p5_phase": "P5C",
+    "real_external_target": true,
+    "operator_armed_required": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": -980,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal",
+      "spec": "data.literal",
+      "title": "Real External Application Goal",
+      "position": {
+        "x": -760,
+        "y": 0
+      },
+      "params": {
+        "value": {
+          "schema": "environment_goal_request_v0_1",
+          "goal_id": "goal.p5c.real_external.browser.rebind",
+          "target": {
+            "schema": "target_descriptor_v0_1",
+            "kind": "application",
+            "application_id": "automation_studio.p5c.local_browser_target",
+            "title_contains": "Automation Studio P5C External Target"
+          },
+          "side_effect_policy": "LAUNCH_APPLICATION",
+          "preferred_strategies": [
+            "approved_application_launch"
+          ],
+          "constraints": {
+            "operator_presence_required": true,
+            "exact_application_allowlist_required": true,
+            "no_arbitrary_shell": true
+          }
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "operator_profile",
+      "spec": "resource.desktop_operator_profile",
+      "title": "P5C Operator Profile",
+      "position": {
+        "x": -700,
+        "y": -250
+      },
+      "params": {
+        "schema": "desktop_operator_profile_v0_1",
+        "profile_id": "desktop.operator.p5c.real_external",
+        "strategy_allowlist": [
+          "approved_application_launch",
+          "window_rebind"
+        ],
+        "side_effect_allowlist": [
+          "LAUNCH_APPLICATION",
+          "OBSERVE"
+        ],
+        "max_attempts": 2,
+        "binding_ttl_ms": 60000,
+        "require_exact_identity": true,
+        "manual_approval_required_for_launch": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "confirm",
+      "spec": "desktop.confirm_recovery",
+      "title": "Confirm recovered target consumption",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {
+        "x": 1280,
+        "y": 0
+      },
+      "params": {
+        "message": "P5C real external target prepared, lost, rebound and re-consumed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_goal",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "goal",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_prepare_exec",
+      "kind": "exec",
+      "src_node": "goal",
+      "src_port": "success",
+      "dst_node": "target_prepare",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_prepare_data",
+      "kind": "data",
+      "src_node": "goal",
+      "src_port": "value",
+      "dst_node": "target_prepare",
+      "dst_port": "goal_request",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_profile_prepare",
+      "kind": "resource",
+      "src_node": "operator_profile",
+      "src_port": "desktop_operator_profile",
+      "dst_node": "target_prepare",
+      "dst_port": "operator_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_prepare_consumer_exec",
+      "kind": "exec",
+      "src_node": "target_prepare",
+      "src_port": "ready",
+      "dst_node": "consumer_initial",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_prepare_consumer_binding",
+      "kind": "data",
+      "src_node": "target_prepare",
+      "src_port": "binding",
+      "dst_node": "consumer_initial",
+      "dst_port": "binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_prepare_consumer_ready_receipt",
+      "kind": "data",
+      "src_node": "target_prepare",
+      "src_port": "ready_receipt",
+      "dst_node": "consumer_initial",
+      "dst_port": "ready_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_prepare_consumer_health",
+      "kind": "data",
+      "src_node": "target_prepare",
+      "src_port": "health",
+      "dst_node": "consumer_initial",
+      "dst_port": "health",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_consumer_recover_exec",
+      "kind": "exec",
+      "src_node": "consumer_initial",
+      "src_port": "consumed",
+      "dst_node": "target_recovery",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_consumer_recover_signal",
+      "kind": "data",
+      "src_node": "consumer_initial",
+      "src_port": "unavailable_signal",
+      "dst_node": "target_recovery",
+      "dst_port": "unavailable_signal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_consumer_recover_request",
+      "kind": "data",
+      "src_node": "consumer_initial",
+      "src_port": "recovery_request",
+      "dst_node": "target_recovery",
+      "dst_port": "recovery_request",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_profile_recover",
+      "kind": "resource",
+      "src_node": "operator_profile",
+      "src_port": "desktop_operator_profile",
+      "dst_node": "target_recovery",
+      "dst_port": "operator_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_recover_consumer_exec",
+      "kind": "exec",
+      "src_node": "target_recovery",
+      "src_port": "recovered",
+      "dst_node": "consumer_recovered",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_recover_consumer_binding",
+      "kind": "data",
+      "src_node": "target_recovery",
+      "src_port": "binding",
+      "dst_node": "consumer_recovered",
+      "dst_port": "binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_recover_consumer_ready_receipt",
+      "kind": "data",
+      "src_node": "target_recovery",
+      "src_port": "ready_receipt",
+      "dst_node": "consumer_recovered",
+      "dst_port": "ready_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_recover_consumer_health",
+      "kind": "data",
+      "src_node": "target_recovery",
+      "src_port": "health",
+      "dst_node": "consumer_recovered",
+      "dst_port": "health",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_consumer_confirm_exec",
+      "kind": "exec",
+      "src_node": "consumer_recovered",
+      "src_port": "consumed",
+      "dst_node": "confirm",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_recovery_receipt_confirm",
+      "kind": "data",
+      "src_node": "target_recovery",
+      "src_port": "recovery_receipt",
+      "dst_node": "confirm",
+      "dst_port": "recovery_completed_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_consumption_receipt_confirm",
+      "kind": "data",
+      "src_node": "consumer_recovered",
+      "src_port": "consumption_receipt",
+      "dst_node": "confirm",
+      "dst_port": "target_consumption_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_confirm_done",
+      "kind": "exec",
+      "src_node": "confirm",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "subblueprints": [
+    {
+      "id": "prepare_definition",
+      "path": "target_prepare.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "consumer_definition",
+      "path": "target_consumer.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "recovery_definition",
+      "path": "target_recovery.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    }
+  ],
+  "subblueprint_instances": [
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "target_prepare",
+      "definition_ref": "prepare_definition",
+      "resolved_definition_document_id": "definition.p5c.target_prepare",
+      "pinned_interface_revision_or_hash": "sha256:p5c-target-prepare-interface-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": -100,
+        "y": 0
+      },
+      "inline_detail_offset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "semantic_role_metadata": {
+        "role": "desktop_operator_prepare",
+        "import_id": "import.desktop_operator.prepare"
+      }
+    },
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "consumer_initial",
+      "definition_ref": "consumer_definition",
+      "resolved_definition_document_id": "definition.p5c.target_consumer",
+      "pinned_interface_revision_or_hash": "sha256:p5c-target-consumer-interface-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": 180,
+        "y": 0
+      },
+      "inline_detail_offset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "semantic_role_metadata": {
+        "role": "target_consumer_initial",
+        "import_id": "import.desktop_target.consume.initial"
+      }
+    },
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "target_recovery",
+      "definition_ref": "recovery_definition",
+      "resolved_definition_document_id": "definition.p5c.target_recovery",
+      "pinned_interface_revision_or_hash": "sha256:p5c-target-recovery-interface-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": 460,
+        "y": 0
+      },
+      "inline_detail_offset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "semantic_role_metadata": {
+        "role": "desktop_operator_recover",
+        "import_id": "import.desktop_operator.recover"
+      }
+    },
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "consumer_recovered",
+      "definition_ref": "consumer_definition",
+      "resolved_definition_document_id": "definition.p5c.target_consumer",
+      "pinned_interface_revision_or_hash": "sha256:p5c-target-consumer-interface-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": 740,
+        "y": 0
+      },
+      "inline_detail_offset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "semantic_role_metadata": {
+        "role": "target_consumer_recovered",
+        "import_id": "import.desktop_target.consume.recovered"
+      }
+    }
+  ],
+  "project_capability_imports": [
+    {
+      "contract": "project_capability_import_v0_1",
+      "version": 1,
+      "import_id": "import.desktop_operator.prepare",
+      "capability_id": "capability.desktop_operator.prepare",
+      "instance_id": "target_prepare",
+      "pinned_capability_revision_or_hash": "sha256:p5c-target-prepare-capability-v1",
+      "invocation_timeout_ms": 30000,
+      "cancel_propagation": true,
+      "local_state_policy": "invocation_local_v0_1",
+      "result_policy": "typed_terminal_result_v0_1",
+      "cleanup_policy": "terminal_once_cleanup_v0_1",
+      "enabled": true,
+      "expected_port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "goal_request": "as.contract.data.environment_goal_request.v1",
+        "operator_profile": "as.contract.resource.desktop_operator_profile.v1",
+        "ready": "as.contract.exec.exec.v1",
+        "binding": "as.contract.data.resolved_target_binding.v1",
+        "ready_receipt": "as.contract.data.target_ready_receipt.v1",
+        "health": "as.contract.data.target_health_snapshot.v1"
+      },
+      "metadata": {
+        "call_site": "import.desktop_operator.prepare",
+        "p5_phase": "P5C"
+      }
+    },
+    {
+      "contract": "project_capability_import_v0_1",
+      "version": 1,
+      "import_id": "import.desktop_target.consume.initial",
+      "capability_id": "capability.desktop_target.consume",
+      "instance_id": "consumer_initial",
+      "pinned_capability_revision_or_hash": "sha256:p5c-target-consumer-capability-v1",
+      "invocation_timeout_ms": 15000,
+      "cancel_propagation": true,
+      "local_state_policy": "invocation_local_v0_1",
+      "result_policy": "typed_terminal_result_v0_1",
+      "cleanup_policy": "terminal_once_cleanup_v0_1",
+      "enabled": true,
+      "expected_port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "binding": "as.contract.data.resolved_target_binding.v1",
+        "ready_receipt": "as.contract.data.target_ready_receipt.v1",
+        "health": "as.contract.data.target_health_snapshot.v1",
+        "consumed": "as.contract.exec.exec.v1",
+        "consumption_receipt": "as.contract.data.target_consumption_receipt.v1",
+        "unavailable_signal": "as.contract.data.target_unavailable_signal.v1",
+        "recovery_request": "as.contract.data.recovery_request.v1"
+      },
+      "metadata": {
+        "call_site": "import.desktop_target.consume.initial",
+        "p5_phase": "P5C"
+      }
+    },
+    {
+      "contract": "project_capability_import_v0_1",
+      "version": 1,
+      "import_id": "import.desktop_operator.recover",
+      "capability_id": "capability.desktop_operator.recover",
+      "instance_id": "target_recovery",
+      "pinned_capability_revision_or_hash": "sha256:p5c-target-recovery-capability-v1",
+      "invocation_timeout_ms": 30000,
+      "cancel_propagation": true,
+      "local_state_policy": "invocation_local_v0_1",
+      "result_policy": "typed_terminal_result_v0_1",
+      "cleanup_policy": "terminal_once_cleanup_v0_1",
+      "enabled": true,
+      "expected_port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "unavailable_signal": "as.contract.data.target_unavailable_signal.v1",
+        "recovery_request": "as.contract.data.recovery_request.v1",
+        "operator_profile": "as.contract.resource.desktop_operator_profile.v1",
+        "recovered": "as.contract.exec.exec.v1",
+        "binding": "as.contract.data.resolved_target_binding.v1",
+        "ready_receipt": "as.contract.data.target_ready_receipt.v1",
+        "health": "as.contract.data.target_health_snapshot.v1",
+        "recovery_receipt": "as.contract.data.recovery_completed_receipt.v1"
+      },
+      "metadata": {
+        "call_site": "import.desktop_operator.recover",
+        "p5_phase": "P5C"
+      }
+    },
+    {
+      "contract": "project_capability_import_v0_1",
+      "version": 1,
+      "import_id": "import.desktop_target.consume.recovered",
+      "capability_id": "capability.desktop_target.consume",
+      "instance_id": "consumer_recovered",
+      "pinned_capability_revision_or_hash": "sha256:p5c-target-consumer-capability-v1",
+      "invocation_timeout_ms": 30000,
+      "cancel_propagation": true,
+      "local_state_policy": "invocation_local_v0_1",
+      "result_policy": "typed_terminal_result_v0_1",
+      "cleanup_policy": "terminal_once_cleanup_v0_1",
+      "enabled": true,
+      "expected_port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "binding": "as.contract.data.resolved_target_binding.v1",
+        "ready_receipt": "as.contract.data.target_ready_receipt.v1",
+        "health": "as.contract.data.target_health_snapshot.v1",
+        "consumed": "as.contract.exec.exec.v1",
+        "consumption_receipt": "as.contract.data.target_consumption_receipt.v1",
+        "unavailable_signal": "as.contract.data.target_unavailable_signal.v1",
+        "recovery_request": "as.contract.data.recovery_request.v1"
+      },
+      "metadata": {
+        "call_site": "import.desktop_target.consume.recovered",
+        "p5_phase": "P5C"
+      }
+    }
+  ]
+}

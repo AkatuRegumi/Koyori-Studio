@@ -1,0 +1,8 @@
+{
+  "schema": "resident_brain_controlled_workspace_config_v0_1",
+  "enabled": false,
+  "blueprint_artifact_dir": "runs/latest/resident_brain_controlled_workspace/blueprints",
+  "log_artifact_dir": "runs/latest/resident_brain_controlled_workspace/logs",
+  "workspaces": [],
+  "tasks": []
+}

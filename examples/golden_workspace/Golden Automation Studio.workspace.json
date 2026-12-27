@@ -1,0 +1,85 @@
+{
+  "schema": "automation_studio_workspace_v1",
+  "schema_version": 1,
+  "workspace_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "display_name": "Golden Workspace / 黄金工作区",
+  "project_memberships": [
+    {
+      "workspace_project_ref_id": "11111111111111111111111111111111",
+      "project_uid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "last_known_source_path": "projects/中文 项目 A.blueprint_v2.json",
+      "member_state": "AVAILABLE",
+      "visibility": "VISIBLE",
+      "display_alias": "项目 A"
+    },
+    {
+      "workspace_project_ref_id": "22222222222222222222222222222222",
+      "project_uid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "last_known_source_path": "projects/Project B.blueprint_v2.json",
+      "member_state": "AVAILABLE",
+      "visibility": "VISIBLE",
+      "display_alias": "Project B"
+    },
+    {
+      "workspace_project_ref_id": "33333333333333333333333333333333",
+      "project_uid": "cccccccccccccccccccccccccccccccc",
+      "last_known_source_path": "projects/Long 名称 Project C.blueprint_v2.json",
+      "member_state": "AVAILABLE",
+      "visibility": "VISIBLE",
+      "display_alias": "超长项目 C"
+    },
+    {
+      "workspace_project_ref_id": "44444444444444444444444444444444",
+      "project_uid": "dddddddddddddddddddddddddddddddd",
+      "last_known_source_path": "projects/缺失项目.blueprint_v2.json",
+      "member_state": "MISSING",
+      "visibility": "VISIBLE",
+      "display_alias": "缺失项目"
+    }
+  ],
+  "project_cell_positions": [
+    {
+      "workspace_project_ref_id": "11111111111111111111111111111111",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "workspace_project_ref_id": "22222222222222222222222222222222",
+      "x": 420.0,
+      "y": 260.0
+    },
+    {
+      "workspace_project_ref_id": "33333333333333333333333333333333",
+      "x": 840.0,
+      "y": 0.0
+    },
+    {
+      "workspace_project_ref_id": "44444444444444444444444444444444",
+      "x": 1260.0,
+      "y": 260.0
+    }
+  ],
+  "declared_editing_relations": [
+    {
+      "relation_id": "55555555555555555555555555555555",
+      "relation_kind": "DECLARED_NAVIGATION_REFERENCE",
+      "source_workspace_project_ref_id": "11111111111111111111111111111111",
+      "provenance": "explicit_user_edit",
+      "runtime_semantics": false,
+      "compiled": false,
+      "target_workspace_project_ref_id": "22222222222222222222222222222222"
+    },
+    {
+      "relation_id": "66666666666666666666666666666666",
+      "relation_kind": "DECLARED_RESOURCE_REFERENCE",
+      "source_workspace_project_ref_id": "22222222222222222222222222222222",
+      "provenance": "explicit_user_edit",
+      "runtime_semantics": false,
+      "compiled": false,
+      "resource_ref": "shared:model:demo"
+    }
+  ],
+  "revision_metadata": {
+    "revision": 0
+  }
+}

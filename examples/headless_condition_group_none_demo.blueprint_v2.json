@@ -1,0 +1,421 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.24.0 Headless ConditionGroup None Safety Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ConditionGroup evaluates external predicate adapters where all cases miss; none_matched must not create ActionTarget/input."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 280
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_res",
+      "spec": "resource.template_image",
+      "title": "模板资源：miss",
+      "position": {
+        "x": 0,
+        "y": -260
+      },
+      "params": {
+        "path": "assets/condition_group_missing.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_point",
+      "spec": "resource.color_point_set",
+      "title": "颜色点资源：miss",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "params": {
+        "space": "screen",
+        "points": [
+          {
+            "name": "sample",
+            "x": 370,
+            "y": 213,
+            "color": "#203040",
+            "tolerance": 4,
+            "enabled": true
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_match",
+      "spec": "vision.template_match",
+      "title": "模板条件：miss",
+      "position": {
+        "x": 300,
+        "y": -220
+      },
+      "params": {
+        "threshold": 0.99,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_predicate",
+      "spec": "condition.from_recognition",
+      "title": "模板识别转条件",
+      "position": {
+        "x": 620,
+        "y": -220
+      },
+      "params": {
+        "min_score": 0.99,
+        "require_match": true,
+        "emit_action_target": true,
+        "coordinate_space": "source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_match",
+      "spec": "vision.color_match",
+      "title": "颜色条件：hit",
+      "position": {
+        "x": 300,
+        "y": 120
+      },
+      "params": {
+        "threshold": 0.99,
+        "mock_x": 1,
+        "mock_y": 1,
+        "color": "#203040",
+        "tolerance": 4,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_predicate",
+      "spec": "condition.from_recognition",
+      "title": "颜色识别转条件",
+      "position": {
+        "x": 620,
+        "y": 120
+      },
+      "params": {
+        "min_score": 0.99,
+        "require_match": true,
+        "emit_action_target": true,
+        "coordinate_space": "source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_group",
+      "spec": "logic.condition_group",
+      "title": "Headless 条件组",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "case_1_enabled": true,
+        "case_1_name": "template_miss",
+        "case_1_type": "bool",
+        "case_2_enabled": true,
+        "case_2_name": "color_miss",
+        "case_2_type": "bool",
+        "case_3_enabled": false,
+        "case_4_enabled": false,
+        "case_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_condition",
+      "spec": "target.from_recognition",
+      "title": "条件组识别转目标",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "offset_x": 0,
+        "offset_y": 0,
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "Dry-run 点击",
+      "position": {
+        "x": 1680,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1980,
+        "y": 0
+      },
+      "params": {
+        "message": "headless condition_group action target dry-run ok"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_safe",
+      "spec": "core.log",
+      "title": "日志：安全路径",
+      "position": {
+        "x": 1320,
+        "y": 200
+      },
+      "params": {
+        "message": "headless condition_group none safety: no input executed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_group",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "condition_group",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_res",
+      "kind": "resource",
+      "src_node": "template_res",
+      "src_port": "template",
+      "dst_node": "template_match",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cap_template",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "template_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_result_predicate",
+      "kind": "data",
+      "src_node": "template_match",
+      "src_port": "result",
+      "dst_node": "template_predicate",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_point",
+      "kind": "resource",
+      "src_node": "color_point",
+      "src_port": "color_points",
+      "dst_node": "color_match",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cap_color",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "color_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_result_predicate",
+      "kind": "data",
+      "src_node": "color_match",
+      "src_port": "result",
+      "dst_node": "color_predicate",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_predicate_group",
+      "kind": "data",
+      "src_node": "template_predicate",
+      "src_port": "result",
+      "dst_node": "condition_group",
+      "dst_port": "case_1_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_predicate_group",
+      "kind": "data",
+      "src_node": "color_predicate",
+      "src_port": "result",
+      "dst_node": "condition_group",
+      "dst_port": "case_2_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_case2_target",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_2",
+      "dst_node": "target_from_condition",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_result_target",
+      "kind": "data",
+      "src_node": "condition_group",
+      "src_port": "recognition_result",
+      "dst_node": "target_from_condition",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_condition",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_safe",
+      "kind": "exec",
+      "src_node": "target_from_condition",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_condition",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_none_target",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "none_matched",
+      "dst_node": "target_from_condition",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

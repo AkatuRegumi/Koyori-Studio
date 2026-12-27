@@ -1,0 +1,191 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.4 Recognition Target Fallback Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "RecognitionResult miss -> fallback ActionTarget -> click_target demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_miss",
+      "spec": "resource.template_image",
+      "title": "模板：未命中",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/template_missing.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "probe_missing",
+      "spec": "vision.template_match",
+      "title": "识别失败",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.85,
+        "mock_hit": false,
+        "mock_score": 0.1,
+        "mock_x": 0,
+        "mock_y": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_fallback",
+      "spec": "target.from_recognition",
+      "title": "未命中转备用目标",
+      "position": {
+        "x": 640,
+        "y": 120
+      },
+      "params": {
+        "anchor": "center",
+        "require_match": false,
+        "allow_fallback": true,
+        "fallback_x": 50,
+        "fallback_y": 60,
+        "fallback_coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "点击备用目标",
+      "position": {
+        "x": 1000,
+        "y": 120
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：备用完成",
+      "position": {
+        "x": 1300,
+        "y": 120
+      },
+      "params": {
+        "message": "recognition target fallback demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_probe",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "probe_missing",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_probe",
+      "kind": "resource",
+      "src_node": "template_miss",
+      "src_port": "template",
+      "dst_node": "probe_missing",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_probe_failure_target",
+      "kind": "exec",
+      "src_node": "probe_missing",
+      "src_port": "failure",
+      "dst_node": "target_fallback",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_probe_result_target",
+      "kind": "data",
+      "src_node": "probe_missing",
+      "src_port": "result",
+      "dst_node": "target_fallback",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_fallback",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_fallback",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

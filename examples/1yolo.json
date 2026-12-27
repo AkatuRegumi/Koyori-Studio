@@ -1,0 +1,240 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "未命名蓝图",
+  "entry_node": "start",
+  "settings": {
+    "description": "Blank Blueprint v2 project. Add nodes from the palette to begin."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": -593.315516472899,
+        "y": -179.5785781209759
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log",
+      "spec": "core.log",
+      "title": "日志",
+      "position": {
+        "x": 531.7978238663839,
+        "y": -70.21144844200592
+      },
+      "params": {
+        "message": "hello"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait",
+      "spec": "core.wait",
+      "title": "等待",
+      "position": {
+        "x": 189.34010967099252,
+        "y": 190.91560455574054
+      },
+      "params": {
+        "seconds": 10.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "yolo_model",
+      "spec": "resource.yolo_model",
+      "title": "YOLO 模型资源",
+      "position": {
+        "x": -244.01896666905,
+        "y": -248.23195392634136
+      },
+      "params": {
+        "resource_id": "",
+        "path": "",
+        "backend_id": "auto",
+        "device": "auto",
+        "labels": [],
+        "enabled": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "yolo_detect",
+      "spec": "vision.yolo_detect",
+      "title": "YOLO 目标检测",
+      "position": {
+        "x": 156.0454769231941,
+        "y": -228.9364558581355
+      },
+      "params": {
+        "backend_id": "auto",
+        "backend_timeout_ms": 15000,
+        "confidence_threshold": 0.25,
+        "iou_threshold": 0.45,
+        "class_filter": [],
+        "max_detections": 100,
+        "selection_mode": "best_confidence",
+        "coordinate_space": "screen",
+        "mock_ok": true,
+        "mock_label": "target",
+        "mock_class_id": 0,
+        "mock_confidence": 0.95,
+        "mock_x": 12,
+        "mock_y": 18,
+        "mock_width": 64,
+        "mock_height": 48
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_source_ref_copy",
+      "spec": "resource.capture_source",
+      "title": "截图源资源",
+      "position": {
+        "x": -268.01726324866297,
+        "y": -76.09262064007117
+      },
+      "params": {
+        "resource_id": "capture_source",
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "引用资源：新截图源",
+      "ui": {}
+    },
+    {
+      "id": "region_ref_copy",
+      "spec": "resource.region",
+      "title": "区域资源",
+      "position": {
+        "x": -269.90580326073984,
+        "y": 49.810046831716456
+      },
+      "params": {
+        "resource_id": "region",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "space": "screen"
+      },
+      "enabled": true,
+      "note": "引用资源：新区域",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_yolo_model_model_yolo_detect_model",
+      "kind": "resource",
+      "src_node": "yolo_model",
+      "src_port": "model",
+      "dst_node": "yolo_detect",
+      "dst_port": "model",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_start_success_yolo_detect_exec_in",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "yolo_detect",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_yolo_detect_success_log_exec_in",
+      "kind": "exec",
+      "src_node": "yolo_detect",
+      "src_port": "success",
+      "dst_node": "log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_source_ref_copy_capture_source_yolo_detect_capture_source",
+      "kind": "resource",
+      "src_node": "capture_source_ref_copy",
+      "src_port": "capture_source",
+      "dst_node": "yolo_detect",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_region_ref_copy_region_yolo_detect_region",
+      "kind": "resource",
+      "src_node": "region_ref_copy",
+      "src_port": "region",
+      "dst_node": "yolo_detect",
+      "dst_port": "region",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "新截图源",
+      "value": {
+        "source_type": "auto",
+        "region": {
+          "x": 0,
+          "y": 0,
+          "w": 2560,
+          "h": 1440
+        },
+        "region_space": "screen"
+      },
+      "note": ""
+    },
+    {
+      "id": "region",
+      "resource_type": "region",
+      "name": "新区域",
+      "value": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 2560.0,
+        "h": 1440.0,
+        "coordinate_space": "screen"
+      },
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {},
+  "subblueprints": [
+    {
+      "id": "child_1template_json",
+      "path": "1template.json",
+      "alias": "未命名蓝图",
+      "enabled": true,
+      "note": "V4.34.6.2 UI reference"
+    }
+  ]
+}

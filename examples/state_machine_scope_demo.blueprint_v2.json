@@ -1,0 +1,242 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.17.0 StateMachine Scope Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "StateMachine v0.1 sets menu -> battle and EventBus events inherit active scope.",
+    "state_machine": {
+      "enabled": true,
+      "initial_state": "menu",
+      "default_scope": "inline",
+      "scopes": [
+        {
+          "id": "menu",
+          "states": [
+            "menu"
+          ],
+          "source_nodes": [
+            "menu_match"
+          ]
+        },
+        {
+          "id": "battle",
+          "states": [
+            "battle"
+          ],
+          "source_nodes": [
+            "battle_match"
+          ]
+        }
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "enter_menu",
+      "spec": "state.set",
+      "title": "进入 menu",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "state_id": "menu",
+        "scope": "menu"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "to_battle",
+      "spec": "state.transition",
+      "title": "切到 battle",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "from_state": "menu",
+        "to_state": "battle",
+        "scope": "battle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "assert_battle",
+      "spec": "state.assert",
+      "title": "确认 battle",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "params": {
+        "expected_state": "battle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scope_status",
+      "spec": "monitor.scope_status",
+      "title": "作用域状态",
+      "position": {
+        "x": 1160,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "battle_match",
+      "spec": "vision.template_match",
+      "title": "battle 识别",
+      "position": {
+        "x": 1460,
+        "y": 0
+      },
+      "params": {
+        "mock_hit": true,
+        "mock_score": 0.95,
+        "mock_x": 500,
+        "mock_y": 300,
+        "threshold": 0.85
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1760,
+        "y": 0
+      },
+      "params": {
+        "message": "state machine scope demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 1160,
+        "y": 180
+      },
+      "params": {
+        "message": "state machine scope demo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_menu",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "enter_menu",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_menu_battle",
+      "kind": "exec",
+      "src_node": "enter_menu",
+      "src_port": "success",
+      "dst_node": "to_battle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_battle_assert",
+      "kind": "exec",
+      "src_node": "to_battle",
+      "src_port": "success",
+      "dst_node": "assert_battle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_assert_scope",
+      "kind": "exec",
+      "src_node": "assert_battle",
+      "src_port": "success",
+      "dst_node": "scope_status",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_assert_fail",
+      "kind": "exec",
+      "src_node": "assert_battle",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scope_match",
+      "kind": "exec",
+      "src_node": "scope_status",
+      "src_port": "success",
+      "dst_node": "battle_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_log",
+      "kind": "exec",
+      "src_node": "battle_match",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

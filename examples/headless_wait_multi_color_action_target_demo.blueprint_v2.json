@@ -1,0 +1,274 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.23.3 Headless WaitMultiColorMatch ActionTarget Polling Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Headless wait_multi_color_match polls synthetic frames until all configured screen color points match, then routes the first point/anchor to target.from_recognition and input.click_target dry-run."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "colors",
+      "spec": "resource.color_point_set",
+      "title": "颜色点集",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "params": {
+        "space": "screen",
+        "points": [
+          {
+            "name": "anchor",
+            "x": 370,
+            "y": 213,
+            "color": "#F0AA5A"
+          },
+          {
+            "name": "guard_a",
+            "x": 384,
+            "y": 226,
+            "color": "#67D39E"
+          },
+          {
+            "name": "guard_b",
+            "x": 356,
+            "y": 202,
+            "color": "#2F80ED"
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_multi_color_match",
+      "spec": "vision.wait_multi_color_match",
+      "title": "Headless 等待多颜色点",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.99,
+        "tolerance": 4,
+        "match_mode": "all",
+        "coordinate_space": "screen",
+        "timeout": 0.2,
+        "interval": 0.1
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_wait_multi_color",
+      "spec": "target.from_recognition",
+      "title": "等待多颜色转目标",
+      "position": {
+        "x": 820,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "offset_x": 0,
+        "offset_y": 0,
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "Dry-run 点击",
+      "position": {
+        "x": 1240,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1540,
+        "y": 0
+      },
+      "params": {
+        "message": "headless wait_multi_color_match action target dry-run ok"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 820,
+        "y": 180
+      },
+      "params": {
+        "message": "headless wait_multi_color_match action target dry-run failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_wait_multi_color",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "wait_multi_color_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_wait_multi_color",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "wait_multi_color_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_colors_wait_multi_color",
+      "kind": "resource",
+      "src_node": "colors",
+      "src_port": "color_points",
+      "dst_node": "wait_multi_color_match",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_multi_color_success_target",
+      "kind": "exec",
+      "src_node": "wait_multi_color_match",
+      "src_port": "success",
+      "dst_node": "target_from_wait_multi_color",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_multi_color_failure_log",
+      "kind": "exec",
+      "src_node": "wait_multi_color_match",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_multi_color_result_target",
+      "kind": "data",
+      "src_node": "wait_multi_color_match",
+      "src_port": "result",
+      "dst_node": "target_from_wait_multi_color",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_wait_multi_color",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_wait_multi_color",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_wait_multi_color",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

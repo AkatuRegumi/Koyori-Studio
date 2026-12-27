@@ -1,0 +1,115 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Golden Decision Definition",
+  "entry_node": "record_decision",
+  "settings": {},
+  "nodes": [
+    {
+      "id": "record_decision",
+      "spec": "variable.set",
+      "title": "Record deterministic decision",
+      "position": {
+        "x": 115.0,
+        "y": -235.0
+      },
+      "params": {
+        "name": "golden_decision",
+        "value": "fallback_decision",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {},
+  "blueprint_interface": {
+    "contract": "canonical_blueprint_interface_v0_1",
+    "version": 1,
+    "interface_id": "golden_decision_interface",
+    "definition_document_id": "definition.golden.decision",
+    "revision_or_hash": "sha256:golden-decision-v1",
+    "description": "",
+    "ports": [
+      {
+        "interface_port_id": "start",
+        "display_name": "Start",
+        "direction": "input",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "observation",
+        "display_name": "Observation",
+        "direction": "input",
+        "edge_kind": "data",
+        "port_type": "string",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "completed",
+        "display_name": "Completed",
+        "direction": "output",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "decision",
+        "display_name": "Decision",
+        "direction": "output",
+        "edge_kind": "data",
+        "port_type": "string",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      }
+    ],
+    "bindings": [
+      {
+        "interface_port_id": "start",
+        "internal_node_id": "record_decision",
+        "internal_port_id": "exec_in",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "observation",
+        "internal_node_id": "record_decision",
+        "internal_port_id": "value",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "completed",
+        "internal_node_id": "record_decision",
+        "internal_port_id": "success",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "decision",
+        "internal_node_id": "record_decision",
+        "internal_port_id": "value",
+        "binding_mode": "exact_endpoint"
+      }
+    ]
+  }
+}

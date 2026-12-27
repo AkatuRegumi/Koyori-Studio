@@ -1,0 +1,185 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Koyori HD Graduation Panel Semantic Observation",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "description": "Read-only semantic observation source for the external graduation target. Test asset only; core code contains no target-specific branch."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0.0,
+        "y": 80.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Panel Semantic Observation",
+      "position": {
+        "x": 220.0,
+        "y": 80.0
+      },
+      "params": {
+        "source_id": "hd_graduation_panel_semantic_scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:hd_graduation_target",
+        "observer_profile_id": "observer_profile:hd_graduation_panel_state",
+        "perception_profile": {},
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "hd_graduation_panel_resolution",
+          "required_coordinate_space": "window_client",
+          "max_evidence_age_ms": 1000,
+          "minimum_confidence": 0.5,
+          "low_confidence_status": "rejected"
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "hd_graduation_panel_no_fusion",
+          "enabled": false
+        }
+      },
+      "enabled": true,
+      "note": "Read-only product observation; no input or business action.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Semantic SceneState Ready",
+      "position": {
+        "x": 440.0,
+        "y": 80.0
+      },
+      "params": {
+        "message": "semantic observation complete"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_done",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "capture_source:hd_graduation_target",
+      "resource_type": "capture_source",
+      "name": "HD Graduation Target Window Client",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:hd_graduation_target",
+        "source_kind": "window_client",
+        "window_binding_id": "",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001",
+        "target_role": "primary"
+      },
+      "note": "Full client area so Scene A/B layout changes do not change the semantic observer."
+    },
+    {
+      "id": "observer_profile:hd_graduation_panel_state",
+      "resource_type": "observer_profile",
+      "name": "HD Graduation Panel State Observer",
+      "value": {
+        "profile_id": "observer_profile:hd_graduation_panel_state",
+        "schema_version": "unified_perception_profile_v0_2",
+        "source_id": "hd_graduation_panel_state",
+        "coordinate_space": "window_client",
+        "frame_max_age_ms": 1000,
+        "event_ttl_ms": 1000,
+        "state_ttl_ms": 1000,
+        "target_loss_tolerance_frames": 0,
+        "minimum_confidence": 0.5,
+        "observation_mode": "observer_scene",
+        "scope": {
+          "environment_contract_id": "env.ui.panel_control.v1",
+          "test_surface": "human_demonstration_graduation"
+        },
+        "observers": [
+          {
+            "observer_id": "hd_graduation_panel_open_blue",
+            "observer_type": "rgb_color_region",
+            "enabled": true,
+            "params": {
+              "target_rgb": [
+                32,
+                92,
+                255
+              ],
+              "tolerance": 8,
+              "min_pixels": 60
+            },
+            "output": {
+              "kind": "presence_flag",
+              "scene_path": "ui.panel.open",
+              "present_value": true
+            }
+          }
+        ],
+        "diagnostics": {
+          "telemetry": {
+            "enabled": false
+          }
+        },
+        "capture_backend": {
+          "schema_version": "explicit_mss_window_client_capture_profile_v0_1",
+          "provider_id": "mss_window_client",
+          "enabled": true,
+          "allow_real_capture": true,
+          "allow_fallback": false,
+          "coordinate_space": "window_client"
+        }
+      },
+      "note": "Asset-level visual definition. No fixed coordinate; open-blue presence maps to ui.panel.open with authoritative negative evidence when absent."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "read_only_semantic_observation_test_asset",
+    "real_input": false,
+    "graduation_test_asset": true,
+    "core_target_specific_branch": false
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P6A Verified Strategy Memory Foundation",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "p6a_verified_strategy_memory": true,
+    "run_timeout_ms": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {"x": -1080, "y": 0},
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal",
+      "spec": "data.literal",
+      "title": "Typed EnvironmentGoalRequest",
+      "position": {"x": -860, "y": 0},
+      "params": {
+        "value": {
+          "schema": "environment_goal_request_v0_1",
+          "goal_id": "goal.p6a.resolve.editor",
+          "target": {
+            "schema": "target_descriptor_v0_1",
+            "kind": "window",
+            "binding_key": "editor.primary",
+            "process_name": "notepad.exe",
+            "title_contains": "P6A Strategy Target"
+          },
+          "side_effect_policy": "OBSERVE",
+          "preferred_strategies": ["known_binding", "window_rebind"],
+          "constraints": {
+            "operator_presence_required": true,
+            "environment_identity": "environment.p6a.synthetic"
+          }
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "operator_profile",
+      "spec": "resource.desktop_operator_profile",
+      "title": "Approved Desktop Strategies",
+      "position": {"x": -820, "y": -240},
+      "params": {
+        "schema": "desktop_operator_profile_v0_1",
+        "profile_id": "desktop.operator.p6a.safe",
+        "strategy_allowlist": ["known_binding", "window_rebind"],
+        "side_effect_allowlist": ["OBSERVE"],
+        "max_attempts": 2,
+        "binding_ttl_ms": 5000,
+        "require_exact_identity": true,
+        "manual_approval_required_for_launch": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "optimization_policy",
+      "spec": "resource.strategy_optimization_policy",
+      "title": "Verified Optimization Policy",
+      "position": {"x": -590, "y": -240},
+      "params": {
+        "schema": "strategy_optimization_policy_v0_1",
+        "policy_id": "strategy.memory.p6a.reliability_first",
+        "min_verified_episodes": 2,
+        "minimum_stable_window_ms": 100,
+        "max_history_per_signature": 64,
+        "reliability_first": true,
+        "reject_user_correction": true,
+        "require_downstream_consumption": true,
+        "require_binding_verified": true,
+        "cas_commit_required": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "select_strategy",
+      "spec": "strategy.select_approved_strategy",
+      "title": "Select from Immutable Memory Snapshot",
+      "position": {"x": -520, "y": 0},
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolve",
+      "spec": "desktop.resolve_target",
+      "title": "Resolve with Selected Strategy",
+      "position": {"x": -180, "y": 0},
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "consume",
+      "spec": "desktop.consume_target_binding",
+      "title": "Downstream Consumes Binding",
+      "position": {"x": 150, "y": 0},
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "commit_episode",
+      "spec": "strategy.commit_verified_episode",
+      "title": "Terminal Verified Episode CAS Commit",
+      "position": {"x": 480, "y": 0},
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "confirm_commit",
+      "spec": "strategy.confirm_memory_commit",
+      "title": "Confirm Typed Memory Commit",
+      "position": {"x": 820, "y": 0},
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {"x": 1110, "y": 0},
+      "params": {"message": "P6A verified strategy memory commit complete"},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {"id": "e_start_goal", "kind": "exec", "src_node": "start", "src_port": "success", "dst_node": "goal", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_goal_select_exec", "kind": "exec", "src_node": "goal", "src_port": "success", "dst_node": "select_strategy", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_goal_select_data", "kind": "data", "src_node": "goal", "src_port": "value", "dst_node": "select_strategy", "dst_port": "goal_request", "enabled": true, "label": "", "note": ""},
+    {"id": "e_profile_select_resource", "kind": "resource", "src_node": "operator_profile", "src_port": "desktop_operator_profile", "dst_node": "select_strategy", "dst_port": "operator_profile", "enabled": true, "label": "", "note": ""},
+    {"id": "e_policy_select_resource", "kind": "resource", "src_node": "optimization_policy", "src_port": "strategy_optimization_policy", "dst_node": "select_strategy", "dst_port": "optimization_policy", "enabled": true, "label": "", "note": ""},
+    {"id": "e_select_resolve_exec", "kind": "exec", "src_node": "select_strategy", "src_port": "success", "dst_node": "resolve", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_select_resolve_goal", "kind": "data", "src_node": "select_strategy", "src_port": "optimized_goal_request", "dst_node": "resolve", "dst_port": "goal_request", "enabled": true, "label": "", "note": ""},
+    {"id": "e_profile_resolve_resource", "kind": "resource", "src_node": "operator_profile", "src_port": "desktop_operator_profile", "dst_node": "resolve", "dst_port": "operator_profile", "enabled": true, "label": "", "note": ""},
+    {"id": "e_resolve_consume_exec", "kind": "exec", "src_node": "resolve", "src_port": "success", "dst_node": "consume", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_resolve_consume_binding", "kind": "data", "src_node": "resolve", "src_port": "resolved_binding", "dst_node": "consume", "dst_port": "resolved_binding", "enabled": true, "label": "", "note": ""},
+    {"id": "e_resolve_consume_ready", "kind": "data", "src_node": "resolve", "src_port": "ready_receipt", "dst_node": "consume", "dst_port": "ready_receipt", "enabled": true, "label": "", "note": ""},
+    {"id": "e_resolve_consume_health", "kind": "data", "src_node": "resolve", "src_port": "health_snapshot", "dst_node": "consume", "dst_port": "health_snapshot", "enabled": true, "label": "", "note": ""},
+    {"id": "e_consume_commit_exec", "kind": "exec", "src_node": "consume", "src_port": "success", "dst_node": "commit_episode", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_select_commit_receipt", "kind": "data", "src_node": "select_strategy", "src_port": "selection_receipt", "dst_node": "commit_episode", "dst_port": "selection_receipt", "enabled": true, "label": "", "note": ""},
+    {"id": "e_resolve_commit_binding", "kind": "data", "src_node": "resolve", "src_port": "resolved_binding", "dst_node": "commit_episode", "dst_port": "resolved_binding", "enabled": true, "label": "", "note": ""},
+    {"id": "e_resolve_commit_ready", "kind": "data", "src_node": "resolve", "src_port": "ready_receipt", "dst_node": "commit_episode", "dst_port": "ready_receipt", "enabled": true, "label": "", "note": ""},
+    {"id": "e_resolve_commit_health", "kind": "data", "src_node": "resolve", "src_port": "health_snapshot", "dst_node": "commit_episode", "dst_port": "health_snapshot", "enabled": true, "label": "", "note": ""},
+    {"id": "e_consume_commit_receipt", "kind": "data", "src_node": "consume", "src_port": "consumption_receipt", "dst_node": "commit_episode", "dst_port": "consumption_receipt", "enabled": true, "label": "", "note": ""},
+    {"id": "e_policy_commit_resource", "kind": "resource", "src_node": "optimization_policy", "src_port": "strategy_optimization_policy", "dst_node": "commit_episode", "dst_port": "optimization_policy", "enabled": true, "label": "", "note": ""},
+    {"id": "e_commit_confirm_exec", "kind": "exec", "src_node": "commit_episode", "src_port": "success", "dst_node": "confirm_commit", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_commit_confirm_episode", "kind": "data", "src_node": "commit_episode", "src_port": "episode_receipt", "dst_node": "confirm_commit", "dst_port": "episode_receipt", "enabled": true, "label": "", "note": ""},
+    {"id": "e_commit_confirm_commit", "kind": "data", "src_node": "commit_episode", "src_port": "commit_receipt", "dst_node": "confirm_commit", "dst_port": "commit_receipt", "enabled": true, "label": "", "note": ""},
+    {"id": "e_confirm_done", "kind": "exec", "src_node": "confirm_commit", "src_port": "success", "dst_node": "done", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""}
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {"root_document_id": "project.p6a.root"}
+}

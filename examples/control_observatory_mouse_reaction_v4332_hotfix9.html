@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Automation Studio Mouse Reaction Observatory</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter, Segoe UI, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #151923; color: white; }
+  body { user-select: none; }
+  #field { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(150, 35, 45); }
+  #target { display: none; width: 320px; height: 210px; border-radius: 24px; background: rgb(32, 92, 255); box-shadow: 0 0 0 8px rgba(255,255,255,.14), 0 25px 80px rgba(0,0,0,.42); place-items: center; font-weight: 800; font-size: 32px; }
+  #overlay { position: fixed; left: 20px; top: 20px; width: 360px; background: rgba(7,10,16,.88); border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 16px; z-index: 5; }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  p { margin: 5px 0 12px; color: #cbd4e5; line-height: 1.4; }
+  .metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .metric { border-radius: 10px; background: rgba(255,255,255,.08); padding: 9px; font-size: 12px; }
+  .metric b { display:block; font-size:20px; margin-top:3px; }
+  button { border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.12); color: white; padding: 9px 12px; cursor:pointer; margin-right:6px; }
+  #report { display:none; position: fixed; inset: 0; background: rgb(0, 224, 255); color: #03131a; place-items: center; z-index: 4; }
+  #reportCard { width:min(760px,88vw); background:rgba(255,255,255,.9); border-radius:22px; padding:26px; box-shadow:0 25px 90px rgba(0,0,0,.28); }
+  pre { max-height: 280px; overflow:auto; background:#07101a; color:#dfeaff; padding:12px; border-radius:12px; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="field"><div id="target">CLICK BLUE</div></div>
+<section id="overlay">
+  <h1>Mouse Reaction Observatory</h1>
+  <p>Click Start, then switch to Automation Studio. The benchmark begins after an 8 second countdown. Automation Studio sees pixels only.</p>
+  <div class="metrics">
+    <div class="metric">Round<b id="round">0/50</b></div>
+    <div class="metric">False starts<b id="falseStarts">0</b></div>
+    <div class="metric">Last ms<b id="lastLatency">-</b></div>
+  </div>
+  <div style="margin-top:12px"><button id="start">Start benchmark</button><span id="status">Idle</span></div>
+</section>
+<div id="report"><div id="reportCard"><h1>REACTION BENCHMARK COMPLETE</h1><div id="summary"></div><button id="copy">Copy report JSON</button><button id="download">Download JSON</button><pre id="json"></pre></div></div>
+<script>
+(() => {
+  'use strict';
+  const roundsTotal = 50;
+  const state = {
+    schema: 'automation_studio_mouse_reaction_ground_truth_v0_1',
+    seed: 433209,
+    rounds_total: roundsTotal,
+    started_epoch_ms: 0,
+    finished_epoch_ms: 0,
+    false_starts: 0,
+    misses: 0,
+    rounds: [],
+  };
+  let seed = state.seed >>> 0;
+  let running = false, active = false, round = 0, spawnEpoch = 0, timer = null;
+  const $ = id => document.getElementById(id);
+  function rand() { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; }
+  function percentile(values, q) { if (!values.length) return null; const a=[...values].sort((x,y)=>x-y); const i=Math.min(a.length-1,Math.max(0,Math.ceil(q*a.length)-1)); return Math.round(a[i]*100)/100; }
+  function update() { $('round').textContent = `${Math.min(round, roundsTotal)}/${roundsTotal}`; $('falseStarts').textContent=state.false_starts; }
+  function scheduleNext() {
+    active = false;
+    $('target').style.display='none';
+    $('field').style.background='rgb(150, 35, 45)';
+    const delay = 500 + Math.round(rand()*900);
+    $('status').textContent = `Waiting · ${delay} ms randomized delay`;
+    timer = setTimeout(spawn, delay);
+  }
+  function spawn() {
+    if (!running) return;
+    round += 1;
+    active = true;
+    spawnEpoch = Date.now();
+    $('target').style.display='grid';
+    $('status').textContent='BLUE ACTIVE';
+    update();
+  }
+  function complete() {
+    running=false; active=false; clearTimeout(timer); state.finished_epoch_ms=Date.now();
+    $('target').style.display='none'; $('overlay').style.display='none'; $('report').style.display='grid';
+    const lat=state.rounds.filter(x=>x.hit).map(x=>x.latency_ms);
+    state.summary={hits:lat.length, misses:state.misses, false_starts:state.false_starts, mean_ms:lat.length?Math.round(lat.reduce((a,b)=>a+b,0)/lat.length*100)/100:null, p50_ms:percentile(lat,.50), p95_ms:percentile(lat,.95), p99_ms:percentile(lat,.99), max_ms:lat.length?Math.max(...lat):null};
+    const json=JSON.stringify(state,null,2); $('json').textContent=json;
+    $('summary').innerHTML=`<p>Hits <b>${state.summary.hits}/${roundsTotal}</b> · p50 <b>${state.summary.p50_ms} ms</b> · p95 <b>${state.summary.p95_ms} ms</b> · max <b>${state.summary.max_ms} ms</b></p>`;
+    window.__CONTROL_OBSERVATORY_REPORT__=JSON.parse(json);
+  }
+  function start() {
+    if (running) return;
+    running=true; state.started_epoch_ms=Date.now()+8000; $('start').disabled=true;
+    let remaining=8; $('status').textContent=`Starts in ${remaining}s`;
+    const countdown=setInterval(()=>{ remaining-=1; $('status').textContent=`Starts in ${remaining}s`; if(remaining<=0){clearInterval(countdown); scheduleNext();}},1000);
+  }
+  $('field').addEventListener('mousedown', (event) => {
+    if (!running) return;
+    const epoch=Date.now();
+    if (!active) { state.false_starts += 1; clearTimeout(timer); scheduleNext(); update(); return; }
+    const rect=$('target').getBoundingClientRect();
+    const hit=event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
+    const row={round_id:round, target_spawn_epoch_ms:spawnEpoch, click_epoch_ms:epoch, latency_ms:epoch-spawnEpoch, click_x:event.screenX, click_y:event.screenY, client_x:event.clientX, client_y:event.clientY, hit};
+    state.rounds.push(row); $('lastLatency').textContent=row.latency_ms;
+    if (!hit) { state.misses+=1; update(); return; }
+    active=false;
+    if (round>=roundsTotal) complete(); else scheduleNext();
+  }, true);
+  $('start').addEventListener('click', start);
+  async function copy(){const text=JSON.stringify(state,null,2); try{await navigator.clipboard.writeText(text);}catch{prompt('Copy JSON',text);}}
+  $('copy').addEventListener('click',copy);
+  $('download').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mouse_reaction_${Date.now()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+  update();
+})();
+</script>
+</body>
+</html>

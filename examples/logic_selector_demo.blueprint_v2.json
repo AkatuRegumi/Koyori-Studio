@@ -1,0 +1,162 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.0 Logic Selector Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Selector demo with explicit fixed candidate ports."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "selector",
+      "spec": "logic.selector",
+      "title": "多路选择",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "default_a": false,
+        "default_b": true,
+        "default_c": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_a",
+      "spec": "core.log",
+      "title": "日志：A",
+      "position": {
+        "x": 620,
+        "y": -160
+      },
+      "params": {
+        "message": "selector case A"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_b",
+      "spec": "core.log",
+      "title": "日志：B",
+      "position": {
+        "x": 620,
+        "y": 0
+      },
+      "params": {
+        "message": "selector case B"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_c",
+      "spec": "core.log",
+      "title": "日志：C",
+      "position": {
+        "x": 620,
+        "y": 160
+      },
+      "params": {
+        "message": "selector case C"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fallback",
+      "spec": "core.log",
+      "title": "日志：Fallback",
+      "position": {
+        "x": 620,
+        "y": 320
+      },
+      "params": {
+        "message": "selector fallback"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_selector",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "selector",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_selector_a",
+      "kind": "exec",
+      "src_node": "selector",
+      "src_port": "case_a",
+      "dst_node": "log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_selector_b",
+      "kind": "exec",
+      "src_node": "selector",
+      "src_port": "case_b",
+      "dst_node": "log_b",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_selector_c",
+      "kind": "exec",
+      "src_node": "selector",
+      "src_port": "case_c",
+      "dst_node": "log_c",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_selector_fallback",
+      "kind": "exec",
+      "src_node": "selector",
+      "src_port": "fallback",
+      "dst_node": "log_fallback",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

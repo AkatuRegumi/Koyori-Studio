@@ -1,0 +1,319 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.6.1 Watcher MultiTemplate Resource Input Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Multiple template_image resource nodes connect to watcher.multi_template_match.templates (PortSpec.multiple=True)."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "tmpl_low",
+      "spec": "resource.template_image",
+      "title": "模板：低优先",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "name": "resource_low",
+        "path": "assets/resource_low.png",
+        "priority": 10,
+        "threshold": 0.8,
+        "mock_hit": true,
+        "mock_score": 0.95,
+        "mock_x": 410,
+        "mock_y": 210,
+        "mock_width": 80,
+        "mock_height": 40,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "tmpl_priority",
+      "spec": "resource.template_image",
+      "title": "模板：高优先",
+      "position": {
+        "x": 0,
+        "y": 320
+      },
+      "params": {
+        "name": "resource_priority",
+        "path": "assets/resource_priority.png",
+        "priority": 80,
+        "threshold": 0.8,
+        "mock_hit": true,
+        "mock_score": 0.9,
+        "mock_x": 660,
+        "mock_y": 380,
+        "mock_width": 120,
+        "mock_height": 60,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_multi",
+      "spec": "watcher.multi_template_match",
+      "title": "Watcher 多模板资源输入",
+      "position": {
+        "x": 360,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "multi_template_resource_watcher",
+        "selection_mode": "priority_then_score",
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_poll",
+      "spec": "monitor.poll_once",
+      "title": "Monitor 单次轮询",
+      "position": {
+        "x": 740,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "multi_template_resource_monitor"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_event",
+      "spec": "target.from_watcher_event",
+      "title": "Watcher 事件转目标",
+      "position": {
+        "x": 1080,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "multi_template_resource_watcher",
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_event": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_target",
+      "spec": "target.debug_log",
+      "title": "目标调试",
+      "position": {
+        "x": 1420,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1740,
+        "y": 0
+      },
+      "params": {
+        "message": "watcher multi template resource input demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 1080,
+        "y": 180
+      },
+      "params": {
+        "message": "watcher multi template resource input demo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_multi",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_low_watch",
+      "kind": "resource",
+      "src_node": "tmpl_low",
+      "src_port": "template",
+      "dst_node": "watch_multi",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_priority_watch",
+      "kind": "resource",
+      "src_node": "tmpl_priority",
+      "src_port": "template",
+      "dst_node": "watch_multi",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_poll",
+      "kind": "exec",
+      "src_node": "watch_multi",
+      "src_port": "success",
+      "dst_node": "monitor_poll",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_fail",
+      "kind": "exec",
+      "src_node": "watch_multi",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_poll",
+      "kind": "data",
+      "src_node": "watch_multi",
+      "src_port": "result",
+      "dst_node": "monitor_poll",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_target",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "event",
+      "dst_node": "target_from_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_fail",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "no_event",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_result_target",
+      "kind": "data",
+      "src_node": "monitor_poll",
+      "src_port": "result",
+      "dst_node": "target_from_event",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_debug",
+      "kind": "exec",
+      "src_node": "target_from_event",
+      "src_port": "success",
+      "dst_node": "debug_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_event",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_debug",
+      "kind": "data",
+      "src_node": "target_from_event",
+      "src_port": "target",
+      "dst_node": "debug_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_done",
+      "kind": "exec",
+      "src_node": "debug_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

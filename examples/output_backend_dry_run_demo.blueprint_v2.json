@@ -1,0 +1,148 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.7 OutputBackend DryRun Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ActionTarget -> click_target and hotkey both produce OutputBackend/InputResult v1 dry-run diagnostics."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "point",
+      "spec": "target.point",
+      "title": "输出目标点",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "x": 320,
+        "y": 180,
+        "coordinate_space": "screen",
+        "source_label": "output_backend_demo"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click",
+      "spec": "input.click_target",
+      "title": "点击目标 dry-run",
+      "position": {
+        "x": 640,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "hotkey",
+      "spec": "input.hotkey",
+      "title": "热键 dry-run",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "keys": "ctrl+s"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1300,
+        "y": 0
+      },
+      "params": {
+        "message": "output backend dry run demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_point",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "point",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_click",
+      "kind": "exec",
+      "src_node": "point",
+      "src_port": "success",
+      "dst_node": "click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_click_target",
+      "kind": "data",
+      "src_node": "point",
+      "src_port": "target",
+      "dst_node": "click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_hotkey",
+      "kind": "exec",
+      "src_node": "click",
+      "src_port": "success",
+      "dst_node": "hotkey",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_hotkey_done",
+      "kind": "exec",
+      "src_node": "hotkey",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

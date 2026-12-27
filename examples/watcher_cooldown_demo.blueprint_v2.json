@@ -1,0 +1,208 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.2.1 Watcher Cooldown Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Same-name Watcher cooldown suppresses an immediate duplicate trigger."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_first",
+      "spec": "watcher.color_match",
+      "title": "Watcher 首次命中",
+      "position": {
+        "x": 330,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "cooldown_color_watcher",
+        "mock_hit": true,
+        "mock_score": 0.96,
+        "mock_x": 260,
+        "mock_y": 180,
+        "color": "#B97879",
+        "tolerance": 16,
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1,
+        "cooldown": 1.0,
+        "rearm_on_disappear": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_duplicate",
+      "spec": "watcher.color_match",
+      "title": "Watcher 冷却抑制",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "cooldown_color_watcher",
+        "mock_hit": true,
+        "mock_score": 0.96,
+        "mock_x": 260,
+        "mock_y": 180,
+        "color": "#B97879",
+        "tolerance": 16,
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1,
+        "cooldown": 1.0,
+        "rearm_on_disappear": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_suppressed",
+      "spec": "monitor.wait_event",
+      "title": "Monitor 消费冷却结果",
+      "position": {
+        "x": 1040,
+        "y": 80
+      },
+      "params": {
+        "monitor_name": "cooldown_color_monitor",
+        "timeout_ms": 0,
+        "interval_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_cooldown",
+      "spec": "core.log",
+      "title": "日志：冷却成功",
+      "position": {
+        "x": 1380,
+        "y": 120
+      },
+      "params": {
+        "message": "watcher cooldown demo suppressed duplicate trigger"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_unexpected",
+      "spec": "core.log",
+      "title": "日志：意外重复",
+      "position": {
+        "x": 1040,
+        "y": -120
+      },
+      "params": {
+        "message": "watcher cooldown demo duplicate unexpectedly triggered"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_first",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_first_second",
+      "kind": "exec",
+      "src_node": "watch_first",
+      "src_port": "success",
+      "dst_node": "watch_duplicate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dup_unexpected",
+      "kind": "exec",
+      "src_node": "watch_duplicate",
+      "src_port": "success",
+      "dst_node": "log_unexpected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dup_monitor",
+      "kind": "exec",
+      "src_node": "watch_duplicate",
+      "src_port": "failure",
+      "dst_node": "monitor_suppressed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dup_result_monitor",
+      "kind": "data",
+      "src_node": "watch_duplicate",
+      "src_port": "result",
+      "dst_node": "monitor_suppressed",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_event",
+      "kind": "exec",
+      "src_node": "monitor_suppressed",
+      "src_port": "event",
+      "dst_node": "log_unexpected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_timeout",
+      "kind": "exec",
+      "src_node": "monitor_suppressed",
+      "src_port": "timeout",
+      "dst_node": "log_cooldown",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

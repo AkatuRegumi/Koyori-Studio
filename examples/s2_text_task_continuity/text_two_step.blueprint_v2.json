@@ -1,0 +1,1486 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "S2 · 临时文本两步任务",
+  "entry_node": "start_a",
+  "settings": {
+    "real_input": true,
+    "dry_run": false,
+    "run_timeout_ms": 45000,
+    "description": "S2 disposable text task: real OCR SceneState -> two bounded semantic edits -> causal verification -> durable task receipts. No Strategy Memory commit."
+  },
+  "nodes": [
+    {
+      "id": "start_a",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0.0,
+        "y": 100.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "rules_source_a",
+      "spec": "data.literal",
+      "title": "Editable entry: two legal candidate strategies",
+      "position": {
+        "x": 0.0,
+        "y": -180.0
+      },
+      "params": {
+        "value": [
+          {
+            "rule_id": "text_edit_a",
+            "enabled": true,
+            "conditions": [
+              {
+                "path": "text.display.value",
+                "operator": "eq",
+                "expected": "13579"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "text_edit.delete_backward",
+              "semantic_kind": "delete_backward",
+              "priority": 50,
+              "utility": 50,
+              "confidence": {
+                "$scene": "text.display.confidence",
+                "default": 0.8
+              },
+              "dedupe_key": "text_edit:a",
+              "retention_policy": "persistent_until_terminal",
+              "interruptible": true,
+              "source_evidence_ids": {
+                "$scene": "text.display.evidence_ids",
+                "default": []
+              },
+              "payload": {
+                "semantic_action": "delete_backward"
+              }
+            }
+          },
+          {
+            "rule_id": "text_edit_b",
+            "enabled": true,
+            "conditions": [
+              {
+                "path": "text.display.value",
+                "operator": "eq",
+                "expected": "1359"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "text_edit.delete_forward",
+              "semantic_kind": "delete_forward",
+              "priority": 50,
+              "utility": 50,
+              "confidence": {
+                "$scene": "text.display.confidence",
+                "default": 0.8
+              },
+              "dedupe_key": "text_edit:b",
+              "retention_policy": "persistent_until_terminal",
+              "interruptible": true,
+              "source_evidence_ids": {
+                "$scene": "text.display.evidence_ids",
+                "default": []
+              },
+              "payload": {
+                "semantic_action": "delete_forward"
+              }
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "binding_source_a",
+      "spec": "data.literal",
+      "title": "One semantic key, same goal and causal verifier",
+      "position": {
+        "x": 0.0,
+        "y": -10.0
+      },
+      "params": {
+        "value": [
+          {
+            "binding_id": "binding:s2:text:a",
+            "intent_kind": "text_edit.delete_backward",
+            "executor_ref": "executor.semantic_action",
+            "executor_kind": "atomic_executor",
+            "task_type": "action",
+            "enabled": true,
+            "dry_run_only": false,
+            "priority": 100,
+            "payload_defaults": {
+              "semantic_action": "delete_backward",
+              "verification": {
+                "path": "text.display.value",
+                "operator": "eq",
+                "expected": "1359",
+                "required_fresh": true
+              },
+              "press_ms": 60,
+              "max_verify_attempts": 3,
+              "verify_interval_ms": 80
+            }
+          },
+          {
+            "binding_id": "binding:s2:text:b",
+            "intent_kind": "text_edit.delete_forward",
+            "executor_ref": "executor.semantic_action",
+            "executor_kind": "atomic_executor",
+            "task_type": "action",
+            "enabled": true,
+            "dry_run_only": false,
+            "priority": 100,
+            "payload_defaults": {
+              "semantic_action": "delete_forward",
+              "verification": {
+                "path": "text.display.value",
+                "operator": "eq",
+                "expected": "135",
+                "required_fresh": true
+              },
+              "press_ms": 60,
+              "max_verify_attempts": 3,
+              "verify_interval_ms": 80
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle_gate_a",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "有界循环",
+      "position": {
+        "x": 180.0,
+        "y": 100.0
+      },
+      "params": {
+        "max_cycles": 2,
+        "max_dispatches": 2,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source_a",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Document OCR SceneState Source",
+      "position": {
+        "x": 360.0,
+        "y": 100.0
+      },
+      "params": {
+        "source_id": "s2_text_scene_a",
+        "required_fresh": true,
+        "capture_source_id": "",
+        "observer_profile_id": "",
+        "evidence_resolution_profile_id": "",
+        "evidence_fusion_profile_id": "",
+        "temporal_scene_profile_id": "",
+        "perception_profile": {},
+        "evidence_resolution_profile": {},
+        "evidence_fusion_profile": {},
+        "temporal_scene_profile": {}
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "candidate_eval_a",
+      "spec": "orchestrator.declarative_candidate_evaluator",
+      "title": "Visual Candidates + Memory Soft Utility",
+      "position": {
+        "x": 540.0,
+        "y": 100.0
+      },
+      "params": {
+        "rules": [],
+        "now_ms": 0,
+        "default_candidate_ttl_ms": 800
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter_a",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "IntentArbiter — Priority Before Memory Utility",
+      "position": {
+        "x": 720.0,
+        "y": 100.0
+      },
+      "params": {
+        "scene_fresh": true,
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_open_a",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "目标打开/替换",
+      "position": {
+        "x": 900.0,
+        "y": 100.0
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "dispatch_a",
+      "spec": "orchestrator.active_goal_dispatch",
+      "title": "Dispatch - Generic Verified Atomic Action",
+      "position": {
+        "x": 1080.0,
+        "y": 100.0
+      },
+      "params": {
+        "executor_bindings": [],
+        "execute": true,
+        "dispatch_via_controller_task": false,
+        "allow_real_input": true,
+        "now_ms": 0,
+        "ttl_ms": 8000,
+        "dispatch_by_binding_kind": false,
+        "runner_managed_inflight": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_close_a",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "目标反馈关闭",
+      "position": {
+        "x": 1260.0,
+        "y": 100.0
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "kept_log_a",
+      "spec": "core.log",
+      "title": "保持活动目标",
+      "position": {
+        "x": 1440.0,
+        "y": -80.0
+      },
+      "params": {
+        "message": "deferred goal remains active for next policy cycle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolved_log_a",
+      "spec": "core.log",
+      "title": "目标完成",
+      "position": {
+        "x": 1440.0,
+        "y": 20.0
+      },
+      "params": {
+        "message": "goal resolved; next cycle re-evaluates policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled_log_a",
+      "spec": "core.log",
+      "title": "目标取消",
+      "position": {
+        "x": 1440.0,
+        "y": 120.0
+      },
+      "params": {
+        "message": "goal cancelled"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed_log_a",
+      "spec": "core.log",
+      "title": "目标失败",
+      "position": {
+        "x": 1440.0,
+        "y": 220.0
+      },
+      "params": {
+        "message": "goal failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "no_goal_log_a",
+      "spec": "core.log",
+      "title": "无目标",
+      "position": {
+        "x": 1440.0,
+        "y": 320.0
+      },
+      "params": {
+        "message": "No eligible text edit: expected document text 13579 or 1359; no input dispatched"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failure_log_a",
+      "spec": "core.fail",
+      "title": "链路失败",
+      "position": {
+        "x": 1260.0,
+        "y": 420.0
+      },
+      "params": {
+        "reason": "S2 text task lacks complete causal effect evidence; no automatic replay"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "complete_log_a",
+      "spec": "core.log",
+      "title": "循环完成",
+      "position": {
+        "x": 540.0,
+        "y": 420.0
+      },
+      "params": {
+        "message": "S2 两个文本效果步骤已完成；核对两个因果 Receipt 与 Journal"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding_ref_a",
+      "spec": "resource.window_binding",
+      "title": "Live Window Binding",
+      "position": {
+        "x": 100.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_window_binding"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_source_ref_a",
+      "spec": "resource.capture_source",
+      "title": "Live Capture Source",
+      "position": {
+        "x": 270.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_capture_source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport_ref_a",
+      "spec": "resource.capture_transport",
+      "title": "CPU WGC Capture Transport",
+      "position": {
+        "x": 440.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_capture_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "observer_profile_ref_a",
+      "spec": "resource.observer_profile",
+      "title": "Live Observer Profile",
+      "position": {
+        "x": 610.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_observer_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolution_profile_ref_a",
+      "spec": "resource.evidence_resolution_profile",
+      "title": "Live Resolution Profile",
+      "position": {
+        "x": 780.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_resolution_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "fusion_profile_ref_a",
+      "spec": "resource.evidence_fusion_profile",
+      "title": "Live Fusion Profile",
+      "position": {
+        "x": 950.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_fusion_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "game_controls_ref_a",
+      "spec": "resource.game_control_profile",
+      "title": "Live Game Controls",
+      "position": {
+        "x": 1120.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_game_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "input_policy_ref_a",
+      "spec": "resource.input_execution_policy",
+      "title": "Live Input Policy",
+      "position": {
+        "x": 1290.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_input_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport_ref_a",
+      "spec": "resource.output_transport",
+      "title": "Live Output Transport",
+      "position": {
+        "x": 1460.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "s2_text_output_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "between_steps",
+      "spec": "core.wait",
+      "title": "步骤 A 已释放输入：8 秒受控取消窗口",
+      "position": {
+        "x": 1200.0,
+        "y": 450.0
+      },
+      "params": {
+        "seconds": 8.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_rules_a",
+      "kind": "exec",
+      "src_node": "start_a",
+      "src_port": "success",
+      "dst_node": "rules_source_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_rules_bind_a",
+      "kind": "exec",
+      "src_node": "rules_source_a",
+      "src_port": "success",
+      "dst_node": "binding_source_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_bind_gate_a",
+      "kind": "exec",
+      "src_node": "binding_source_a",
+      "src_port": "success",
+      "dst_node": "cycle_gate_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_continue_a",
+      "kind": "exec",
+      "src_node": "cycle_gate_a",
+      "src_port": "continue",
+      "dst_node": "between_steps",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_complete_a",
+      "kind": "exec",
+      "src_node": "cycle_gate_a",
+      "src_port": "completed",
+      "dst_node": "complete_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_fail_a",
+      "kind": "exec",
+      "src_node": "cycle_gate_a",
+      "src_port": "failure",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_ok_a",
+      "kind": "exec",
+      "src_node": "scene_source_a",
+      "src_port": "success",
+      "dst_node": "candidate_eval_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_fail_a",
+      "kind": "exec",
+      "src_node": "scene_source_a",
+      "src_port": "failure",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_ok_a",
+      "kind": "exec",
+      "src_node": "candidate_eval_a",
+      "src_port": "success",
+      "dst_node": "arbiter_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_fail_a",
+      "kind": "exec",
+      "src_node": "candidate_eval_a",
+      "src_port": "failure",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_selected_a",
+      "kind": "exec",
+      "src_node": "arbiter_a",
+      "src_port": "selected",
+      "dst_node": "goal_open_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_kept_a",
+      "kind": "exec",
+      "src_node": "arbiter_a",
+      "src_port": "kept_active",
+      "dst_node": "goal_open_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_none_a",
+      "kind": "exec",
+      "src_node": "arbiter_a",
+      "src_port": "no_candidate",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_fail_a",
+      "kind": "exec",
+      "src_node": "arbiter_a",
+      "src_port": "failure",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_activated_a",
+      "kind": "exec",
+      "src_node": "goal_open_a",
+      "src_port": "activated",
+      "dst_node": "dispatch_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_kept_a",
+      "kind": "exec",
+      "src_node": "goal_open_a",
+      "src_port": "kept_active",
+      "dst_node": "dispatch_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_replaced_a",
+      "kind": "exec",
+      "src_node": "goal_open_a",
+      "src_port": "replaced",
+      "dst_node": "dispatch_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_resolved_a",
+      "kind": "exec",
+      "src_node": "goal_open_a",
+      "src_port": "resolved",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_failed_a",
+      "kind": "exec",
+      "src_node": "goal_open_a",
+      "src_port": "goal_failed",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_cancelled_a",
+      "kind": "exec",
+      "src_node": "goal_open_a",
+      "src_port": "cancelled",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_none_a",
+      "kind": "exec",
+      "src_node": "goal_open_a",
+      "src_port": "no_goal",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_fail_a",
+      "kind": "exec",
+      "src_node": "goal_open_a",
+      "src_port": "failure",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_unbound_a",
+      "kind": "exec",
+      "src_node": "dispatch_a",
+      "src_port": "unbound",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_none_a",
+      "kind": "exec",
+      "src_node": "dispatch_a",
+      "src_port": "no_goal",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_terminal_a",
+      "kind": "exec",
+      "src_node": "dispatch_a",
+      "src_port": "terminal_goal",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_budget_a",
+      "kind": "exec",
+      "src_node": "dispatch_a",
+      "src_port": "budget_exhausted",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_fail_a",
+      "kind": "exec",
+      "src_node": "dispatch_a",
+      "src_port": "failure",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_kept_a",
+      "kind": "exec",
+      "src_node": "goal_close_a",
+      "src_port": "kept_active",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_resolved_a",
+      "kind": "exec",
+      "src_node": "goal_close_a",
+      "src_port": "resolved",
+      "dst_node": "resolved_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_failed_a",
+      "kind": "exec",
+      "src_node": "goal_close_a",
+      "src_port": "goal_failed",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_cancelled_a",
+      "kind": "exec",
+      "src_node": "goal_close_a",
+      "src_port": "cancelled",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_none_a",
+      "kind": "exec",
+      "src_node": "goal_close_a",
+      "src_port": "no_goal",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_fail_a",
+      "kind": "exec",
+      "src_node": "goal_close_a",
+      "src_port": "failure",
+      "dst_node": "failure_log_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_kept_loop_a",
+      "kind": "exec",
+      "src_node": "kept_log_a",
+      "src_port": "success",
+      "dst_node": "cycle_gate_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolved_loop_a",
+      "kind": "exec",
+      "src_node": "resolved_log_a",
+      "src_port": "success",
+      "dst_node": "cycle_gate_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cancelled_loop_a",
+      "kind": "exec",
+      "src_node": "cancelled_log_a",
+      "src_port": "success",
+      "dst_node": "cycle_gate_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_failed_loop_a",
+      "kind": "exec",
+      "src_node": "failed_log_a",
+      "src_port": "success",
+      "dst_node": "cycle_gate_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_none_loop_a",
+      "kind": "exec",
+      "src_node": "no_goal_log_a",
+      "src_port": "success",
+      "dst_node": "cycle_gate_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_rules_a",
+      "kind": "data",
+      "src_node": "rules_source_a",
+      "src_port": "value",
+      "dst_node": "candidate_eval_a",
+      "dst_port": "rules",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_a",
+      "kind": "data",
+      "src_node": "scene_source_a",
+      "src_port": "scene_state",
+      "dst_node": "candidate_eval_a",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates_a",
+      "kind": "data",
+      "src_node": "candidate_eval_a",
+      "src_port": "candidates",
+      "dst_node": "arbiter_a",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_fresh_a",
+      "kind": "data",
+      "src_node": "candidate_eval_a",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter_a",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active_self_a",
+      "kind": "data",
+      "src_node": "arbiter_a",
+      "src_port": "active_intent",
+      "dst_node": "arbiter_a",
+      "dst_port": "current_active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_terminal_to_arbiter_a",
+      "kind": "data",
+      "src_node": "goal_close_a",
+      "src_port": "closed_goal",
+      "dst_node": "arbiter_a",
+      "dst_port": "terminal_goal_record",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_intent_open_a",
+      "kind": "data",
+      "src_node": "arbiter_a",
+      "src_port": "active_intent",
+      "dst_node": "goal_open_a",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_previous_goal_a",
+      "kind": "data",
+      "src_node": "goal_close_a",
+      "src_port": "goal_record",
+      "dst_node": "goal_open_a",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_goal_dispatch_a",
+      "kind": "data",
+      "src_node": "goal_open_a",
+      "src_port": "current_active_goal",
+      "dst_node": "dispatch_a",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_bindings_a",
+      "kind": "data",
+      "src_node": "binding_source_a",
+      "src_port": "value",
+      "dst_node": "dispatch_a",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_dispatch_allowed_a",
+      "kind": "data",
+      "src_node": "cycle_gate_a",
+      "src_port": "dispatch_allowed",
+      "dst_node": "dispatch_a",
+      "dst_port": "dispatch_allowed",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_intent_close_a",
+      "kind": "data",
+      "src_node": "arbiter_a",
+      "src_port": "active_intent",
+      "dst_node": "goal_close_a",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_current_goal_close_a",
+      "kind": "data",
+      "src_node": "goal_open_a",
+      "src_port": "current_active_goal",
+      "dst_node": "goal_close_a",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_feedback_a",
+      "kind": "data",
+      "src_node": "dispatch_a",
+      "src_port": "goal_result_feedback",
+      "dst_node": "goal_close_a",
+      "dst_port": "result_feedback",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_source_a",
+      "kind": "resource",
+      "src_node": "capture_source_ref_a",
+      "src_port": "capture_source",
+      "dst_node": "scene_source_a",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_transport_a",
+      "kind": "resource",
+      "src_node": "capture_transport_ref_a",
+      "src_port": "capture_transport",
+      "dst_node": "scene_source_a",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_observer_profile_a",
+      "kind": "resource",
+      "src_node": "observer_profile_ref_a",
+      "src_port": "observer_profile",
+      "dst_node": "scene_source_a",
+      "dst_port": "observer_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_resolution_profile_a",
+      "kind": "resource",
+      "src_node": "resolution_profile_ref_a",
+      "src_port": "evidence_resolution_profile",
+      "dst_node": "scene_source_a",
+      "dst_port": "evidence_resolution_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_fusion_profile_a",
+      "kind": "resource",
+      "src_node": "fusion_profile_ref_a",
+      "src_port": "evidence_fusion_profile",
+      "dst_node": "scene_source_a",
+      "dst_port": "evidence_fusion_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_game_controls_a",
+      "kind": "resource",
+      "src_node": "game_controls_ref_a",
+      "src_port": "game_control_profile",
+      "dst_node": "dispatch_a",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_input_policy_a",
+      "kind": "resource",
+      "src_node": "input_policy_ref_a",
+      "src_port": "input_execution_policy",
+      "dst_node": "dispatch_a",
+      "dst_port": "input_execution_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport_a",
+      "kind": "resource",
+      "src_node": "output_transport_ref_a",
+      "src_port": "output_transport",
+      "dst_node": "dispatch_a",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_input_window_a",
+      "kind": "resource",
+      "src_node": "window_binding_ref_a",
+      "src_port": "window_binding",
+      "dst_node": "dispatch_a",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "dispatch_to_close_a_dispatched",
+      "kind": "exec",
+      "src_node": "dispatch_a",
+      "src_port": "dispatched",
+      "dst_node": "goal_close_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "dispatch_to_close_a_rejected",
+      "kind": "exec",
+      "src_node": "dispatch_a",
+      "src_port": "rejected",
+      "dst_node": "goal_close_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "wait_to_shared_scene",
+      "kind": "exec",
+      "src_node": "between_steps",
+      "src_port": "success",
+      "dst_node": "scene_source_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "s2_text_window_binding",
+      "resource_type": "window_binding",
+      "name": "临时记事本窗口",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:s2_s2_text",
+        "title_match": {
+          "mode": "contains",
+          "value": "koyori-s2-text.txt"
+        },
+        "window_class": "",
+        "process_executable": "Notepad.exe",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "Stable saved identity only; no HWND/PID/geometry persisted."
+    },
+    {
+      "id": "s2_text_capture_source",
+      "resource_type": "capture_source",
+      "name": "Text document Window Client Capture",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:s2_s2_text",
+        "source_kind": "window_client",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001",
+        "window_binding_id": "window_binding:s2_s2_text"
+      },
+      "note": "Backend-neutral source; capture transport remains separate."
+    },
+    {
+      "id": "s2_text_capture_transport",
+      "resource_type": "capture_transport",
+      "name": "Explicit CPU WGC Capture",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:s2_s2_text",
+        "provider_id": "wgc_window",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "explicit_wgc_window_capture_profile_v0_1",
+          "cursor_capture": false,
+          "draw_border": false,
+          "first_frame_timeout_ms": 5000,
+          "max_frame_wait_ms": 1000,
+          "require_fresh_frame": true
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Explicit fresh CPU WGC samples for the declarative OCR observer; no fallback."
+    },
+    {
+      "id": "s2_text_observer_profile",
+      "resource_type": "observer_profile",
+      "name": "临时文本真实 OCR",
+      "value": {
+        "schema_version": "unified_perception_profile_v0_2",
+        "profile_id": "observer_profile:s2_text",
+        "source_id": "s2_text:observer",
+        "coordinate_space": "window_client",
+        "frame_max_age_ms": 1200,
+        "event_ttl_ms": 1200,
+        "state_ttl_ms": 1200,
+        "target_loss_tolerance_frames": 0,
+        "minimum_confidence": 0.5,
+        "observation_mode": "observer_scene",
+        "observer_evaluation_mode": "all",
+        "observers": [
+          {
+            "observer_id": "document_text",
+            "observer_type": "ocr_text",
+            "enabled": true,
+            "params": {
+              "region": {
+                "x": 12,
+                "y": 80,
+                "width": 560,
+                "height": 90
+              },
+              "backend_id": "rapidocr",
+              "languages": [
+                "eng"
+              ],
+              "match_mode": "non_empty",
+              "expected_text": "",
+              "case_sensitive": false,
+              "min_confidence": 0.5,
+              "max_chars": 32
+            },
+            "output": {
+              "kind": "text_observation",
+              "scene_path": "text.display"
+            }
+          }
+        ],
+        "capture_backend": {},
+        "scope": {},
+        "model_binding": {},
+        "diagnostics": {}
+      },
+      "note": "OCR region is authored configuration; validate against the actual Notepad layout before Live."
+    },
+    {
+      "id": "s2_text_resolution_profile",
+      "resource_type": "evidence_resolution_profile",
+      "name": "Display Evidence Resolution",
+      "value": {
+        "schema_version": "evidence_resolution_profile_v0_1",
+        "profile_id": "evidence_resolution:s2_s2_text",
+        "required_coordinate_space": "window_client",
+        "max_evidence_age_ms": 1200,
+        "minimum_confidence": 0.5,
+        "low_confidence_status": "held",
+        "required_scope": "perception",
+        "required_source_type": "observer",
+        "require_frame_match": true,
+        "require_generation_match": true
+      },
+      "note": ""
+    },
+    {
+      "id": "s2_text_fusion_profile",
+      "resource_type": "evidence_fusion_profile",
+      "name": "Display Evidence Fusion",
+      "value": {
+        "schema_version": "evidence_fusion_profile_v0_1",
+        "profile_id": "evidence_fusion:s2_s2_text",
+        "observer_id_priorities": {
+          "display_ocr": 10
+        },
+        "observer_type_priorities": {
+          "ocr_text": 10
+        },
+        "default_priority": 0,
+        "position_merge_distance_px": 2.0,
+        "position_conflict_mode": "held",
+        "scalar_merge_tolerance": 0.02,
+        "scalar_conflict_mode": "held",
+        "presence_conflict_mode": "priority_winner"
+      },
+      "note": ""
+    },
+    {
+      "id": "s2_text_game_controls",
+      "resource_type": "game_control_profile",
+      "name": "通用文本编辑键",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "s2_text_edit_controls",
+        "display_name": "Backward / forward deletion",
+        "bindings": [
+          {
+            "semantic_action": "delete_backward",
+            "device_type": "keyboard",
+            "binding": "backspace",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "delete_forward",
+            "device_type": "keyboard",
+            "binding": "delete",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": "Semantic mapping only; no input permission."
+    },
+    {
+      "id": "s2_text_input_policy",
+      "resource_type": "input_execution_policy",
+      "name": "本次授权仅两个文本动作",
+      "value": {
+        "schema": "input_execution_policy_resource_v0_1",
+        "policy_id": "s2_text_two_actions",
+        "mode": "bounded_foreground_real",
+        "backend": "bound_foreground_pyautogui",
+        "window_binding_id": "window_binding:s2_s2_text",
+        "allowed_actions": [
+          "delete_backward",
+          "delete_forward"
+        ],
+        "max_dispatches": 2,
+        "max_total_duration_ms": 30000,
+        "max_press_ms": 120,
+        "require_foreground_activation": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": "One text action per canonical run; requires operator authorization."
+    },
+    {
+      "id": "s2_text_output_transport",
+      "resource_type": "output_transport",
+      "name": "Bound Foreground Keyboard Output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:s2_s2_text_bound_foreground",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Technical output channel only; policy and authorization remain separate."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "goal_ref": "goal:s2:disposable_text_edit",
+    "goal_revision": "1",
+    "acceptance_scope": "S2 Windows Live preparation; no Strategy Memory writes"
+  }
+}

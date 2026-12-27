@@ -1,0 +1,97 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.34.3 Global Watcher Contract Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Global Watcher Contract + UI demo. The project-level definition references a watcher.* node; scheduler remains disabled.",
+    "global_watcher_contract": "global_watcher_contract_v0_1",
+    "global_watcher_scheduler_enabled": false
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_disconnect",
+      "spec": "watcher.template_match",
+      "title": "观察：断线提示",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "disconnect_prompt_probe",
+        "threshold": 0.9,
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1,
+        "scope": "global",
+        "scope_policy": "global_only"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "recover_log",
+      "spec": "core.log",
+      "title": "恢复入口占位",
+      "position": {
+        "x": 760,
+        "y": 0
+      },
+      "params": {
+        "message": "Global Watcher scheduler is not enabled in V4.34.3"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_log",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "recover_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [
+    {
+      "id": "global_watcher_disconnect",
+      "name": "全局断线提示",
+      "enabled": true,
+      "watch_node": "watch_disconnect",
+      "action": "jump",
+      "target_node": "recover_log",
+      "priority": 90,
+      "scope": "global",
+      "interval_ms": 300,
+      "stable_hits": 2,
+      "cooldown_ms": 3000,
+      "rearm_on_disappear": true,
+      "max_event_age_ms": 1000,
+      "startup_policy": "with_run",
+      "note": "契约/UI 示例；V4.34.4 之前不会启动后台轮询或改变运行路由。"
+    }
+  ],
+  "meta": {}
+}

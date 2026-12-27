@@ -1,0 +1,10 @@
+# Optional desktop input compatibility backends (NOT required for core Win32 SendInput / Blueprint Studio / Boss Arena Demo).
+# Install into .venv only if you explicitly need pyautogui or pynput compatibility backends:
+#   .\.venv\Scripts\pip.exe install -r requirements_input_optional.txt
+#
+# License notice:
+# - PyAutoGUI itself is BSD, but transitively installs PyMsgBox (GPLv3+) and MouseInfo (GPLv3+).
+#   Koyori does not call PyMsgBox or MouseInfo directly.
+# - pynput is LGPLv3.
+PyAutoGUI==0.9.54
+pynput==1.8.2

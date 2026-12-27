@@ -1,0 +1,30 @@
+{
+  "schema": "resident_consultation_provider_registry_v0_1",
+  "default": {
+    "provider_id": "ollama.local",
+    "model_id": "gemma3:12b"
+  },
+  "providers": [
+    {
+      "provider_id": "ollama.local",
+      "model_id": "gemma3:12b",
+      "worker_argv": [
+        "{python}",
+        "{project_root}/provider_workers/ollama_resident_consultation_worker.py"
+      ],
+      "settings": {
+        "api_base_url": "http://127.0.0.1:11434",
+        "http_timeout_ms": 90000,
+        "keep_alive": "10m",
+        "temperature": 0.2,
+        "allow_model_override": true,
+        "model_catalog_kind": "ollama_tags_local_v1",
+        "model_catalog_timeout_ms": 2500
+      },
+      "env_allowlist": [],
+      "working_directory": "{project_root}",
+      "termination_grace_ms": 250,
+      "max_output_bytes": 1048576
+    }
+  ]
+}

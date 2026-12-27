@@ -1,0 +1,35 @@
+{
+  "provenance": "REAL_GEMMA_LEGACY_NOOP_NOT_VERSION_FAILURE",
+  "request_id": "ca1.chat.5efc2a7fb940423f924543bb4354ab4f",
+  "provider_id": "provider.ollama.local",
+  "model_id": "gemma3:12b",
+  "result_reason": "CA1_OK",
+  "item_target_contract": "legacy_item_ids",
+  "worker_trace_verified": true,
+  "http_call_count": 1,
+  "input_sha256": "2ea7cf5af79738eb510e1bc6d3452e93df5262dac6d6d88180c359155325a19f",
+  "capture": {
+    "schema": "c2_item_candidate_capture_v1",
+    "snapshot": {
+      "base_revision": 38,
+      "items": [],
+      "topics": [],
+      "active_items": 0,
+      "withdrawn_items": 0
+    },
+    "candidate": {
+      "session_id": "SESSION",
+      "base_revision": 38,
+      "mode": "UNCHANGED",
+      "focus": {
+        "operation": "KEEP",
+        "topic_id": "",
+        "title": "REDACTED_TOPIC",
+        "source_ref": ""
+      },
+      "changes": []
+    },
+    "raw_candidate_sha256": "09a156c47aafc03ba81ea9371db2720853b9bd428072e38978edb8d2f6b4b849",
+    "text_redacted": true
+  }
+}

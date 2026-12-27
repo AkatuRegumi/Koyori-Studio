@@ -1,0 +1,331 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "S3 无输入失败修订：十进制文本解析",
+  "entry_node": "start",
+  "settings": {
+    "dry_run": true,
+    "real_input": false,
+    "run_timeout_ms": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始：纯数据，无键鼠",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "source",
+      "spec": "data.literal",
+      "title": "原始十进制文本（含两侧空白）",
+      "position": {
+        "x": 360,
+        "y": 0
+      },
+      "params": {
+        "value": " 42 "
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "parse",
+      "spec": "data.parse_scalar",
+      "title": "解析整数（当前参数有误）",
+      "position": {
+        "x": 720,
+        "y": 0
+      },
+      "params": {
+        "target_type": "integer",
+        "trim_whitespace": false,
+        "empty_policy": "failure",
+        "invalid_policy": "failure",
+        "default_value": null,
+        "max_chars": 128
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "remember_value",
+      "spec": "variable.set",
+      "title": "记录真实解析值",
+      "position": {
+        "x": 0,
+        "y": 260
+      },
+      "params": {
+        "name": "parsed_value",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "remember_type",
+      "spec": "variable.set",
+      "title": "记录真实解析类型",
+      "position": {
+        "x": 360,
+        "y": 260
+      },
+      "params": {
+        "name": "parsed_type",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "remember_default",
+      "spec": "logic.branch",
+      "title": "拒绝默认值代替真实解析",
+      "position": {
+        "x": 720,
+        "y": 260
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "check",
+      "spec": "logic.expression",
+      "title": "校验原任务：整数42，禁止默认值",
+      "position": {
+        "x": 0,
+        "y": 520
+      },
+      "params": {
+        "expression": "parsed_value == 42 and parsed_type == 'integer'"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "纯数据校验通过（非物理效果验证）",
+      "position": {
+        "x": 360,
+        "y": 520
+      },
+      "params": {
+        "message": "DATA_TASK_PASSED: parsed integer 42 without default; physical effect remains UNVERIFIED."
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "fail",
+      "spec": "core.fail",
+      "title": "真实任务失败",
+      "position": {
+        "x": 720,
+        "y": 520
+      },
+      "params": {
+        "reason": "DATA_TASK_FAILED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "exec_0",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_1",
+      "kind": "exec",
+      "src_node": "source",
+      "src_port": "success",
+      "dst_node": "parse",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_2",
+      "kind": "exec",
+      "src_node": "parse",
+      "src_port": "success",
+      "dst_node": "remember_value",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_3",
+      "kind": "exec",
+      "src_node": "parse",
+      "src_port": "failure",
+      "dst_node": "fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_4",
+      "kind": "exec",
+      "src_node": "remember_value",
+      "src_port": "success",
+      "dst_node": "remember_type",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_5",
+      "kind": "exec",
+      "src_node": "remember_type",
+      "src_port": "success",
+      "dst_node": "remember_default",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_6",
+      "kind": "exec",
+      "src_node": "remember_default",
+      "src_port": "false",
+      "dst_node": "check",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_7",
+      "kind": "exec",
+      "src_node": "check",
+      "src_port": "true",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_8",
+      "kind": "exec",
+      "src_node": "check",
+      "src_port": "false",
+      "dst_node": "fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_9",
+      "kind": "exec",
+      "src_node": "check",
+      "src_port": "failure",
+      "dst_node": "fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_0",
+      "kind": "data",
+      "src_node": "source",
+      "src_port": "value",
+      "dst_node": "parse",
+      "dst_port": "value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_1",
+      "kind": "data",
+      "src_node": "parse",
+      "src_port": "value",
+      "dst_node": "remember_value",
+      "dst_port": "value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_2",
+      "kind": "data",
+      "src_node": "parse",
+      "src_port": "parsed_type",
+      "dst_node": "remember_type",
+      "dst_port": "value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_3",
+      "kind": "data",
+      "src_node": "parse",
+      "src_port": "used_default",
+      "dst_node": "remember_default",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reject_default",
+      "kind": "exec",
+      "src_node": "remember_default",
+      "src_port": "true",
+      "dst_node": "fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "goal_revision": "1",
+    "description": "将源文本解析成整数42，不使用默认值；保持输入和校验目标。FAILED / completed 只表示纯数据执行，物理效果始终UNVERIFIED。"
+  },
+  "project_editing_identity_schema": "automation_studio_project_editing_identity_v1",
+  "project_editing_identity_schema_version": 1,
+  "project_editing_identity": {
+    "project_uid": "a5f67838aa2e4a14911de4bb8ea9d729",
+    "project_schema_version": 1
+  }
+}

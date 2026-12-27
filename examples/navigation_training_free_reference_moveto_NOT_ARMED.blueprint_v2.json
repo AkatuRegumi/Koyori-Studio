@@ -1,0 +1,1758 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Training-free navigation REFERENCE ONLY movement",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 200,
+    "dry_run": true,
+    "real_input": false,
+    "real_perception": true,
+    "supervised_broad_desktop": false,
+    "run_timeout_ms": 30000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "observe",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe P2 moving player and target",
+      "position": {
+        "x": 250.0,
+        "y": 0.0
+      },
+      "params": {
+        "source_id": "p2_continuous_browser_scene",
+        "required_fresh": true,
+        "perception_profile": {
+          "source_id": "p2_continuous_bound_target",
+          "observers": [
+            {
+              "observer_id": "navigation_player",
+              "observer_type": "rgb_patch_template",
+              "enabled": true,
+              "params": {
+                "template_rgb": [
+                  [
+                    [
+                      23,
+                      23,
+                      23
+                    ],
+                    [
+                      34,
+                      23,
+                      40
+                    ],
+                    [
+                      45,
+                      23,
+                      57
+                    ],
+                    [
+                      56,
+                      23,
+                      74
+                    ],
+                    [
+                      67,
+                      23,
+                      91
+                    ],
+                    [
+                      78,
+                      23,
+                      108
+                    ],
+                    [
+                      89,
+                      23,
+                      125
+                    ],
+                    [
+                      100,
+                      23,
+                      142
+                    ]
+                  ],
+                  [
+                    [
+                      34,
+                      52,
+                      23
+                    ],
+                    [
+                      45,
+                      52,
+                      40
+                    ],
+                    [
+                      56,
+                      52,
+                      57
+                    ],
+                    [
+                      67,
+                      52,
+                      74
+                    ],
+                    [
+                      78,
+                      52,
+                      91
+                    ],
+                    [
+                      89,
+                      52,
+                      108
+                    ],
+                    [
+                      100,
+                      52,
+                      125
+                    ],
+                    [
+                      111,
+                      52,
+                      142
+                    ]
+                  ],
+                  [
+                    [
+                      45,
+                      81,
+                      23
+                    ],
+                    [
+                      56,
+                      81,
+                      40
+                    ],
+                    [
+                      67,
+                      81,
+                      57
+                    ],
+                    [
+                      78,
+                      81,
+                      74
+                    ],
+                    [
+                      89,
+                      81,
+                      91
+                    ],
+                    [
+                      100,
+                      81,
+                      108
+                    ],
+                    [
+                      111,
+                      81,
+                      125
+                    ],
+                    [
+                      122,
+                      81,
+                      142
+                    ]
+                  ],
+                  [
+                    [
+                      56,
+                      110,
+                      23
+                    ],
+                    [
+                      67,
+                      110,
+                      40
+                    ],
+                    [
+                      78,
+                      110,
+                      57
+                    ],
+                    [
+                      89,
+                      110,
+                      74
+                    ],
+                    [
+                      100,
+                      110,
+                      91
+                    ],
+                    [
+                      111,
+                      110,
+                      108
+                    ],
+                    [
+                      122,
+                      110,
+                      125
+                    ],
+                    [
+                      133,
+                      110,
+                      142
+                    ]
+                  ],
+                  [
+                    [
+                      67,
+                      139,
+                      23
+                    ],
+                    [
+                      78,
+                      139,
+                      40
+                    ],
+                    [
+                      89,
+                      139,
+                      57
+                    ],
+                    [
+                      100,
+                      139,
+                      74
+                    ],
+                    [
+                      111,
+                      139,
+                      91
+                    ],
+                    [
+                      122,
+                      139,
+                      108
+                    ],
+                    [
+                      133,
+                      139,
+                      125
+                    ],
+                    [
+                      144,
+                      139,
+                      142
+                    ]
+                  ],
+                  [
+                    [
+                      78,
+                      168,
+                      23
+                    ],
+                    [
+                      89,
+                      168,
+                      40
+                    ],
+                    [
+                      100,
+                      168,
+                      57
+                    ],
+                    [
+                      111,
+                      168,
+                      74
+                    ],
+                    [
+                      122,
+                      168,
+                      91
+                    ],
+                    [
+                      133,
+                      168,
+                      108
+                    ],
+                    [
+                      144,
+                      168,
+                      125
+                    ],
+                    [
+                      155,
+                      168,
+                      142
+                    ]
+                  ],
+                  [
+                    [
+                      89,
+                      197,
+                      23
+                    ],
+                    [
+                      100,
+                      197,
+                      40
+                    ],
+                    [
+                      111,
+                      197,
+                      57
+                    ],
+                    [
+                      122,
+                      197,
+                      74
+                    ],
+                    [
+                      133,
+                      197,
+                      91
+                    ],
+                    [
+                      144,
+                      197,
+                      108
+                    ],
+                    [
+                      155,
+                      197,
+                      125
+                    ],
+                    [
+                      166,
+                      197,
+                      142
+                    ]
+                  ],
+                  [
+                    [
+                      100,
+                      226,
+                      23
+                    ],
+                    [
+                      111,
+                      226,
+                      40
+                    ],
+                    [
+                      122,
+                      226,
+                      57
+                    ],
+                    [
+                      133,
+                      226,
+                      74
+                    ],
+                    [
+                      144,
+                      226,
+                      91
+                    ],
+                    [
+                      155,
+                      226,
+                      108
+                    ],
+                    [
+                      166,
+                      226,
+                      125
+                    ],
+                    [
+                      177,
+                      226,
+                      142
+                    ]
+                  ]
+                ],
+                "minimum_similarity": 0.98,
+                "anchor_tolerance": 24,
+                "reject_ambiguous": true,
+                "expected_content_size": [
+                  640,
+                  408
+                ],
+                "expected_capture_region": [
+                  180,
+                  108,
+                  640,
+                  408
+                ]
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_id": "navigation_player",
+                "entity_role": "player"
+              }
+            },
+            {
+              "observer_id": "navigation_target",
+              "observer_type": "rgb_patch_template",
+              "enabled": true,
+              "params": {
+                "template_rgb": [
+                  [
+                    [
+                      87,
+                      87,
+                      87
+                    ],
+                    [
+                      98,
+                      87,
+                      104
+                    ],
+                    [
+                      109,
+                      87,
+                      121
+                    ],
+                    [
+                      120,
+                      87,
+                      138
+                    ],
+                    [
+                      131,
+                      87,
+                      155
+                    ],
+                    [
+                      142,
+                      87,
+                      172
+                    ],
+                    [
+                      153,
+                      87,
+                      189
+                    ],
+                    [
+                      164,
+                      87,
+                      206
+                    ]
+                  ],
+                  [
+                    [
+                      98,
+                      116,
+                      87
+                    ],
+                    [
+                      109,
+                      116,
+                      104
+                    ],
+                    [
+                      120,
+                      116,
+                      121
+                    ],
+                    [
+                      131,
+                      116,
+                      138
+                    ],
+                    [
+                      142,
+                      116,
+                      155
+                    ],
+                    [
+                      153,
+                      116,
+                      172
+                    ],
+                    [
+                      164,
+                      116,
+                      189
+                    ],
+                    [
+                      175,
+                      116,
+                      206
+                    ]
+                  ],
+                  [
+                    [
+                      109,
+                      145,
+                      87
+                    ],
+                    [
+                      120,
+                      145,
+                      104
+                    ],
+                    [
+                      131,
+                      145,
+                      121
+                    ],
+                    [
+                      142,
+                      145,
+                      138
+                    ],
+                    [
+                      153,
+                      145,
+                      155
+                    ],
+                    [
+                      164,
+                      145,
+                      172
+                    ],
+                    [
+                      175,
+                      145,
+                      189
+                    ],
+                    [
+                      186,
+                      145,
+                      206
+                    ]
+                  ],
+                  [
+                    [
+                      120,
+                      174,
+                      87
+                    ],
+                    [
+                      131,
+                      174,
+                      104
+                    ],
+                    [
+                      142,
+                      174,
+                      121
+                    ],
+                    [
+                      153,
+                      174,
+                      138
+                    ],
+                    [
+                      164,
+                      174,
+                      155
+                    ],
+                    [
+                      175,
+                      174,
+                      172
+                    ],
+                    [
+                      186,
+                      174,
+                      189
+                    ],
+                    [
+                      197,
+                      174,
+                      206
+                    ]
+                  ],
+                  [
+                    [
+                      131,
+                      203,
+                      87
+                    ],
+                    [
+                      142,
+                      203,
+                      104
+                    ],
+                    [
+                      153,
+                      203,
+                      121
+                    ],
+                    [
+                      164,
+                      203,
+                      138
+                    ],
+                    [
+                      175,
+                      203,
+                      155
+                    ],
+                    [
+                      186,
+                      203,
+                      172
+                    ],
+                    [
+                      197,
+                      203,
+                      189
+                    ],
+                    [
+                      208,
+                      203,
+                      206
+                    ]
+                  ],
+                  [
+                    [
+                      142,
+                      232,
+                      87
+                    ],
+                    [
+                      153,
+                      232,
+                      104
+                    ],
+                    [
+                      164,
+                      232,
+                      121
+                    ],
+                    [
+                      175,
+                      232,
+                      138
+                    ],
+                    [
+                      186,
+                      232,
+                      155
+                    ],
+                    [
+                      197,
+                      232,
+                      172
+                    ],
+                    [
+                      208,
+                      232,
+                      189
+                    ],
+                    [
+                      219,
+                      232,
+                      206
+                    ]
+                  ],
+                  [
+                    [
+                      153,
+                      11,
+                      87
+                    ],
+                    [
+                      164,
+                      11,
+                      104
+                    ],
+                    [
+                      175,
+                      11,
+                      121
+                    ],
+                    [
+                      186,
+                      11,
+                      138
+                    ],
+                    [
+                      197,
+                      11,
+                      155
+                    ],
+                    [
+                      208,
+                      11,
+                      172
+                    ],
+                    [
+                      219,
+                      11,
+                      189
+                    ],
+                    [
+                      230,
+                      11,
+                      206
+                    ]
+                  ],
+                  [
+                    [
+                      164,
+                      40,
+                      87
+                    ],
+                    [
+                      175,
+                      40,
+                      104
+                    ],
+                    [
+                      186,
+                      40,
+                      121
+                    ],
+                    [
+                      197,
+                      40,
+                      138
+                    ],
+                    [
+                      208,
+                      40,
+                      155
+                    ],
+                    [
+                      219,
+                      40,
+                      172
+                    ],
+                    [
+                      230,
+                      40,
+                      189
+                    ],
+                    [
+                      241,
+                      40,
+                      206
+                    ]
+                  ]
+                ],
+                "minimum_similarity": 0.98,
+                "anchor_tolerance": 24,
+                "reject_ambiguous": true,
+                "expected_content_size": [
+                  640,
+                  408
+                ],
+                "expected_capture_region": [
+                  180,
+                  108,
+                  640,
+                  408
+                ]
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_id": "navigation_target",
+                "entity_role": "target"
+              }
+            },
+            {
+              "observer_id": "navigation_context",
+              "observer_type": "rgb_patch_template",
+              "enabled": true,
+              "params": {
+                "template_rgb": [
+                  [
+                    [
+                      149,
+                      149,
+                      149
+                    ],
+                    [
+                      160,
+                      149,
+                      166
+                    ],
+                    [
+                      171,
+                      149,
+                      183
+                    ],
+                    [
+                      182,
+                      149,
+                      200
+                    ],
+                    [
+                      193,
+                      149,
+                      217
+                    ],
+                    [
+                      204,
+                      149,
+                      234
+                    ],
+                    [
+                      215,
+                      149,
+                      1
+                    ],
+                    [
+                      226,
+                      149,
+                      18
+                    ]
+                  ],
+                  [
+                    [
+                      160,
+                      178,
+                      149
+                    ],
+                    [
+                      171,
+                      178,
+                      166
+                    ],
+                    [
+                      182,
+                      178,
+                      183
+                    ],
+                    [
+                      193,
+                      178,
+                      200
+                    ],
+                    [
+                      204,
+                      178,
+                      217
+                    ],
+                    [
+                      215,
+                      178,
+                      234
+                    ],
+                    [
+                      226,
+                      178,
+                      1
+                    ],
+                    [
+                      237,
+                      178,
+                      18
+                    ]
+                  ],
+                  [
+                    [
+                      171,
+                      207,
+                      149
+                    ],
+                    [
+                      182,
+                      207,
+                      166
+                    ],
+                    [
+                      193,
+                      207,
+                      183
+                    ],
+                    [
+                      204,
+                      207,
+                      200
+                    ],
+                    [
+                      215,
+                      207,
+                      217
+                    ],
+                    [
+                      226,
+                      207,
+                      234
+                    ],
+                    [
+                      237,
+                      207,
+                      1
+                    ],
+                    [
+                      248,
+                      207,
+                      18
+                    ]
+                  ],
+                  [
+                    [
+                      182,
+                      236,
+                      149
+                    ],
+                    [
+                      193,
+                      236,
+                      166
+                    ],
+                    [
+                      204,
+                      236,
+                      183
+                    ],
+                    [
+                      215,
+                      236,
+                      200
+                    ],
+                    [
+                      226,
+                      236,
+                      217
+                    ],
+                    [
+                      237,
+                      236,
+                      234
+                    ],
+                    [
+                      248,
+                      236,
+                      1
+                    ],
+                    [
+                      9,
+                      236,
+                      18
+                    ]
+                  ],
+                  [
+                    [
+                      193,
+                      15,
+                      149
+                    ],
+                    [
+                      204,
+                      15,
+                      166
+                    ],
+                    [
+                      215,
+                      15,
+                      183
+                    ],
+                    [
+                      226,
+                      15,
+                      200
+                    ],
+                    [
+                      237,
+                      15,
+                      217
+                    ],
+                    [
+                      248,
+                      15,
+                      234
+                    ],
+                    [
+                      9,
+                      15,
+                      1
+                    ],
+                    [
+                      20,
+                      15,
+                      18
+                    ]
+                  ],
+                  [
+                    [
+                      204,
+                      44,
+                      149
+                    ],
+                    [
+                      215,
+                      44,
+                      166
+                    ],
+                    [
+                      226,
+                      44,
+                      183
+                    ],
+                    [
+                      237,
+                      44,
+                      200
+                    ],
+                    [
+                      248,
+                      44,
+                      217
+                    ],
+                    [
+                      9,
+                      44,
+                      234
+                    ],
+                    [
+                      20,
+                      44,
+                      1
+                    ],
+                    [
+                      31,
+                      44,
+                      18
+                    ]
+                  ],
+                  [
+                    [
+                      215,
+                      73,
+                      149
+                    ],
+                    [
+                      226,
+                      73,
+                      166
+                    ],
+                    [
+                      237,
+                      73,
+                      183
+                    ],
+                    [
+                      248,
+                      73,
+                      200
+                    ],
+                    [
+                      9,
+                      73,
+                      217
+                    ],
+                    [
+                      20,
+                      73,
+                      234
+                    ],
+                    [
+                      31,
+                      73,
+                      1
+                    ],
+                    [
+                      42,
+                      73,
+                      18
+                    ]
+                  ],
+                  [
+                    [
+                      226,
+                      102,
+                      149
+                    ],
+                    [
+                      237,
+                      102,
+                      166
+                    ],
+                    [
+                      248,
+                      102,
+                      183
+                    ],
+                    [
+                      9,
+                      102,
+                      200
+                    ],
+                    [
+                      20,
+                      102,
+                      217
+                    ],
+                    [
+                      31,
+                      102,
+                      234
+                    ],
+                    [
+                      42,
+                      102,
+                      1
+                    ],
+                    [
+                      53,
+                      102,
+                      18
+                    ]
+                  ]
+                ],
+                "minimum_similarity": 0.98,
+                "anchor_tolerance": 24,
+                "reject_ambiguous": true,
+                "expected_content_size": [
+                  640,
+                  408
+                ],
+                "expected_capture_region": [
+                  180,
+                  108,
+                  640,
+                  408
+                ]
+              },
+              "output": {
+                "kind": "presence_flag",
+                "scene_path": "facts.navigation_visual_context"
+              }
+            }
+          ],
+          "observation_mode": "observer_scene",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 1800,
+          "event_ttl_ms": 1800,
+          "state_ttl_ms": 1800,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.5,
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          },
+          "capture_backend": {},
+          "schema_version": "unified_perception_profile_v0_2",
+          "legacy_behavior_projection": false,
+          "model_bindings": []
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "p2_continuous_resolution",
+          "required_coordinate_space": "window_client",
+          "max_evidence_age_ms": 1800,
+          "minimum_confidence": 0.5,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "p2_continuous_fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "p2_player_color": 20,
+            "p2_target_color": 20
+          },
+          "observer_type_priorities": {
+            "rgb_color_region": 0
+          },
+          "position_merge_distance_px": 8.0,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        },
+        "capture_source_id": "capture_source:p2_browser_target_client",
+        "scene_context_classifier_profile": {
+          "schema_version": "scene_context_classifier_profile_v0_1",
+          "profile_id": "navigation_visual_context",
+          "rules": [
+            {
+              "rule_id": "selected_visual_feature",
+              "priority": 0,
+              "context": {
+                "scene_id": "visual-feature:649a20041d842f8f"
+              },
+              "all_of": [
+                {
+                  "observer_id": "navigation_context",
+                  "matched": true,
+                  "minimum_confidence": 0.98
+                }
+              ],
+              "none_of": []
+            }
+          ],
+          "confirmation_frames": 1,
+          "max_context_age_ms": 1000,
+          "reset_on_source_identity_change": true
+        },
+        "require_strictly_newer_on_reentry": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding",
+      "spec": "resource.window_binding",
+      "title": "Exact P2 browser target",
+      "position": {
+        "x": 250.0,
+        "y": 500.0
+      },
+      "params": {
+        "resource_id": "window_binding"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "P2 MSS window transport",
+      "position": {
+        "x": 90.0,
+        "y": 260.0
+      },
+      "params": {
+        "resource_id": "capture_transport_p2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "navigation_temporal_resource",
+      "spec": "resource.temporal_scene_profile",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "resource_id": "navigation_temporal"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "check",
+      "spec": "logic.scene_state_path_condition",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "path": "navigation.context_control_readiness.ok",
+        "operator": "==",
+        "expected": true,
+        "require_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "message": "Navigation evidence gate completed; inspect SceneState and receipts. This is not a live-input qualification."
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "reason": "NAVIGATION_POSITION_EVIDENCE_NOT_READY — inspect navigation.control_readiness; no automatic retry."
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "move",
+      "spec": "controller.continuous_move_to_task",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "require_entity_evidence": true,
+        "require_scene_context": true,
+        "max_ticks": 12,
+        "max_duration_ms": 12000,
+        "stop_radius": 72.0,
+        "pulse_ms": 70,
+        "arrival_confirmation_frames": 2,
+        "recovery_policy": {
+          "enabled": false
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled",
+      "spec": "core.fail",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "reason": "NAVIGATION_CANCELLED — inspect input cleanup receipt"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "timeout",
+      "spec": "core.fail",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "reason": "NAVIGATION_TIMEOUT — inspect input cleanup receipt"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "control_resource_supervised_desktop_io_policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "resource_id": "supervised_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "control_resource_output_transport",
+      "spec": "resource.output_transport",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "resource_id": "output_transport_p2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "control_resource_game_control_profile",
+      "spec": "resource.game_control_profile",
+      "title": "",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "resource_id": "navigation_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "r_capture_transport",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "observe",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "navigation_temporal_edge",
+      "kind": "resource",
+      "src_node": "navigation_temporal_resource",
+      "src_port": "temporal_scene_profile",
+      "dst_node": "observe",
+      "dst_port": "temporal_scene_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "scene_check",
+      "kind": "data",
+      "src_node": "observe",
+      "src_port": "scene_state",
+      "dst_node": "check",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "bind_supervised_desktop_io_policy",
+      "kind": "resource",
+      "src_node": "control_resource_supervised_desktop_io_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "move",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "bind_output_transport",
+      "kind": "resource",
+      "src_node": "control_resource_output_transport",
+      "src_port": "output_transport",
+      "dst_node": "move",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "bind_game_control_profile",
+      "kind": "resource",
+      "src_node": "control_resource_game_control_profile",
+      "src_port": "game_control_profile",
+      "dst_node": "move",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "bind_window_binding",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "move",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e7",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "observe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e8",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "success",
+      "dst_node": "check",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e9",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e10",
+      "kind": "exec",
+      "src_node": "check",
+      "src_port": "true",
+      "dst_node": "move",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e11",
+      "kind": "exec",
+      "src_node": "check",
+      "src_port": "false",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e12",
+      "kind": "exec",
+      "src_node": "check",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e13",
+      "kind": "exec",
+      "src_node": "move",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e14",
+      "kind": "exec",
+      "src_node": "move",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e15",
+      "kind": "exec",
+      "src_node": "move",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e16",
+      "kind": "exec",
+      "src_node": "move",
+      "src_port": "timeout",
+      "dst_node": "timeout",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "window_binding",
+      "resource_type": "window_binding",
+      "name": "P2 browser target window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:p2_continuous_browser",
+        "title_match": {
+          "mode": "contains",
+          "value": "Automation Studio P2 Continuous Stateful Goal"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "Runtime HWND is resolved and pinned."
+    },
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "P2 browser target client ROI",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:p2_browser_target_client",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:p2_continuous_browser",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.18,
+          "y": 0.18,
+          "width": 0.64,
+          "height": 0.68
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Crops browser chrome and outer page margins while retaining the centered movement board across common maximized window sizes."
+    },
+    {
+      "id": "capture_transport_p2",
+      "resource_type": "capture_transport",
+      "name": "P2 explicit MSS window transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:p2_mss_window",
+        "provider_id": "mss_window_client",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Explicit capture technical channel."
+    },
+    {
+      "id": "navigation_temporal",
+      "resource_type": "temporal_scene_profile",
+      "name": "",
+      "value": {
+        "schema_version": "temporal_scene_state_profile_v0_1",
+        "enabled": true,
+        "association_distance_px": 48.0,
+        "replacement_distance_px": 160.0,
+        "loss_tolerance_frames": 0,
+        "max_retained_age_ms": 750,
+        "allow_spatial_reassociation": true,
+        "reset_on_source_identity_change": true,
+        "selection_policy": "sticky_confidence_continuity"
+      },
+      "note": ""
+    },
+    {
+      "id": "supervised_policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "P2 supervised continuous input budget",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "p2_continuous_stateful_input",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "allowed_actions": [
+          "key_down",
+          "key_up"
+        ],
+        "allowed_coordinate_spaces": [
+          "screen",
+          "window_client"
+        ],
+        "window_binding_id": "window_binding:p2_continuous_browser",
+        "monitor_index": 0,
+        "max_actions": 64,
+        "max_total_duration_ms": 45000,
+        "max_target_age_ms": 1800,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": "Run-scoped operator authorization remains mandatory."
+    },
+    {
+      "id": "output_transport_p2",
+      "resource_type": "output_transport",
+      "name": "P2 explicit bound foreground output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:p2_bound_foreground",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Output technical channel; policy remains separate."
+    },
+    {
+      "id": "navigation_controls",
+      "resource_type": "game_control_profile",
+      "name": "",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "navigation_controls",
+        "display_name": "navigation_controls",
+        "bindings": [
+          {
+            "semantic_action": "move_left",
+            "device_type": "keyboard",
+            "binding": "a",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": false,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_right",
+            "device_type": "keyboard",
+            "binding": "d",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": false,
+            "release_policy": "explicit"
+          }
+        ]
+      },
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "purpose": "bounded_horizontal_navigation_trial",
+    "input_armed": false,
+    "observation_source_sha256": "e8596ad5b856471901806773636e4815a99577c0d19c5ccc35a68151c3c843bd",
+    "declaration_gaps": [],
+    "real_position_calibration": "PENDING",
+    "live_moveto": "PENDING",
+    "coordinate_contract": "same-frame window-client pixel separation; no 2D/world pathfinding",
+    "model_approval_unchanged": true,
+    "input_template_sha256": "81c6d76ee47be9196fb1ae3a618d9f6ef70a26a30d36e8e62fb421f2a6bee6b0",
+    "reference_scene_only": true,
+    "qualification": "SYNTHETIC_REFERENCE_NOT_DNF_CAPTURE"
+  }
+}

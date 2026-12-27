@@ -1,0 +1,213 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.36.5 YOLO Runtime Foundation Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Explicit YOLO model, bounded region and capture source compile to yolo_detect. Runtime is default-off, host-injected and read-only.",
+    "yolo_runtime_foundation": true,
+    "event_ttl_ms": 1000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 240
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "yolo_region",
+      "spec": "resource.region",
+      "title": "YOLO 检测区域",
+      "position": {
+        "x": 0,
+        "y": 420
+      },
+      "params": {
+        "x": 100,
+        "y": 100,
+        "width": 640,
+        "height": 360,
+        "space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "yolo_model",
+      "spec": "resource.yolo_model",
+      "title": "YOLO 模型",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "params": {
+        "path": "models/demo.onnx",
+        "backend_id": "host",
+        "device": "auto",
+        "labels": [
+          "target"
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "yolo_detect",
+      "spec": "vision.yolo_detect",
+      "title": "YOLO 目标检测",
+      "position": {
+        "x": 420,
+        "y": 0
+      },
+      "params": {
+        "backend_id": "host",
+        "confidence_threshold": 0.5,
+        "iou_threshold": 0.45,
+        "class_filter": [
+          "target"
+        ],
+        "max_detections": 20,
+        "selection_mode": "best_confidence",
+        "coordinate_space": "screen",
+        "mock_ok": true,
+        "mock_label": "target",
+        "mock_class_id": 0,
+        "mock_confidence": 0.95,
+        "mock_x": 24,
+        "mock_y": 30,
+        "mock_width": 120,
+        "mock_height": 80
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_match",
+      "spec": "core.log",
+      "title": "日志：YOLO 命中",
+      "position": {
+        "x": 900,
+        "y": -80
+      },
+      "params": {
+        "message": "YOLO detection matched"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_no_match",
+      "spec": "core.log",
+      "title": "日志：YOLO 未命中/后端失败",
+      "position": {
+        "x": 900,
+        "y": 140
+      },
+      "params": {
+        "message": "YOLO detection not matched or backend failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_yolo",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "yolo_detect",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_model_yolo",
+      "kind": "resource",
+      "src_node": "yolo_model",
+      "src_port": "model",
+      "dst_node": "yolo_detect",
+      "dst_port": "model",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_region_yolo",
+      "kind": "resource",
+      "src_node": "yolo_region",
+      "src_port": "region",
+      "dst_node": "yolo_detect",
+      "dst_port": "region",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_yolo",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "yolo_detect",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_yolo_success",
+      "kind": "exec",
+      "src_node": "yolo_detect",
+      "src_port": "success",
+      "dst_node": "log_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_yolo_failure",
+      "kind": "exec",
+      "src_node": "yolo_detect",
+      "src_port": "failure",
+      "dst_node": "log_no_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

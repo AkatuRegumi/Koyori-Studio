@@ -1,0 +1,160 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.8.3 Auto Data-Link ActionTarget Click Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "target.point -> target.convert_space -> input.mouse_click with explicit auto-link-equivalent ActionTarget wires."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "point",
+      "spec": "target.point",
+      "title": "窗口点",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "x": 24,
+        "y": 36,
+        "coordinate_space": "window_client",
+        "source_label": "auto_link_action_target"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "convert",
+      "spec": "target.convert_space",
+      "title": "转屏幕坐标",
+      "position": {
+        "x": 640,
+        "y": 0
+      },
+      "params": {
+        "to_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click",
+      "spec": "input.mouse_click",
+      "title": "鼠标点击",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "target_mode": "connected_action_target",
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "params": {
+        "message": "auto data link action target click demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_point",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "point",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_convert",
+      "kind": "exec",
+      "src_node": "point",
+      "src_port": "success",
+      "dst_node": "convert",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_target_convert",
+      "kind": "data",
+      "src_node": "point",
+      "src_port": "target",
+      "dst_node": "convert",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "自动数据",
+      "note": ""
+    },
+    {
+      "id": "e_convert_click",
+      "kind": "exec",
+      "src_node": "convert",
+      "src_port": "success",
+      "dst_node": "click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_convert_target_click",
+      "kind": "data",
+      "src_node": "convert",
+      "src_port": "target",
+      "dst_node": "click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "自动数据",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

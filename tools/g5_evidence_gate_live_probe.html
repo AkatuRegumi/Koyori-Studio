@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Automation Studio G5 Evidence Gate</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b13;
+      --panel: #101827;
+      --panel-2: #151f31;
+      --line: #2a3850;
+      --text: #eef3fb;
+      --muted: #9aa8bb;
+      --accent: #7c8cff;
+      --target: rgb(34, 211, 238);
+      --danger: #ff6b7a;
+      --good: #75e39a;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { display: grid; grid-template-columns: minmax(310px, 360px) 1fr; }
+    aside { padding: 18px; background: linear-gradient(180deg, var(--panel), #0b1220); border-right: 1px solid var(--line); overflow: auto; }
+    h1 { margin: 0 0 6px; font-size: 20px; letter-spacing: .01em; }
+    .sub { color: var(--muted); font-size: 12px; line-height: 1.5; margin-bottom: 14px; }
+    .status { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+    .label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+    .value { margin-top: 4px; font: 600 13px/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phase { color: var(--good); }
+    .controls { display: grid; gap: 8px; margin: 14px 0; }
+    button, select { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #17243a; color: var(--text); padding: 9px 10px; font: inherit; cursor: pointer; }
+    button:hover { border-color: #526889; }
+    button.primary { background: #293a72; border-color: #5067b7; }
+    button.danger { background: #44202a; border-color: #7a3546; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .notes { color: var(--muted); font-size: 11px; line-height: 1.55; }
+    main { position: relative; min-width: 0; min-height: 0; background:
+      radial-gradient(circle at 25% 20%, rgba(79, 96, 150, .16), transparent 34%),
+      linear-gradient(135deg, #080d17, #0d1523 58%, #080d17); }
+    #stage { position: absolute; inset: 28px; overflow: hidden; border: 1px solid #26354d; border-radius: 18px; background:
+      linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px),
+      #0a111d; background-size: 32px 32px; }
+    #target { position: absolute; left: 120px; top: 120px; width: 128px; height: 96px; background: var(--target); display: block; }
+    #occluder { position: absolute; display: none; background: #101827; border-left: 1px solid #3a4961; }
+    .decoy { position: absolute; width: 54px; height: 54px; opacity: .9; }
+    #decoy-a { right: 8%; top: 12%; background: rgb(34, 163, 238); }
+    #decoy-b { right: 16%; bottom: 12%; background: rgb(74, 211, 238); }
+    #decoy-c { left: 8%; bottom: 10%; width: 64px; height: 42px; background: rgb(231, 90, 173); }
+    #banner { position: absolute; left: 18px; bottom: 16px; color: #7f8da2; font: 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; user-select: none; }
+    #corner { position: absolute; right: 18px; bottom: 16px; color: #7f8da2; font-size: 11px; text-align: right; }
+    @media (max-width: 760px) {
+      body { grid-template-columns: 280px 1fr; }
+      aside { padding: 12px; }
+      #stage { inset: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <h1>G5 Evidence Gate</h1>
+    <div class="sub">Standalone live target for Automation Studio's real Qt product run. Only the animated cyan rectangle uses the exact observer color.</div>
+
+    <div class="card">
+      <div class="label">Observer target</div>
+      <div class="value">RGB(34, 211, 238) / #22D3EE</div>
+    </div>
+
+    <div class="status">
+      <div class="card"><div class="label">Phase</div><div id="phaseValue" class="value phase">static</div></div>
+      <div class="card"><div class="label">Elapsed</div><div id="elapsedValue" class="value">0.0 s</div></div>
+      <div class="card"><div class="label">Expected</div><div id="expectedValue" class="value">present</div></div>
+      <div class="card"><div class="label">Cycle</div><div id="cycleValue" class="value">1</div></div>
+      <div class="card"><div class="label">CSS bbox</div><div id="cssBboxValue" class="value">-</div></div>
+      <div class="card"><div class="label">Physical est.</div><div id="physicalBboxValue" class="value">-</div></div>
+      <div class="card"><div class="label">Visible px</div><div id="visiblePixelsValue" class="value">-</div></div>
+      <div class="card"><div class="label">DPR / viewport</div><div id="viewportValue" class="value">-</div></div>
+    </div>
+
+    <div class="controls">
+      <button id="restartButton" class="primary">Restart 5-minute auto sequence</button>
+      <div class="row">
+        <button id="pauseButton">Pause</button>
+        <button id="resumeButton">Resume</button>
+      </div>
+      <select id="manualPhase" aria-label="Manual phase">
+        <option value="auto">Auto sequence</option>
+        <option value="static">Static target</option>
+        <option value="motion">Moving target</option>
+        <option value="resize">Resizing target</option>
+        <option value="occlusion">Partial occlusion</option>
+        <option value="absent">Target absent</option>
+        <option value="recovery">Recovery target</option>
+      </select>
+      <div class="row">
+        <button id="copyButton">Copy current truth</button>
+        <button id="downloadButton">Download truth JSON</button>
+      </div>
+      <button id="clearButton" class="danger">Clear ground-truth samples</button>
+    </div>
+
+    <div class="notes">
+      <strong>Qt run:</strong> open the WGC or DXGI evidence blueprint and use the normal product Run button with <em>Input Live Test OFF</em>. That toggle controls mouse/keyboard input only; the CaptureTransport resource already authorizes real read-only GPU capture.<br><br>
+      <strong>WGC:</strong> keep exactly one browser window with this title restored and not minimized. It may stay behind Automation Studio or be placed side by side. Resize and move the window during the resize phase if desired.<br><br>
+      <strong>DXGI:</strong> place this window on the output selected by <code>output_index</code>. The page contains no static element using the exact target color, so the absent phase should fall below the target threshold.<br><br>
+      The two blueprints use the same observer list. Only CaptureSource/CaptureTransport resources and coordinate space differ.
+    </div>
+  </aside>
+
+  <main>
+    <div id="stage">
+      <div id="target"></div>
+      <div id="occluder"></div>
+      <div id="decoy-a" class="decoy"></div>
+      <div id="decoy-b" class="decoy"></div>
+      <div id="decoy-c" class="decoy"></div>
+      <div id="banner">AUTOMATION STUDIO · GPU-ONLY COLOR/COVERAGE EVIDENCE</div>
+      <div id="corner">No external assets · no network · no input</div>
+    </div>
+  </main>
+
+  <script>
+    'use strict';
+    const target = document.getElementById('target');
+    const occluder = document.getElementById('occluder');
+    const stage = document.getElementById('stage');
+    const phaseValue = document.getElementById('phaseValue');
+    const elapsedValue = document.getElementById('elapsedValue');
+    const expectedValue = document.getElementById('expectedValue');
+    const cycleValue = document.getElementById('cycleValue');
+    const cssBboxValue = document.getElementById('cssBboxValue');
+    const physicalBboxValue = document.getElementById('physicalBboxValue');
+    const visiblePixelsValue = document.getElementById('visiblePixelsValue');
+    const viewportValue = document.getElementById('viewportValue');
+    const manualPhase = document.getElementById('manualPhase');
+
+    const targetRgb = [34, 211, 238];
+    const sequenceSeconds = 300;
+    const phases = [
+      { name: 'static', start: 0, end: 45 },
+      { name: 'motion', start: 45, end: 105 },
+      { name: 'resize', start: 105, end: 165 },
+      { name: 'occlusion', start: 165, end: 225 },
+      { name: 'absent', start: 225, end: 270 },
+      { name: 'recovery', start: 270, end: 300 },
+    ];
+
+    let sequenceStartedAt = performance.now();
+    let pausedAt = null;
+    let pausedAccumulated = 0;
+    let lastSampleAt = 0;
+    let samples = [];
+
+    function activeElapsed(now) {
+      const stop = pausedAt === null ? now : pausedAt;
+      return Math.max(0, (stop - sequenceStartedAt - pausedAccumulated) / 1000);
+    }
+
+    function autoPhase(secondsInCycle) {
+      return phases.find(p => secondsInCycle >= p.start && secondsInCycle < p.end) || phases[0];
+    }
+
+    function currentPhase(now) {
+      const manual = manualPhase.value;
+      const elapsed = activeElapsed(now);
+      if (manual !== 'auto') return { name: manual, local: elapsed, elapsed, cycle: 1, complete: false };
+      if (elapsed >= sequenceSeconds) {
+        return { name: 'complete', local: sequenceSeconds, elapsed, cycle: 1, complete: true };
+      }
+      return { name: autoPhase(elapsed).name, local: elapsed, elapsed, cycle: 1, complete: false };
+    }
+
+    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+    function setTargetBox(x, y, width, height) {
+      const maxX = Math.max(0, stage.clientWidth - width);
+      const maxY = Math.max(0, stage.clientHeight - height);
+      target.style.left = Math.round(clamp(x, 0, maxX)) + 'px';
+      target.style.top = Math.round(clamp(y, 0, maxY)) + 'px';
+      target.style.width = Math.max(1, Math.round(width)) + 'px';
+      target.style.height = Math.max(1, Math.round(height)) + 'px';
+    }
+
+    function renderPhase(state) {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      const t = state.local;
+      target.style.display = 'block';
+      occluder.style.display = 'none';
+
+      if (state.name === 'static') {
+        setTargetBox(w * 0.22, h * 0.30, 128, 96);
+      } else if (state.name === 'motion') {
+        const x = (w - 150) * (0.5 + 0.44 * Math.sin(t * 1.23));
+        const y = (h - 118) * (0.5 + 0.40 * Math.sin(t * 0.79 + 1.2));
+        setTargetBox(x, y, 128, 96);
+      } else if (state.name === 'resize') {
+        const width = 92 + 70 * (0.5 + 0.5 * Math.sin(t * 1.08));
+        const height = 72 + 56 * (0.5 + 0.5 * Math.cos(t * 0.93));
+        setTargetBox(w * 0.52 - width / 2, h * 0.46 - height / 2, width, height);
+      } else if (state.name === 'occlusion') {
+        setTargetBox(w * 0.34, h * 0.36, 156, 112);
+        const rect = target.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
+        const coverRatio = 0.55 + 0.12 * (0.5 + 0.5 * Math.sin(t * 0.8));
+        const coverWidth = Math.round(rect.width * coverRatio);
+        occluder.style.display = 'block';
+        occluder.style.left = Math.round(rect.right - stageRect.left - coverWidth) + 'px';
+        occluder.style.top = Math.round(rect.top - stageRect.top) + 'px';
+        occluder.style.width = coverWidth + 'px';
+        occluder.style.height = Math.round(rect.height) + 'px';
+      } else if (state.name === 'absent') {
+        target.style.display = 'none';
+      } else if (state.name === 'recovery' || state.name === 'complete') {
+        setTargetBox(w * 0.62, h * 0.24, 140, 104);
+      }
+    }
+
+    function truth(now, state) {
+      const dpr = window.devicePixelRatio || 1;
+      const stageRect = stage.getBoundingClientRect();
+      const visible = target.style.display !== 'none';
+      let css = null;
+      let visiblePixels = 0;
+      if (visible) {
+        const rect = target.getBoundingClientRect();
+        let visibleWidth = rect.width;
+        if (occluder.style.display !== 'none') {
+          const block = occluder.getBoundingClientRect();
+          const overlap = Math.max(0, Math.min(rect.right, block.right) - Math.max(rect.left, block.left));
+          visibleWidth = Math.max(0, rect.width - overlap);
+        }
+        css = {
+          x: Math.round(rect.left - stageRect.left),
+          y: Math.round(rect.top - stageRect.top),
+          width: Math.round(visibleWidth),
+          height: Math.round(rect.height),
+        };
+        visiblePixels = Math.round(visibleWidth * rect.height);
+      }
+      const physical = css ? {
+        x: Math.round(css.x * dpr), y: Math.round(css.y * dpr),
+        width: Math.round(css.width * dpr), height: Math.round(css.height * dpr),
+      } : null;
+      return {
+        schema: 'automation_studio_g5_evidence_gate_ground_truth_v0_1',
+        timestamp_utc: new Date().toISOString(),
+        performance_now_ms: Math.round(now),
+        phase: state.name,
+        elapsed_s: Number(state.elapsed.toFixed(3)),
+        cycle: state.cycle,
+        target_rgb: targetRgb,
+        expected_present: visible && visiblePixels >= 1000,
+        sequence_complete: Boolean(state.complete),
+        expected_visible_pixels_css: visiblePixels,
+        css_bbox_stage_local: css,
+        estimated_physical_bbox_stage_local: physical,
+        device_pixel_ratio: dpr,
+        viewport_css: { width: window.innerWidth, height: window.innerHeight },
+        stage_css: { width: stage.clientWidth, height: stage.clientHeight },
+      };
+    }
+
+    function updateReadout(record) {
+      phaseValue.textContent = record.phase;
+      elapsedValue.textContent = record.elapsed_s.toFixed(1) + ' s';
+      expectedValue.textContent = record.expected_present ? 'present' : 'absent';
+      expectedValue.style.color = record.expected_present ? 'var(--good)' : 'var(--danger)';
+      cycleValue.textContent = String(record.cycle);
+      const css = record.css_bbox_stage_local;
+      const physical = record.estimated_physical_bbox_stage_local;
+      cssBboxValue.textContent = css ? `${css.x},${css.y} ${css.width}×${css.height}` : 'none';
+      physicalBboxValue.textContent = physical ? `${physical.x},${physical.y} ${physical.width}×${physical.height}` : 'none';
+      visiblePixelsValue.textContent = String(record.expected_visible_pixels_css);
+      viewportValue.textContent = `${record.device_pixel_ratio.toFixed(2)} / ${record.viewport_css.width}×${record.viewport_css.height}`;
+      window.__AUTOMATION_STUDIO_G5_EVIDENCE__ = record;
+    }
+
+    function frame(now) {
+      const state = currentPhase(now);
+      renderPhase(state);
+      const record = truth(now, state);
+      updateReadout(record);
+      if (now - lastSampleAt >= 200) {
+        samples.push(record);
+        if (samples.length > 6000) samples = samples.slice(-6000);
+        lastSampleAt = now;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    document.getElementById('restartButton').addEventListener('click', () => {
+      sequenceStartedAt = performance.now();
+      pausedAt = null;
+      pausedAccumulated = 0;
+      manualPhase.value = 'auto';
+      samples = [];
+    });
+    document.getElementById('pauseButton').addEventListener('click', () => {
+      if (pausedAt === null) pausedAt = performance.now();
+    });
+    document.getElementById('resumeButton').addEventListener('click', () => {
+      if (pausedAt !== null) {
+        pausedAccumulated += performance.now() - pausedAt;
+        pausedAt = null;
+      }
+    });
+    document.getElementById('copyButton').addEventListener('click', async () => {
+      const payload = JSON.stringify(window.__AUTOMATION_STUDIO_G5_EVIDENCE__ || {}, null, 2);
+      try { await navigator.clipboard.writeText(payload); } catch (_) { console.log(payload); }
+    });
+    document.getElementById('downloadButton').addEventListener('click', () => {
+      const payload = {
+        schema: 'automation_studio_g5_evidence_gate_ground_truth_session_v0_1',
+        page_title: document.title,
+        generated_utc: new Date().toISOString(),
+        target_rgb: targetRgb,
+        sample_interval_ms: 200,
+        samples,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `g5_evidence_gate_ground_truth_${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    document.getElementById('clearButton').addEventListener('click', () => { samples = []; });
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

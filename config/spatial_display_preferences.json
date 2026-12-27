@@ -1,0 +1,8 @@
+{
+  "reduced_motion": true,
+  "runtime_animation_interval_ms": 220,
+  "overlay_coalesce_ms": 80,
+  "status_coalesce_ms": 80,
+  "hud_refresh_coalesce_ms": 60,
+  "max_animated_runtime_paths": 8
+}

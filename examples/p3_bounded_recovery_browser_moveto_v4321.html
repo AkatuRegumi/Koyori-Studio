@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automation Studio P3 Bounded Recovery Goal</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: rgb(12, 17, 27); color: #dbe8f6; font-family: system-ui, sans-serif; overflow: hidden; }
+  main { width: min(92vw, 980px); }
+  h1 { margin: 0 0 12px; font-size: 28px; font-weight: 650; }
+  p { margin: 0 0 18px; color: #9fb3c9; }
+  #board { position: relative; width: 100%; height: 430px; border: 2px solid #35506d; border-radius: 18px; background: rgb(20, 29, 44); overflow: hidden; outline: none; }
+  #track { position: absolute; left: 44px; right: 44px; top: 218px; height: 4px; background: #31475f; }
+  .marker { position: absolute; top: 188px; width: 58px; height: 64px; border-radius: 15px; box-shadow: 0 0 28px currentColor; }
+  #player { left: 78px; background: rgb(0, 220, 255); color: rgb(0, 220, 255); }
+  #target { left: calc(100% - 148px); background: rgb(255, 210, 0); color: rgb(255, 210, 0); }
+  #recovery { display: none; position: absolute; right: 26px; top: 24px; min-width: 210px; height: 44px; border-radius: 10px; padding: 11px 16px; color: #07101c; font: 700 16px ui-monospace, monospace; text-align: center; }
+  #status { position: absolute; left: 24px; top: 22px; font: 600 18px ui-monospace, monospace; }
+  #hint { position: absolute; left: 24px; bottom: 20px; color: #7f94aa; }
+</style>
+</head>
+<body>
+<main>
+  <h1>P3 — Bounded Single-project Recovery Goal</h1>
+  <p>The board deliberately jams after two useful corrections. The normal Saved Blueprint must detect no progress, release input, invalidate the consumed SceneState fact, send one allowlisted recovery action, verify a newer recovery-ready frame, then resume.</p>
+  <div id="board" tabindex="0" aria-label="P3 recovery movement board">
+    <div id="status">READY · bounded recovery required once</div>
+    <div id="recovery"></div>
+    <div id="track"></div>
+    <div id="player" class="marker"></div>
+    <div id="target" class="marker"></div>
+    <div id="hint">A/D = move · R = approved recovery · no network, IPC, or hidden success API</div>
+  </div>
+</main>
+<script>
+(() => {
+  const board = document.getElementById('board');
+  const player = document.getElementById('player');
+  const target = document.getElementById('target');
+  const recovery = document.getElementById('recovery');
+  const status = document.getElementById('status');
+  const speedPxPerSecond = 380;
+  const held = new Set();
+  let movementPulses = 0;
+  let jammed = false;
+  let recovered = false;
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const position = el => parseFloat(getComputedStyle(el).left);
+  const updateStatus = x => {
+    const distance = Math.abs(position(target) - x);
+    if (distance <= 72) status.textContent = `ARRIVED · distance ${Math.round(distance)} px`;
+    else if (jammed) status.textContent = `STUCK · distance ${Math.round(distance)} px · recovery required`;
+    else status.textContent = `RUNNING · distance ${Math.round(distance)} px`;
+  };
+  const showRecovery = (ready) => {
+    recovery.style.display = 'block';
+    recovery.style.background = ready ? 'rgb(60, 220, 120)' : 'rgb(255, 70, 140)';
+    recovery.textContent = ready ? 'RECOVERY READY' : 'RECOVERY REQUIRED';
+  };
+  let lastFrame = performance.now();
+  const animate = now => {
+    const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+    lastFrame = now;
+    let direction = 0;
+    if (held.has('a')) direction -= 1;
+    if (held.has('d')) direction += 1;
+    if (!jammed && direction !== 0) {
+      const x = clamp(position(player) + direction * speedPxPerSecond * dt, 44, board.clientWidth - player.offsetWidth - 44);
+      player.style.left = `${x}px`;
+      updateStatus(x);
+    }
+    requestAnimationFrame(animate);
+  };
+  document.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+    if ((key === 'a' || key === 'd') && !event.repeat) {
+      event.preventDefault();
+      movementPulses += 1;
+      if (!recovered && movementPulses >= 3) {
+        jammed = true;
+        held.clear();
+        showRecovery(false);
+        updateStatus(position(player));
+        return;
+      }
+      held.add(key);
+    }
+    if (key === 'r' && !event.repeat && jammed) {
+      event.preventDefault();
+      jammed = false;
+      recovered = true;
+      held.clear();
+      showRecovery(true);
+      updateStatus(position(player));
+    }
+  });
+  document.addEventListener('keyup', event => {
+    const key = event.key.toLowerCase();
+    if (key === 'a' || key === 'd') { event.preventDefault(); held.delete(key); }
+  });
+  window.addEventListener('blur', () => held.clear());
+  board.addEventListener('click', () => board.focus());
+  window.addEventListener('load', () => { board.focus(); updateStatus(position(player)); requestAnimationFrame(animate); });
+})();
+</script>
+</body>
+</html>

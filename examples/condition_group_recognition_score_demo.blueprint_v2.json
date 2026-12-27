@@ -1,0 +1,213 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.9 ConditionGroup Recognition Score Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "TemplateMatch recognition_result is evaluated by ConditionGroup; data remains on data ports."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template",
+      "spec": "resource.template_image",
+      "title": "模板资源",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/button.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match",
+      "spec": "vision.template_match",
+      "title": "找图",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "mock_hit": true,
+        "mock_score": 0.92,
+        "mock_x": 420,
+        "mock_y": 240,
+        "mock_width": 42,
+        "mock_height": 40
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_group",
+      "spec": "logic.condition_group",
+      "title": "条件组：识别分数",
+      "position": {
+        "x": 640,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "case_1_enabled": true,
+        "case_1_name": "high_score",
+        "case_1_type": "recognition_result",
+        "case_1_min_score": 0.9,
+        "case_2_enabled": true,
+        "case_2_name": "low_score",
+        "case_2_type": "recognition_result",
+        "case_2_min_score": 0.5,
+        "case_3_enabled": false,
+        "case_4_enabled": false,
+        "case_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_high",
+      "spec": "core.log",
+      "title": "日志：高分",
+      "position": {
+        "x": 980,
+        "y": -100
+      },
+      "params": {
+        "message": "condition group recognition high score"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_low",
+      "spec": "core.log",
+      "title": "日志：低分",
+      "position": {
+        "x": 980,
+        "y": 80
+      },
+      "params": {
+        "message": "condition group recognition low score"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_none",
+      "spec": "core.log",
+      "title": "日志：未命中",
+      "position": {
+        "x": 980,
+        "y": 260
+      },
+      "params": {
+        "message": "condition group recognition none"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_match",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_match",
+      "kind": "resource",
+      "src_node": "template",
+      "src_port": "template",
+      "dst_node": "match",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_group",
+      "kind": "exec",
+      "src_node": "match",
+      "src_port": "success",
+      "dst_node": "condition_group",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_result_group",
+      "kind": "data",
+      "src_node": "match",
+      "src_port": "result",
+      "dst_node": "condition_group",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_high",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_1",
+      "dst_node": "log_high",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_low",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_2",
+      "dst_node": "log_low",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_none",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "none_matched",
+      "dst_node": "log_none",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

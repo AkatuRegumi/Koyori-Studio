@@ -1,0 +1,22 @@
+{
+  "schema": "goal_model_provider_registry_v0_1",
+  "providers": [
+    {
+      "provider_id": "provider.ollama.local",
+      "model_id": "qwen2.5:7b-instruct",
+      "worker_argv": [
+        "{python}",
+        "{project_root}/provider_workers/ollama_goal_model_worker.py"
+      ],
+      "settings": {
+        "api_base_url": "http://127.0.0.1:11434",
+        "http_timeout_ms": 90000,
+        "keep_alive": "5m"
+      },
+      "env_allowlist": [],
+      "working_directory": "{project_root}",
+      "termination_grace_ms": 500,
+      "max_output_bytes": 1048576
+    }
+  ]
+}

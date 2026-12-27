@@ -1,0 +1,207 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "DetectionBus Monitor Wait-Event Guarded Ack Eligibility Prototype",
+  "entry_node": "start",
+  "settings": {
+    "description": "monitor.wait_event keeps the legacy event branch authoritative while a claimed DetectionBus twin must pass read-only projection parity and a 16-criterion guarded ack eligibility gate."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_asset",
+      "spec": "resource.template_image",
+      "title": "Watcher 模板资源",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "params": {
+        "path": "assets/watcher_template_headless_action_target_template.png",
+        "threshold": 0.85
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_template",
+      "spec": "watcher.template_match",
+      "title": "Headless Watcher 模板观察",
+      "position": {
+        "x": 360,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "headless_template_watcher",
+        "threshold": 0.85,
+        "coordinate_space": "screen",
+        "stable_hits": 1,
+        "timeout": 0.0,
+        "interval": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_poll",
+      "spec": "monitor.wait_event",
+      "title": "Monitor 等待事件（Legacy Event 权威）",
+      "position": {
+        "x": 760,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "wait_event_guarded_ack_monitor",
+        "timeout_ms": 35,
+        "interval_ms": 2,
+        "scope": "",
+        "scope_policy": "explicit_or_any"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1800,
+        "y": 0
+      },
+      "params": {
+        "message": "watcher template headless action target dry-run ok"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_safe",
+      "spec": "core.log",
+      "title": "日志：无事件/安全",
+      "position": {
+        "x": 1120,
+        "y": 180
+      },
+      "params": {
+        "message": "watcher template headless route safe path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_template",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_watch",
+      "kind": "resource",
+      "src_node": "template_asset",
+      "src_port": "template",
+      "dst_node": "watch_template",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_watch",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "watch_template",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_monitor",
+      "kind": "exec",
+      "src_node": "watch_template",
+      "src_port": "success",
+      "dst_node": "monitor_poll",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_safe",
+      "kind": "exec",
+      "src_node": "watch_template",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_monitor",
+      "kind": "data",
+      "src_node": "watch_template",
+      "src_port": "result",
+      "dst_node": "monitor_poll",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_safe",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "timeout",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

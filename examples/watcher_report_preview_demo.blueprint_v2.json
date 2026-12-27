@@ -1,0 +1,342 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.0 Watcher Report Preview Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Multi-color watcher -> monitor consumption provenance -> target.from_watcher_event -> debug/input path used to verify report/preview surfaces."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "colors",
+      "spec": "resource.color_point_set",
+      "title": "颜色点集",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "space": "screen",
+        "points": [
+          {
+            "x": 100,
+            "y": 120,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 140,
+            "y": 120,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 120,
+            "y": 160,
+            "color": "#FFFFFF"
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_multi",
+      "spec": "watcher.multi_color_match",
+      "title": "多点 Watcher",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "multi_color_report_watcher",
+        "mock_hit": true,
+        "mock_score": 0.99,
+        "tolerance": 20,
+        "match_mode": "all",
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_poll",
+      "spec": "monitor.poll_once",
+      "title": "Monitor 单次轮询",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "multi_color_report_monitor"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_multi",
+      "spec": "target.from_watcher_event",
+      "title": "Monitor 事件转目标",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "multi_color_report_watcher",
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_event": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "convert_target",
+      "spec": "target.convert_space",
+      "title": "目标空间转换",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "params": {
+        "to_space": "window_client"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_target",
+      "spec": "target.debug_log",
+      "title": "目标调试",
+      "position": {
+        "x": 1680,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "move_target",
+      "spec": "input.move_to_target",
+      "title": "移动目标",
+      "position": {
+        "x": 2000,
+        "y": 0
+      },
+      "params": {
+        "duration": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 2320,
+        "y": 0
+      },
+      "params": {
+        "message": "watcher report preview demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_no_event",
+      "spec": "core.log",
+      "title": "日志：无事件",
+      "position": {
+        "x": 1040,
+        "y": 180
+      },
+      "params": {
+        "message": "watcher report preview no event"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_multi",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_colors_watch",
+      "kind": "resource",
+      "src_node": "colors",
+      "src_port": "color_points",
+      "dst_node": "watch_multi",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_poll",
+      "kind": "exec",
+      "src_node": "watch_multi",
+      "src_port": "success",
+      "dst_node": "monitor_poll",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_poll",
+      "kind": "data",
+      "src_node": "watch_multi",
+      "src_port": "result",
+      "dst_node": "monitor_poll",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_target",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "event",
+      "dst_node": "target_from_multi",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_no_event",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "no_event",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_result_target",
+      "kind": "data",
+      "src_node": "monitor_poll",
+      "src_port": "result",
+      "dst_node": "target_from_multi",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_convert",
+      "kind": "exec",
+      "src_node": "target_from_multi",
+      "src_port": "success",
+      "dst_node": "convert_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_convert",
+      "kind": "data",
+      "src_node": "target_from_multi",
+      "src_port": "target",
+      "dst_node": "convert_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_convert_debug",
+      "kind": "exec",
+      "src_node": "convert_target",
+      "src_port": "success",
+      "dst_node": "debug_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_convert_data_debug",
+      "kind": "data",
+      "src_node": "convert_target",
+      "src_port": "target",
+      "dst_node": "debug_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_move",
+      "kind": "exec",
+      "src_node": "debug_target",
+      "src_port": "success",
+      "dst_node": "move_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_data_move",
+      "kind": "data",
+      "src_node": "debug_target",
+      "src_port": "target",
+      "dst_node": "move_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_done",
+      "kind": "exec",
+      "src_node": "move_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

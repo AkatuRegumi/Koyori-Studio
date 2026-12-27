@@ -1,0 +1,108 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.9.1 Blueprint v2 Minimal Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Clean modular Blueprint v2 demo. No legacy schema, no old kind fallback."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_hello",
+      "spec": "core.log",
+      "title": "日志：开始",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "message": "Blueprint v2 demo start"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_1",
+      "spec": "core.wait",
+      "title": "等待",
+      "position": {
+        "x": 520,
+        "y": 0
+      },
+      "params": {
+        "seconds": 0.2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 883.8188205321284,
+        "y": 0.8509739387879378
+      },
+      "params": {
+        "message": "Blueprint v2 demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_log",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "log_hello",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "success",
+      "note": ""
+    },
+    {
+      "id": "e_log_wait",
+      "kind": "exec",
+      "src_node": "log_hello",
+      "src_port": "success",
+      "dst_node": "wait_1",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "success",
+      "note": ""
+    },
+    {
+      "id": "e_wait_done",
+      "kind": "exec",
+      "src_node": "wait_1",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "success",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

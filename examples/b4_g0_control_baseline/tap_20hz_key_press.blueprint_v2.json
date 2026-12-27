@@ -1,0 +1,352 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "B4-G0 tap_20hz_key_press",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "max_steps": 1500,
+    "run_timeout_ms": 30000
+  },
+  "nodes": [
+    {
+      "id": "policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "policy",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "resource_id": "policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output",
+      "spec": "resource.output_transport",
+      "title": "output",
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "params": {
+        "resource_id": "output"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window",
+      "spec": "resource.window_binding",
+      "title": "Exact receiver window",
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "params": {
+        "resource_id": "window"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "start",
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Budget loop ended; verify sample count",
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "params": {
+        "message": "B4-G0 loop budget ended. Sample COMPLETE requires 100 Canonical taps and 100 receiver Down/Up pairs. EFFECT_UNKNOWN."
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "failed",
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "params": {
+        "reason": "B4_G0_INPUT_REJECTED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "cycle",
+      "position": {
+        "x": 0.0,
+        "y": 150.0
+      },
+      "params": {
+        "max_cycles": 100,
+        "max_elapsed_ms": 25000,
+        "max_dispatches": 500,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "tap_press",
+      "spec": "input.key_press",
+      "title": "Tap Q: 10ms KeyPress",
+      "position": {
+        "x": 230.0,
+        "y": 150.0
+      },
+      "params": {
+        "key": "q",
+        "duration": 0.01
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "tap_gap",
+      "spec": "core.wait",
+      "title": "tap_gap",
+      "position": {
+        "x": 920.0,
+        "y": 150.0
+      },
+      "params": {
+        "seconds": 0.04
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_1",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "completed",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_2",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_3",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "continue",
+      "dst_node": "tap_press",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_4",
+      "kind": "exec",
+      "src_node": "tap_press",
+      "src_port": "success",
+      "dst_node": "tap_gap",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_7",
+      "kind": "exec",
+      "src_node": "tap_gap",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_8",
+      "kind": "resource",
+      "src_node": "policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "tap_press",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_9",
+      "kind": "resource",
+      "src_node": "output",
+      "src_port": "output_transport",
+      "dst_node": "tap_press",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_10",
+      "kind": "exec",
+      "src_node": "tap_press",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_11",
+      "kind": "exec",
+      "src_node": "tap_press",
+      "src_port": "cancelled_before_issue",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "B4-G0 policy",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "b4_g0",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "window_binding_id": "window_binding:b4_g0",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "key_down",
+          "key_up",
+          "key_press",
+          "mouse_click",
+          "mouse_down",
+          "mouse_up"
+        ],
+        "allowed_coordinate_spaces": [
+          "window_client",
+          "screen"
+        ],
+        "max_actions": 500,
+        "max_total_duration_ms": 30000,
+        "max_target_age_ms": 2500,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001",
+        "max_actions_per_second": 64,
+        "max_action_burst": 8
+      },
+      "note": "Controlled receiver; permission remains canonical and run scoped."
+    },
+    {
+      "id": "window",
+      "resource_type": "window_binding",
+      "name": "B4-G0 window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:b4_g0",
+        "title_match": {
+          "mode": "exact",
+          "value": "Koyori B4-G0 Input Receiver"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "Controlled receiver; permission remains canonical and run scoped."
+    },
+    {
+      "id": "output",
+      "resource_type": "output_transport",
+      "name": "B4-G0 output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:b4_g0",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {
+          "foreground_activation_mode": "if_needed",
+          "foreground_settle_ms": 50,
+          "post_action_pause_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Controlled receiver; permission remains canonical and run scoped."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "description": "Existing KeyPress duration 10ms + gap 40ms; one service dispatch contains Down/Up. Backend hold is not cooperatively interruptible. No automatic retry.",
+    "baseline_case": "tap_20hz_key_press",
+    "target_hz": 20
+  },
+  "project_editing_identity_schema": "automation_studio_project_editing_identity_v1",
+  "project_editing_identity_schema_version": 1,
+  "project_editing_identity": {
+    "project_uid": "f6758dfbc8f04b1eb7e998ea67e89759",
+    "project_schema_version": 1
+  }
+}

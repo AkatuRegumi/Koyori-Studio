@@ -1,0 +1,274 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "DetectionBus Monitor Multi-template Controlled Route Rollback Fault Injection Matrix",
+  "entry_node": "start",
+  "settings": {
+    "description": "Injects ack, parity, expiry, scope, graph and internal DetectionBus faults after multi-template controlled-route enablement and verifies same-run fail-closed rollback to legacy Monitor routing while preserving selected-template identity."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_multi_template",
+      "spec": "watcher.multi_template_match",
+      "title": "Watcher 多模板 Headless",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "multi_template_headless_watcher",
+        "selection_mode": "priority_then_score",
+        "templates": [
+          {
+            "name": "missing_a",
+            "path": "assets/headless_multi_template_miss_a.png",
+            "enabled": true,
+            "priority": 10,
+            "threshold": 0.9
+          },
+          {
+            "name": "target_button",
+            "path": "assets/headless_multi_template_target.png",
+            "enabled": true,
+            "priority": 50,
+            "threshold": 0.9
+          },
+          {
+            "name": "disabled_target",
+            "path": "assets/headless_multi_template_target.png",
+            "enabled": false,
+            "priority": 99,
+            "threshold": 0.9
+          }
+        ],
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_poll",
+      "spec": "monitor.poll_once",
+      "title": "Monitor 单次轮询",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "multi_template_headless_monitor"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_watcher",
+      "spec": "target.from_watcher_event",
+      "title": "Watcher 多模板转目标",
+      "position": {
+        "x": 1060,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "multi_template_headless_watcher",
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_event": true,
+        "offset_x": 0,
+        "offset_y": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "Dry-run 点击目标",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1780,
+        "y": 0
+      },
+      "params": {
+        "message": "watcher multi-template headless action target dry-run ok"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 1060,
+        "y": 180
+      },
+      "params": {
+        "message": "watcher multi-template headless action target failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_multi_template",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_poll",
+      "kind": "exec",
+      "src_node": "watch_multi_template",
+      "src_port": "success",
+      "dst_node": "monitor_poll",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_fail",
+      "kind": "exec",
+      "src_node": "watch_multi_template",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_poll",
+      "kind": "data",
+      "src_node": "watch_multi_template",
+      "src_port": "result",
+      "dst_node": "monitor_poll",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_target",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "event",
+      "dst_node": "target_from_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_fail",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "no_event",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_result_target",
+      "kind": "data",
+      "src_node": "monitor_poll",
+      "src_port": "result",
+      "dst_node": "target_from_watcher",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_watcher",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

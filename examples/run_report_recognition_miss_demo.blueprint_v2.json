@@ -1,0 +1,141 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.9 Run Report Recognition Miss Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Controlled TemplateMatch miss -> failure edge -> run report attention event demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_button",
+      "spec": "resource.template_image",
+      "title": "模板：按钮",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/template_button.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 340
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_match_miss",
+      "spec": "vision.template_match",
+      "title": "TemplateMatch 未命中",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.85,
+        "mock_hit": false,
+        "mock_score": 0.32,
+        "mock_x": 420,
+        "mock_y": 260,
+        "mock_width": 120,
+        "mock_height": 60,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_miss",
+      "spec": "core.log",
+      "title": "日志：识别未命中",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "message": "run report recognition miss path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_match",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "template_match_miss",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_match",
+      "kind": "resource",
+      "src_node": "template_button",
+      "src_port": "template",
+      "dst_node": "template_match_miss",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_match",
+      "kind": "resource",
+      "src_node": "capture_screen",
+      "src_port": "capture_source",
+      "dst_node": "template_match_miss",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_miss",
+      "kind": "exec",
+      "src_node": "template_match_miss",
+      "src_port": "failure",
+      "dst_node": "log_miss",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

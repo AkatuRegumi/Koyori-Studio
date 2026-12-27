@@ -1,0 +1,155 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.0 Monitor Wait Event Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Watcher miss -> monitor.wait_event timeout report/preview demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_color_miss",
+      "spec": "watcher.color_match",
+      "title": "Watcher 颜色未命中",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "missing_color_watcher",
+        "threshold": 0.8,
+        "mock_hit": false,
+        "mock_score": 0.22,
+        "mock_x": 80,
+        "mock_y": 90,
+        "color": "#FF0000",
+        "tolerance": 10,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_wait",
+      "spec": "monitor.wait_event",
+      "title": "Monitor 等待超时",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "missing_color_monitor",
+        "timeout_ms": 0,
+        "interval_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_event",
+      "spec": "core.log",
+      "title": "日志：事件",
+      "position": {
+        "x": 1040,
+        "y": -100
+      },
+      "params": {
+        "message": "monitor wait event unexpectedly hit"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_timeout",
+      "spec": "core.log",
+      "title": "日志：超时",
+      "position": {
+        "x": 1040,
+        "y": 120
+      },
+      "params": {
+        "message": "monitor wait event timeout path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_color_miss",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_miss_wait",
+      "kind": "exec",
+      "src_node": "watch_color_miss",
+      "src_port": "failure",
+      "dst_node": "monitor_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_wait",
+      "kind": "data",
+      "src_node": "watch_color_miss",
+      "src_port": "result",
+      "dst_node": "monitor_wait",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_event",
+      "kind": "exec",
+      "src_node": "monitor_wait",
+      "src_port": "event",
+      "dst_node": "log_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_timeout",
+      "kind": "exec",
+      "src_node": "monitor_wait",
+      "src_port": "timeout",
+      "dst_node": "log_timeout",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

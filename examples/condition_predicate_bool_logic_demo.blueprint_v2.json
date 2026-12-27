@@ -1,0 +1,356 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.9.3 Condition Predicate Bool Logic Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Two recognition score checks are combined by logic.bool_and, then routed by ConditionGroup."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_a",
+      "spec": "resource.template_image",
+      "title": "模板A",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/a.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_b",
+      "spec": "resource.template_image",
+      "title": "模板B",
+      "position": {
+        "x": 0,
+        "y": 360
+      },
+      "params": {
+        "path": "assets/b.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match_a",
+      "spec": "vision.template_match",
+      "title": "找图A",
+      "position": {
+        "x": 300,
+        "y": -80
+      },
+      "params": {
+        "mock_hit": true,
+        "mock_score": 0.95,
+        "mock_x": 100,
+        "mock_y": 100
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "check_a",
+      "spec": "condition.score_check",
+      "title": "A分数判断",
+      "position": {
+        "x": 640,
+        "y": -80
+      },
+      "params": {
+        "min_score": 0.9
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match_b",
+      "spec": "vision.template_match",
+      "title": "找图B",
+      "position": {
+        "x": 300,
+        "y": 120
+      },
+      "params": {
+        "mock_hit": true,
+        "mock_score": 0.88,
+        "mock_x": 200,
+        "mock_y": 200
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "check_b",
+      "spec": "condition.score_check",
+      "title": "B分数判断",
+      "position": {
+        "x": 640,
+        "y": 120
+      },
+      "params": {
+        "min_score": 0.8
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "bool_and",
+      "spec": "logic.bool_and",
+      "title": "A且B",
+      "position": {
+        "x": 980,
+        "y": 20
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_group",
+      "spec": "logic.condition_group",
+      "title": "条件组：组合条件",
+      "position": {
+        "x": 1320,
+        "y": 20
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "case_1_enabled": true,
+        "case_1_name": "both_ok",
+        "case_1_type": "bool",
+        "case_2_enabled": false,
+        "case_3_enabled": false,
+        "case_4_enabled": false,
+        "case_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_ok",
+      "spec": "core.log",
+      "title": "日志：组合通过",
+      "position": {
+        "x": 1660,
+        "y": 20
+      },
+      "params": {
+        "message": "condition predicate bool logic both ok"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_none",
+      "spec": "core.log",
+      "title": "日志：组合失败",
+      "position": {
+        "x": 1660,
+        "y": 220
+      },
+      "params": {
+        "message": "condition predicate bool logic none"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_match_a",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "match_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_a_match",
+      "kind": "resource",
+      "src_node": "template_a",
+      "src_port": "template",
+      "dst_node": "match_a",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_a_check",
+      "kind": "exec",
+      "src_node": "match_a",
+      "src_port": "success",
+      "dst_node": "check_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_a_result_check",
+      "kind": "data",
+      "src_node": "match_a",
+      "src_port": "result",
+      "dst_node": "check_a",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_check_a_match_b",
+      "kind": "exec",
+      "src_node": "check_a",
+      "src_port": "success",
+      "dst_node": "match_b",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_b_match",
+      "kind": "resource",
+      "src_node": "template_b",
+      "src_port": "template",
+      "dst_node": "match_b",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_b_check",
+      "kind": "exec",
+      "src_node": "match_b",
+      "src_port": "success",
+      "dst_node": "check_b",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_b_result_check",
+      "kind": "data",
+      "src_node": "match_b",
+      "src_port": "result",
+      "dst_node": "check_b",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_check_b_and",
+      "kind": "exec",
+      "src_node": "check_b",
+      "src_port": "success",
+      "dst_node": "bool_and",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_check_a_bool_and",
+      "kind": "data",
+      "src_node": "check_a",
+      "src_port": "result",
+      "dst_node": "bool_and",
+      "dst_port": "a",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_check_b_bool_and",
+      "kind": "data",
+      "src_node": "check_b",
+      "src_port": "result",
+      "dst_node": "bool_and",
+      "dst_port": "b",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_and_group",
+      "kind": "exec",
+      "src_node": "bool_and",
+      "src_port": "success",
+      "dst_node": "condition_group",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_and_bool_group",
+      "kind": "data",
+      "src_node": "bool_and",
+      "src_port": "result",
+      "dst_node": "condition_group",
+      "dst_port": "case_1_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_ok",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_1",
+      "dst_node": "log_ok",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_none",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "none_matched",
+      "dst_node": "log_none",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

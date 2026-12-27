@@ -1,0 +1,782 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Boss 机制躲避（红圈走位 + 震波跳跃 + 安全输出）",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "max_steps": 3840
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 260
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "有界循环预算",
+      "position": {
+        "x": 220,
+        "y": 260
+      },
+      "params": {
+        "max_cycles": 320,
+        "max_elapsed_ms": 20000,
+        "max_dispatches": 320
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "observe",
+      "spec": "orchestrator.scene_state_source",
+      "title": "实时读取场景状态",
+      "position": {
+        "x": 480,
+        "y": 260
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "evade",
+      "spec": "target.hazard_evasion_from_scene_state",
+      "title": "Boss机制躲避判定",
+      "position": {
+        "x": 760,
+        "y": 260
+      },
+      "params": {
+        "safety_margin_px": 28.0,
+        "escape_step_px": 135.0,
+        "up_key": "w",
+        "down_key": "s",
+        "left_key": "a",
+        "right_key": "d",
+        "bounds_x": 44,
+        "bounds_y": 72,
+        "bounds_width": 872,
+        "bounds_height": 524,
+        "require_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "do_jump",
+      "spec": "input.key_press",
+      "title": "跳跃躲震波 (space)",
+      "position": {
+        "x": 1080,
+        "y": 40
+      },
+      "params": {
+        "key": "space",
+        "duration": 0.05
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cmp_up",
+      "spec": "logic.compare",
+      "title": "向上躲避?",
+      "position": {
+        "x": 1060,
+        "y": 220
+      },
+      "params": {
+        "operator": "==",
+        "right": "w",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "br_up",
+      "spec": "logic.branch",
+      "title": "分支·上",
+      "position": {
+        "x": 1280,
+        "y": 220
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "mv_up",
+      "spec": "input.key_press",
+      "title": "向上走出红圈 (w)",
+      "position": {
+        "x": 1520,
+        "y": 140
+      },
+      "params": {
+        "key": "w",
+        "duration": 0.16
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cmp_down",
+      "spec": "logic.compare",
+      "title": "向下躲避?",
+      "position": {
+        "x": 1520,
+        "y": 280
+      },
+      "params": {
+        "operator": "==",
+        "right": "s",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "br_down",
+      "spec": "logic.branch",
+      "title": "分支·下",
+      "position": {
+        "x": 1740,
+        "y": 280
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "mv_down",
+      "spec": "input.key_press",
+      "title": "向下走出红圈 (s)",
+      "position": {
+        "x": 1980,
+        "y": 200
+      },
+      "params": {
+        "key": "s",
+        "duration": 0.16
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cmp_left",
+      "spec": "logic.compare",
+      "title": "向左躲避?",
+      "position": {
+        "x": 1980,
+        "y": 340
+      },
+      "params": {
+        "operator": "==",
+        "right": "a",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "br_left",
+      "spec": "logic.branch",
+      "title": "分支·左",
+      "position": {
+        "x": 2200,
+        "y": 340
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "mv_left",
+      "spec": "input.key_press",
+      "title": "向左走出红圈 (a)",
+      "position": {
+        "x": 2440,
+        "y": 280
+      },
+      "params": {
+        "key": "a",
+        "duration": 0.16
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "mv_right",
+      "spec": "input.key_press",
+      "title": "向右走出红圈 (d)",
+      "position": {
+        "x": 2440,
+        "y": 420
+      },
+      "params": {
+        "key": "d",
+        "duration": 0.16
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "do_attack",
+      "spec": "input.key_press",
+      "title": "安全窗口输出 (j)",
+      "position": {
+        "x": 1080,
+        "y": 500
+      },
+      "params": {
+        "key": "j",
+        "duration": 0.04
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "tick_wait",
+      "spec": "core.wait",
+      "title": "帧间节拍",
+      "position": {
+        "x": 2720,
+        "y": 260
+      },
+      "params": {
+        "seconds": 0.03
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "机制演练结束",
+      "position": {
+        "x": 480,
+        "y": 480
+      },
+      "params": {
+        "message": "BOSS_MECHANIC_AVOIDANCE_COMPLETED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_1",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_2",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "continue",
+      "dst_node": "observe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_3",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "completed",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_4",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "success",
+      "dst_node": "evade",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_5",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "failure",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_6",
+      "kind": "exec",
+      "src_node": "evade",
+      "src_port": "jump_telegraph",
+      "dst_node": "do_jump",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_7",
+      "kind": "exec",
+      "src_node": "evade",
+      "src_port": "evade_hazard",
+      "dst_node": "cmp_up",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_8",
+      "kind": "exec",
+      "src_node": "evade",
+      "src_port": "safe_window",
+      "dst_node": "do_attack",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_9",
+      "kind": "exec",
+      "src_node": "evade",
+      "src_port": "failure",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_10",
+      "kind": "exec",
+      "src_node": "do_jump",
+      "src_port": "success",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_11",
+      "kind": "exec",
+      "src_node": "do_jump",
+      "src_port": "failure",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_12",
+      "kind": "exec",
+      "src_node": "cmp_up",
+      "src_port": "success",
+      "dst_node": "br_up",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_13",
+      "kind": "exec",
+      "src_node": "br_up",
+      "src_port": "true",
+      "dst_node": "mv_up",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_14",
+      "kind": "exec",
+      "src_node": "br_up",
+      "src_port": "false",
+      "dst_node": "cmp_down",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_15",
+      "kind": "exec",
+      "src_node": "cmp_down",
+      "src_port": "success",
+      "dst_node": "br_down",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_16",
+      "kind": "exec",
+      "src_node": "br_down",
+      "src_port": "true",
+      "dst_node": "mv_down",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_17",
+      "kind": "exec",
+      "src_node": "br_down",
+      "src_port": "false",
+      "dst_node": "cmp_left",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_18",
+      "kind": "exec",
+      "src_node": "cmp_left",
+      "src_port": "success",
+      "dst_node": "br_left",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_19",
+      "kind": "exec",
+      "src_node": "br_left",
+      "src_port": "true",
+      "dst_node": "mv_left",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_20",
+      "kind": "exec",
+      "src_node": "br_left",
+      "src_port": "false",
+      "dst_node": "mv_right",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_21",
+      "kind": "exec",
+      "src_node": "mv_up",
+      "src_port": "success",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_22",
+      "kind": "exec",
+      "src_node": "mv_up",
+      "src_port": "failure",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_23",
+      "kind": "exec",
+      "src_node": "mv_down",
+      "src_port": "success",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_24",
+      "kind": "exec",
+      "src_node": "mv_down",
+      "src_port": "failure",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_25",
+      "kind": "exec",
+      "src_node": "mv_left",
+      "src_port": "success",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_26",
+      "kind": "exec",
+      "src_node": "mv_left",
+      "src_port": "failure",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_27",
+      "kind": "exec",
+      "src_node": "mv_right",
+      "src_port": "success",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_28",
+      "kind": "exec",
+      "src_node": "mv_right",
+      "src_port": "failure",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_29",
+      "kind": "exec",
+      "src_node": "do_attack",
+      "src_port": "success",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_30",
+      "kind": "exec",
+      "src_node": "do_attack",
+      "src_port": "failure",
+      "dst_node": "tick_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_31",
+      "kind": "exec",
+      "src_node": "tick_wait",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene",
+      "kind": "data",
+      "src_node": "observe",
+      "src_port": "scene_state",
+      "dst_node": "evade",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_up",
+      "kind": "data",
+      "src_node": "evade",
+      "src_port": "escape_key",
+      "dst_node": "cmp_up",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_up_b",
+      "kind": "data",
+      "src_node": "cmp_up",
+      "src_port": "result",
+      "dst_node": "br_up",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_down",
+      "kind": "data",
+      "src_node": "evade",
+      "src_port": "escape_key",
+      "dst_node": "cmp_down",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_down_b",
+      "kind": "data",
+      "src_node": "cmp_down",
+      "src_port": "result",
+      "dst_node": "br_down",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_left",
+      "kind": "data",
+      "src_node": "evade",
+      "src_port": "escape_key",
+      "dst_node": "cmp_left",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_left_b",
+      "kind": "data",
+      "src_node": "cmp_left",
+      "src_port": "result",
+      "dst_node": "br_left",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_tgt_u",
+      "kind": "data",
+      "src_node": "evade",
+      "src_port": "evasion_target",
+      "dst_node": "mv_up",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_tgt_d",
+      "kind": "data",
+      "src_node": "evade",
+      "src_port": "evasion_target",
+      "dst_node": "mv_down",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_tgt_l",
+      "kind": "data",
+      "src_node": "evade",
+      "src_port": "evasion_target",
+      "dst_node": "mv_left",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_tgt_r",
+      "kind": "data",
+      "src_node": "evade",
+      "src_port": "evasion_target",
+      "dst_node": "mv_right",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "companion_draft": {
+      "instruction": "红圈出现走出安全区，震波警告按空格跳，安全窗口攻击",
+      "file_slug": "boss_mechanic_avoidance",
+      "triggers": [
+        "躲红圈",
+        "boss机制躲避",
+        "红圈走位震波跳跃"
+      ],
+      "side_effect_policy": "SEND_INPUT"
+    }
+  },
+  "project_editing_identity_schema": "automation_studio_project_editing_identity_v1",
+  "project_editing_identity_schema_version": 1,
+  "project_editing_identity": {
+    "project_uid": "ee3bd74e93264b4cb1d3b85c0b82cfc7",
+    "project_schema_version": 1
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P4A Text Echo Capability",
+  "entry_node": "echo",
+  "settings": {
+    "real_input": false
+  },
+  "nodes": [
+    {
+      "id": "echo",
+      "spec": "variable.set",
+      "title": "Echo typed text",
+      "position": {
+        "x": 120,
+        "y": -40
+      },
+      "params": {
+        "name": "p4a_echo_value",
+        "value": "",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "document_id": "definition.p4a.text_echo"
+  },
+  "blueprint_interface": {
+    "contract": "canonical_blueprint_interface_v0_1",
+    "version": 1,
+    "interface_id": "capability.text_echo.interface",
+    "definition_document_id": "definition.p4a.text_echo",
+    "revision_or_hash": "sha256:p4a-text-echo-interface-v1",
+    "description": "One typed static-inline text echo capability.",
+    "ports": [
+      {
+        "interface_port_id": "start",
+        "display_name": "Start",
+        "direction": "input",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "text",
+        "display_name": "Text",
+        "direction": "input",
+        "edge_kind": "data",
+        "port_type": "string",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "completed",
+        "display_name": "Completed",
+        "direction": "output",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "result",
+        "display_name": "Result",
+        "direction": "output",
+        "edge_kind": "data",
+        "port_type": "string",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      }
+    ],
+    "bindings": [
+      {
+        "interface_port_id": "start",
+        "internal_node_id": "echo",
+        "internal_port_id": "exec_in",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "text",
+        "internal_node_id": "echo",
+        "internal_port_id": "value",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "completed",
+        "internal_node_id": "echo",
+        "internal_port_id": "success",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "result",
+        "internal_node_id": "echo",
+        "internal_port_id": "value",
+        "binding_mode": "exact_endpoint"
+      }
+    ]
+  },
+  "project_capability_exports": [
+    {
+      "contract": "project_capability_export_v0_1",
+      "version": 1,
+      "capability_id": "capability.text_echo",
+      "interface_id": "capability.text_echo.interface",
+      "interface_revision_or_hash": "sha256:p4a-text-echo-interface-v1",
+      "capability_revision_or_hash": "sha256:p4a-text-echo-capability-v1",
+      "display_name": "Text Echo",
+      "description": "Typed deterministic capability used by P4A.",
+      "lifecycle_model": "static_inline_v0_1",
+      "enabled": true,
+      "port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "text": "as.contract.data.string.v1",
+        "completed": "as.contract.exec.exec.v1",
+        "result": "as.contract.data.string.v1"
+      },
+      "metadata": {
+        "side_effect_policy": "OBSERVE",
+        "p4_phase": "P4A"
+      }
+    }
+  ]
+}

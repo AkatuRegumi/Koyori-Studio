@@ -1,0 +1,228 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.10 Debug Preview Color Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ColorMatch success path used to write debug preview manifest / annotated metadata."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_match",
+      "spec": "vision.color_match",
+      "title": "ColorMatch 调试产物",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.8,
+        "mock_hit": true,
+        "mock_score": 0.93,
+        "mock_x": 300,
+        "mock_y": 180,
+        "color": "#33AAFF",
+        "tolerance": 16,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_color",
+      "spec": "target.from_recognition",
+      "title": "颜色识别转目标",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "move_target",
+      "spec": "input.move_to_target",
+      "title": "移动到目标",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "params": {
+        "duration": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1340,
+        "y": 0
+      },
+      "params": {
+        "message": "debug preview color demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 700,
+        "y": 180
+      },
+      "params": {
+        "message": "debug preview color demo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_color",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "color_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_color",
+      "kind": "resource",
+      "src_node": "capture_screen",
+      "src_port": "capture_source",
+      "dst_node": "color_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_target",
+      "kind": "exec",
+      "src_node": "color_match",
+      "src_port": "success",
+      "dst_node": "target_from_color",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_fail",
+      "kind": "exec",
+      "src_node": "color_match",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_result_target",
+      "kind": "data",
+      "src_node": "color_match",
+      "src_port": "result",
+      "dst_node": "target_from_color",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_move",
+      "kind": "exec",
+      "src_node": "target_from_color",
+      "src_port": "success",
+      "dst_node": "move_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_color",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_move",
+      "kind": "data",
+      "src_node": "target_from_color",
+      "src_port": "target",
+      "dst_node": "move_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_done",
+      "kind": "exec",
+      "src_node": "move_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

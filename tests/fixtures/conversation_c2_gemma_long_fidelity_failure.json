@@ -1,0 +1,199 @@
+{
+  "provenance": "REAL_GEMMA_PERSISTED_COMMITTED_CANDIDATE_SHAPES_NOT_FULL_D4_WIRE",
+  "provider_id": "provider.ollama.local",
+  "model_id": "gemma3:12b",
+  "redaction": "All titles, content and private identity values removed. Aliases preserve which created topic and item version were selected. No captured historical D4 input is asserted.",
+  "events": {
+    "27": {
+      "request_id": "ca1.chat.888a95b06f134e3e88abbba6ee14d586",
+      "receipt": "APPLIED",
+      "base_revision": 64,
+      "committed_revision": 65,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "CREATE_TOPIC",
+            "title": "REDACTED_TITLE",
+            "items": [
+              {
+                "kind": "PLAN",
+                "scope": "TOPIC",
+                "content": "REDACTED_CONTENT"
+              }
+            ]
+          }
+        ]
+      },
+      "candidate_sha256": "a047dd07752ad41925290c1d1d1c1cc954338d9741334bd33d6d4bd03e5b545a"
+    },
+    "28": {
+      "request_id": "ca1.chat.ff7911814f0442e5adcc1d5fbe151610",
+      "receipt": "APPLIED",
+      "base_revision": 66,
+      "committed_revision": 67,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "CREATE_TOPIC",
+            "title": "REDACTED_TITLE",
+            "items": [
+              {
+                "kind": "PLAN",
+                "scope": "TOPIC",
+                "content": "REDACTED_CONTENT"
+              }
+            ]
+          }
+        ]
+      },
+      "candidate_sha256": "a94f5f33d70cf4ffe8be5409f3a68b0da841f369e9a6ef8a29136f4952ccde45"
+    },
+    "29": {
+      "request_id": "ca1.chat.b26b2b54e34740898d7666f838108063",
+      "receipt": "UNCHANGED",
+      "base_revision": 68,
+      "committed_revision": 69,
+      "candidate": {
+        "changes": []
+      },
+      "candidate_sha256": "1c7b0be7cfcb529d61df7c7b50baa91e6919dcf0eba40e68669653ab2880c711"
+    },
+    "30": {
+      "request_id": "ca1.chat.e3706ba593c24f05a15171c084791fec",
+      "receipt": "APPLIED",
+      "base_revision": 70,
+      "committed_revision": 71,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "ADD",
+            "target_ref": "topic.created27",
+            "items": [
+              {
+                "kind": "ASSISTANT_NOTE",
+                "content": "REDACTED_CONTENT"
+              }
+            ]
+          }
+        ]
+      },
+      "candidate_sha256": "f889d29424d71b1a21fa996cabbd7b3311a26b4a8e81990f2aa4f94f5f7b5d03"
+    },
+    "31": {
+      "request_id": "ca1.chat.176abfd2c28443a59f45120d3045c8aa",
+      "receipt": "APPLIED",
+      "base_revision": 72,
+      "committed_revision": 73,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "ADD",
+            "target_ref": "topic.created27",
+            "items": [
+              {
+                "kind": "CONTEXT",
+                "scope": "TOPIC",
+                "content": "REDACTED_CONTENT"
+              }
+            ]
+          }
+        ]
+      },
+      "candidate_sha256": "3cac376ed43bbcc66bde5fa41f8dcc96d07ac93b8ec96b1e79ae7a51d4f0c396"
+    },
+    "32": {
+      "request_id": "ca1.chat.f7c561d9021c4701a5cb9e9ba52f2402",
+      "receipt": "APPLIED",
+      "base_revision": 74,
+      "committed_revision": 75,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "CREATE_TOPIC",
+            "title": "REDACTED_TITLE",
+            "items": [
+              {
+                "kind": "PLAN",
+                "scope": "TOPIC",
+                "content": "REDACTED_CONTENT"
+              }
+            ]
+          }
+        ]
+      },
+      "candidate_sha256": "a047dd07752ad41925290c1d1d1c1cc954338d9741334bd33d6d4bd03e5b545a"
+    },
+    "33": {
+      "request_id": "ca1.chat.3369ecab0c8d4414be1dd9d0b7f0455e",
+      "receipt": "APPLIED",
+      "base_revision": 76,
+      "committed_revision": 77,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "REPLACE",
+            "target_ref": "item.topic.created32.v1",
+            "content": "REDACTED_CONTENT"
+          }
+        ]
+      },
+      "candidate_sha256": "acf286e4f7655c74a14716e53e9311223e75c124eb873a5155b2373a90f5d8d6"
+    },
+    "34": {
+      "request_id": "ca1.chat.c66cd6b16c6240d2b774446ecb55cb85",
+      "receipt": "APPLIED",
+      "base_revision": 78,
+      "committed_revision": 79,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "REPLACE",
+            "target_ref": "item.topic.created32.v2",
+            "content": "REDACTED_CONTENT"
+          }
+        ]
+      },
+      "candidate_sha256": "9f0d12e325dff26dce13576da14970c30584dd683e946fcb815ff9b5c4a97ca0"
+    },
+    "35": {
+      "request_id": "ca1.chat.78916a4da7194e28a9cb90e2277266dc",
+      "receipt": "UNCHANGED",
+      "base_revision": 80,
+      "committed_revision": 81,
+      "candidate": {
+        "changes": []
+      },
+      "candidate_sha256": "1c7b0be7cfcb529d61df7c7b50baa91e6919dcf0eba40e68669653ab2880c711"
+    },
+    "36": {
+      "request_id": "ca1.chat.f3bfe07239f94cd48d0845f8458f3eca",
+      "receipt": "APPLIED",
+      "base_revision": 82,
+      "committed_revision": 83,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "WITHDRAW",
+            "target_ref": "topic.created32"
+          }
+        ]
+      },
+      "candidate_sha256": "22f707a4b1907763fdc3235cb07b9df52e73b7c60f610d47d94eb3dced55525e"
+    },
+    "37": {
+      "request_id": "ca1.chat.051a2c90e95548d19689711d5268e140",
+      "receipt": "APPLIED",
+      "base_revision": 84,
+      "committed_revision": 85,
+      "candidate": {
+        "changes": [
+          {
+            "operation": "WITHDRAW",
+            "target_ref": "topic.created28"
+          }
+        ]
+      },
+      "candidate_sha256": "5e9a3f6cb014c313a60a91610f5fb16ddc8ff362e82e252a09772944e57d37da"
+    }
+  }
+}

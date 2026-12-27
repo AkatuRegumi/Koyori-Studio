@@ -1,0 +1,227 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.315 P1.0 Authorable Verified Real Action Path",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 10000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls",
+      "spec": "resource.game_control_profile",
+      "title": "Controls",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "params": {
+        "resource_id": "game_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "verified",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "Open menu and verify",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "semantic_action": "open_menu",
+        "verification_path": "ui.menu_open",
+        "verification_operator": "eq",
+        "verification_expected": true,
+        "retry_policy": "until_verified",
+        "max_attempts": 2,
+        "max_duration_ms": 3000,
+        "required_newer_scene": true,
+        "press_ms": 60,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 500,
+          "heartbeat_timeout_ms": 1000,
+          "progress_timeout_ms": 1500,
+          "task_deadline_ms": 5000
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "params": {
+        "message": "verified"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Failed",
+      "position": {
+        "x": 650,
+        "y": 160
+      },
+      "params": {
+        "message": "failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "Explicit dry-run OutputTransport",
+      "position": {
+        "x": 0,
+        "y": 340
+      },
+      "params": {
+        "resource_id": "p10_output_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "verified",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e2",
+      "kind": "exec",
+      "src_node": "verified",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e3",
+      "kind": "exec",
+      "src_node": "verified",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r1",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "verified",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport_verified",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "verified",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "game_controls",
+      "resource_type": "game_control_profile",
+      "name": "Menu controls",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "p10_menu",
+        "display_name": "P1 menu",
+        "bindings": [
+          {
+            "semantic_action": "open_menu",
+            "device_type": "keyboard",
+            "binding": "esc",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": "mapping only"
+    },
+    {
+      "id": "p10_output_transport",
+      "resource_type": "output_transport",
+      "name": "P1 dry-run output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:p10_dry_run",
+        "backend_id": "dry_run",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Explicit dry-run transport; GameControlProfile maps semantics but does not choose a backend."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": {},
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "purpose": "post_u_p1_0_authorable_verified_real_action_path",
+    "primary_state_delta": "normal_saved_blueprint_authors_one_bounded_verified_semantic_action_with_explicit_verification_and_budgets",
+    "product_path": "Saved Blueprint v2 -> standard compiler -> RuntimePlan -> unique Runner",
+    "real_input_default": false,
+    "toy_only_product_proof": false,
+    "next_real_gate": "P1A canonical bound-target real closure"
+  }
+}

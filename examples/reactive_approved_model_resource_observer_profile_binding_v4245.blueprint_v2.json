@@ -1,0 +1,139 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.245 Approved ModelResource ObserverProfile Metadata Binding",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {"x": 0, "y": 80},
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "metadata_log",
+      "spec": "core.log",
+      "title": "Metadata-only 编译完成",
+      "position": {"x": 220, "y": 80},
+      "params": {"message": "approved ModelResource metadata binding compiled without model loading"},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "引用现有 ObserverProfile（不执行）",
+      "position": {"x": 220, "y": -120},
+      "params": {
+        "source_id": "v4245_metadata_only_scene_source",
+        "required_fresh": false,
+        "observer_profile_id": "observer_profile:room_alpha",
+        "perception_profile": {}
+      },
+      "enabled": false,
+      "note": "The node is compiled but not connected or executed; Runner receives no model runtime capability.",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_start_log",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "metadata_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "observer_profile:room_alpha",
+      "resource_type": "observer_profile",
+      "name": "Room Alpha Existing ObserverProfile",
+      "value": {
+        "profile_id": "observer_profile:room_alpha",
+        "schema_version": "unified_perception_profile_v0_2",
+        "source_id": "room_alpha_metadata_profile",
+        "coordinate_space": "toy_window_content",
+        "frame_max_age_ms": 1000,
+        "event_ttl_ms": 1000,
+        "state_ttl_ms": 1000,
+        "target_loss_tolerance_frames": 0,
+        "minimum_confidence": 0.5,
+        "scope": {
+          "project_id": "metadata_fixture",
+          "room_id": "room_alpha"
+        },
+        "model_binding": {
+          "model_resource_id": "model_resource:room_alpha_detector",
+          "model_role": "room_perception",
+          "scope": {
+            "project_id": "metadata_fixture",
+            "room_id": "room_alpha"
+          }
+        },
+        "observers": [
+          {
+            "observer_id": "room_alpha_color_anchor",
+            "observer_type": "rgb_color_region",
+            "enabled": true,
+            "params": {
+              "target_rgb": [40, 220, 80],
+              "tolerance": 12,
+              "min_pixels": 60
+            },
+            "output": {
+              "kind": "presence_flag",
+              "scene_path": "facts.room_alpha_anchor",
+              "present_value": true
+            }
+          }
+        ]
+      },
+      "note": "Existing UnifiedPerceptionProfile family with optional metadata-only model binding."
+    },
+    {
+      "id": "model_metadata:room_alpha_detector",
+      "resource_type": "model_resource",
+      "name": "Approved Room Alpha Detector Metadata",
+      "value": {
+        "schema": "model_resource_metadata_v0_1",
+        "model_resource_id": "model_resource:room_alpha_detector",
+        "model_role": "room_perception",
+        "scope": {
+          "project_id": "metadata_fixture",
+          "room_id": "room_alpha"
+        },
+        "approval_status": "approved",
+        "approval_source": "saved_explicit_metadata",
+        "resource_revision": "rev-0001",
+        "compatible_observer_types": ["rgb_color_region"],
+        "artifact_descriptor": {
+          "kind": "opaque_fixture_descriptor",
+          "opaque_id": "artifact://not-opened/v4245-room-alpha"
+        }
+      },
+      "note": "Opaque metadata only. No model file is opened or loaded."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "approved_model_resource_registry_and_observer_profile_binding",
+    "model_loading": false,
+    "model_inference": false,
+    "real_input": false
+  }
+}

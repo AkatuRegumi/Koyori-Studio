@@ -1,0 +1,1419 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Bound-window Escape delivery diagnostic (no learning)",
+  "entry_node": "start",
+  "settings": {
+    "real_input": true,
+    "dry_run": false,
+    "run_timeout_ms": 20000,
+    "description": "One explicitly authorized Escape action using existing WGC/OCR, Generic Services and receipts. No Strategy Memory selection or commit; not a learning acceptance run."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0.0,
+        "y": 100.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "rules_source",
+      "spec": "data.literal",
+      "title": "One explicit Escape diagnostic action",
+      "position": {
+        "x": 0.0,
+        "y": -180.0
+      },
+      "params": {
+        "value": [
+          {
+            "rule_id": "editable_entry_clear_entry",
+            "enabled": true,
+            "conditions": [
+              {
+                "path": "text.display.value",
+                "operator": "eq",
+                "expected": "12"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "digit_clear.clear_entry",
+              "semantic_kind": "clear_entry",
+              "priority": 50,
+              "utility": 40,
+              "confidence": {
+                "$scene": "text.display.confidence",
+                "default": 0.8
+              },
+              "dedupe_key": "digit_clear:clear_entry",
+              "retention_policy": "persistent_until_terminal",
+              "interruptible": true,
+              "source_evidence_ids": {
+                "$scene": "text.display.evidence_ids",
+                "default": []
+              },
+              "payload": {
+                "strategy": "clear_entry",
+                "semantic_action": "clear_entry"
+              }
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "binding_source",
+      "spec": "data.literal",
+      "title": "One semantic key, same goal and causal verifier",
+      "position": {
+        "x": 0.0,
+        "y": -10.0
+      },
+      "params": {
+        "value": [
+          {
+            "binding_id": "binding:s1:calculator:clear_entry",
+            "intent_kind": "digit_clear.clear_entry",
+            "executor_ref": "executor.semantic_action",
+            "executor_kind": "atomic_executor",
+            "task_type": "action",
+            "enabled": true,
+            "dry_run_only": false,
+            "priority": 100,
+            "payload_defaults": {
+              "semantic_action": "clear_entry",
+              "verification": {
+                "path": "text.display.value",
+                "operator": "eq",
+                "expected": "0",
+                "required_fresh": true
+              },
+              "press_ms": 60,
+              "max_verify_attempts": 8,
+              "verify_interval_ms": 80
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle_gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "有界循环",
+      "position": {
+        "x": 180.0,
+        "y": 100.0
+      },
+      "params": {
+        "max_cycles": 1,
+        "max_dispatches": 1,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Calculator OCR SceneState Source",
+      "position": {
+        "x": 360.0,
+        "y": 100.0
+      },
+      "params": {
+        "source_id": "s1_calculator_digit_clear_scene",
+        "required_fresh": true,
+        "capture_source_id": "",
+        "observer_profile_id": "",
+        "evidence_resolution_profile_id": "",
+        "evidence_fusion_profile_id": "",
+        "temporal_scene_profile_id": "",
+        "perception_profile": {},
+        "evidence_resolution_profile": {},
+        "evidence_fusion_profile": {},
+        "temporal_scene_profile": {}
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "candidate_eval",
+      "spec": "orchestrator.declarative_candidate_evaluator",
+      "title": "Current editable 12 admission",
+      "position": {
+        "x": 540.0,
+        "y": 100.0
+      },
+      "params": {
+        "rules": [],
+        "now_ms": 0,
+        "default_candidate_ttl_ms": 800
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "Single action (no Strategy Memory projection)",
+      "position": {
+        "x": 720.0,
+        "y": 100.0
+      },
+      "params": {
+        "scene_fresh": true,
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_open",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "目标打开/替换",
+      "position": {
+        "x": 900.0,
+        "y": 100.0
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "dispatch",
+      "spec": "orchestrator.active_goal_dispatch",
+      "title": "Dispatch - Generic Verified Atomic Action",
+      "position": {
+        "x": 1080.0,
+        "y": 100.0
+      },
+      "params": {
+        "executor_bindings": [],
+        "execute": true,
+        "dispatch_via_controller_task": false,
+        "allow_real_input": true,
+        "now_ms": 0,
+        "ttl_ms": 8000,
+        "dispatch_by_binding_kind": false,
+        "runner_managed_inflight": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_close",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "目标反馈关闭",
+      "position": {
+        "x": 1260.0,
+        "y": 100.0
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "kept_log",
+      "spec": "core.log",
+      "title": "保持活动目标",
+      "position": {
+        "x": 1440.0,
+        "y": -80.0
+      },
+      "params": {
+        "message": "deferred goal remains active for next policy cycle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolved_log",
+      "spec": "core.log",
+      "title": "目标完成",
+      "position": {
+        "x": 1440.0,
+        "y": 20.0
+      },
+      "params": {
+        "message": "goal resolved; next cycle re-evaluates policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled_log",
+      "spec": "core.log",
+      "title": "目标取消",
+      "position": {
+        "x": 1440.0,
+        "y": 120.0
+      },
+      "params": {
+        "message": "goal cancelled"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed_log",
+      "spec": "core.log",
+      "title": "目标失败",
+      "position": {
+        "x": 1440.0,
+        "y": 220.0
+      },
+      "params": {
+        "message": "goal failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "no_goal_log",
+      "spec": "core.log",
+      "title": "无目标",
+      "position": {
+        "x": 1440.0,
+        "y": 320.0
+      },
+      "params": {
+        "message": "No candidate: prepare one editable Calculator entry displaying 12 before authorizing a run"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failure_log",
+      "spec": "core.fail",
+      "title": "链路失败",
+      "position": {
+        "x": 1260.0,
+        "y": 420.0
+      },
+      "params": {
+        "reason": "Calculator digit clear learning failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "complete_log",
+      "spec": "core.log",
+      "title": "循环完成",
+      "position": {
+        "x": 540.0,
+        "y": 420.0
+      },
+      "params": {
+        "message": "Calculator digit clear cycle completed; inspect effect and terminal CAS separately"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding_ref",
+      "spec": "resource.window_binding",
+      "title": "Live Window Binding",
+      "position": {
+        "x": 100.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_window_binding"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_source_ref",
+      "spec": "resource.capture_source",
+      "title": "Live Capture Source",
+      "position": {
+        "x": 270.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_capture_source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport_ref",
+      "spec": "resource.capture_transport",
+      "title": "CPU WGC Capture Transport",
+      "position": {
+        "x": 440.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_capture_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "observer_profile_ref",
+      "spec": "resource.observer_profile",
+      "title": "Live Observer Profile",
+      "position": {
+        "x": 610.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_observer_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolution_profile_ref",
+      "spec": "resource.evidence_resolution_profile",
+      "title": "Live Resolution Profile",
+      "position": {
+        "x": 780.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_resolution_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "fusion_profile_ref",
+      "spec": "resource.evidence_fusion_profile",
+      "title": "Live Fusion Profile",
+      "position": {
+        "x": 950.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_fusion_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "game_controls_ref",
+      "spec": "resource.game_control_profile",
+      "title": "Live Game Controls",
+      "position": {
+        "x": 1120.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_game_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "input_policy_ref",
+      "spec": "resource.input_execution_policy",
+      "title": "Live Input Policy",
+      "position": {
+        "x": 1290.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_input_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport_ref",
+      "spec": "resource.output_transport",
+      "title": "Live Output Transport",
+      "position": {
+        "x": 1460.0,
+        "y": -500.0
+      },
+      "params": {
+        "resource_id": "calculator_output_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_rules",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "rules_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_rules_bind",
+      "kind": "exec",
+      "src_node": "rules_source",
+      "src_port": "success",
+      "dst_node": "binding_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_bind_gate",
+      "kind": "exec",
+      "src_node": "binding_source",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_continue",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "continue",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_complete",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "completed",
+      "dst_node": "complete_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_fail",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_ok",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "candidate_eval",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_fail",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_ok",
+      "kind": "exec",
+      "src_node": "candidate_eval",
+      "src_port": "success",
+      "dst_node": "arbiter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_fail",
+      "kind": "exec",
+      "src_node": "candidate_eval",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_selected",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "selected",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_kept",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "kept_active",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_none",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "no_candidate",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_fail",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_activated",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "activated",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_kept",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "kept_active",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_replaced",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "replaced",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_resolved",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "resolved",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_failed",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "goal_failed",
+      "dst_node": "failed_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_cancelled",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "cancelled",
+      "dst_node": "cancelled_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_none",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_fail",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_unbound",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "unbound",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_none",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_terminal",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "terminal_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_budget",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "budget_exhausted",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_fail",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_kept",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "kept_active",
+      "dst_node": "kept_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_resolved",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "resolved",
+      "dst_node": "resolved_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_failed",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "goal_failed",
+      "dst_node": "failed_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_cancelled",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "cancelled",
+      "dst_node": "cancelled_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_none",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_fail",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_kept_loop",
+      "kind": "exec",
+      "src_node": "kept_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolved_loop",
+      "kind": "exec",
+      "src_node": "resolved_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cancelled_loop",
+      "kind": "exec",
+      "src_node": "cancelled_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_failed_loop",
+      "kind": "exec",
+      "src_node": "failed_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_none_loop",
+      "kind": "exec",
+      "src_node": "no_goal_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_rules",
+      "kind": "data",
+      "src_node": "rules_source",
+      "src_port": "value",
+      "dst_node": "candidate_eval",
+      "dst_port": "rules",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "candidate_eval",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates",
+      "kind": "data",
+      "src_node": "candidate_eval",
+      "src_port": "candidates",
+      "dst_node": "arbiter",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_fresh",
+      "kind": "data",
+      "src_node": "candidate_eval",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active_self",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "arbiter",
+      "dst_port": "current_active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_terminal_to_arbiter",
+      "kind": "data",
+      "src_node": "goal_close",
+      "src_port": "closed_goal",
+      "dst_node": "arbiter",
+      "dst_port": "terminal_goal_record",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_intent_open",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "goal_open",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_previous_goal",
+      "kind": "data",
+      "src_node": "goal_close",
+      "src_port": "goal_record",
+      "dst_node": "goal_open",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_goal_dispatch",
+      "kind": "data",
+      "src_node": "goal_open",
+      "src_port": "current_active_goal",
+      "dst_node": "dispatch",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_bindings",
+      "kind": "data",
+      "src_node": "binding_source",
+      "src_port": "value",
+      "dst_node": "dispatch",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_dispatch_allowed",
+      "kind": "data",
+      "src_node": "cycle_gate",
+      "src_port": "dispatch_allowed",
+      "dst_node": "dispatch",
+      "dst_port": "dispatch_allowed",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_intent_close",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "goal_close",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_current_goal_close",
+      "kind": "data",
+      "src_node": "goal_open",
+      "src_port": "current_active_goal",
+      "dst_node": "goal_close",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_feedback",
+      "kind": "data",
+      "src_node": "dispatch",
+      "src_port": "goal_result_feedback",
+      "dst_node": "goal_close",
+      "dst_port": "result_feedback",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_source",
+      "kind": "resource",
+      "src_node": "capture_source_ref",
+      "src_port": "capture_source",
+      "dst_node": "scene_source",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_transport",
+      "kind": "resource",
+      "src_node": "capture_transport_ref",
+      "src_port": "capture_transport",
+      "dst_node": "scene_source",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_observer_profile",
+      "kind": "resource",
+      "src_node": "observer_profile_ref",
+      "src_port": "observer_profile",
+      "dst_node": "scene_source",
+      "dst_port": "observer_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_resolution_profile",
+      "kind": "resource",
+      "src_node": "resolution_profile_ref",
+      "src_port": "evidence_resolution_profile",
+      "dst_node": "scene_source",
+      "dst_port": "evidence_resolution_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_fusion_profile",
+      "kind": "resource",
+      "src_node": "fusion_profile_ref",
+      "src_port": "evidence_fusion_profile",
+      "dst_node": "scene_source",
+      "dst_port": "evidence_fusion_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_game_controls",
+      "kind": "resource",
+      "src_node": "game_controls_ref",
+      "src_port": "game_control_profile",
+      "dst_node": "dispatch",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_input_policy",
+      "kind": "resource",
+      "src_node": "input_policy_ref",
+      "src_port": "input_execution_policy",
+      "dst_node": "dispatch",
+      "dst_port": "input_execution_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport",
+      "kind": "resource",
+      "src_node": "output_transport_ref",
+      "src_port": "output_transport",
+      "dst_node": "dispatch",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_input_window",
+      "kind": "resource",
+      "src_node": "window_binding_ref",
+      "src_port": "window_binding",
+      "dst_node": "dispatch",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_diagnostic_dispatched_close",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "dispatched",
+      "dst_node": "goal_close",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_diagnostic_rejected_close",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "rejected",
+      "dst_node": "goal_close",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "calculator_window_binding",
+      "resource_type": "window_binding",
+      "name": "Calculator Window Binding",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:s1_calculator",
+        "title_match": {
+          "mode": "exact",
+          "value": "计算器"
+        },
+        "window_class": "ApplicationFrameWindow",
+        "process_executable": "ApplicationFrameHost.exe",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "Stable saved identity only; no HWND/PID/geometry persisted."
+    },
+    {
+      "id": "calculator_capture_source",
+      "resource_type": "capture_source",
+      "name": "Calculator Window Client Capture",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:s1_calculator",
+        "source_kind": "window_client",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001",
+        "window_binding_id": "window_binding:s1_calculator"
+      },
+      "note": "Backend-neutral source; capture transport remains separate."
+    },
+    {
+      "id": "calculator_capture_transport",
+      "resource_type": "capture_transport",
+      "name": "Explicit CPU WGC Capture",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:s1_calculator",
+        "provider_id": "wgc_window",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "explicit_wgc_window_capture_profile_v0_1",
+          "cursor_capture": false,
+          "draw_border": false,
+          "first_frame_timeout_ms": 5000,
+          "max_frame_wait_ms": 1000,
+          "require_fresh_frame": true
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Explicit fresh CPU WGC samples for the declarative OCR observer; no fallback."
+    },
+    {
+      "id": "calculator_observer_profile",
+      "resource_type": "observer_profile",
+      "name": "Calculator Display OCR",
+      "value": {
+        "schema_version": "unified_perception_profile_v0_2",
+        "profile_id": "observer_profile:s1_calculator",
+        "source_id": "s1_calculator:observer",
+        "coordinate_space": "window_client",
+        "frame_max_age_ms": 1200,
+        "event_ttl_ms": 1200,
+        "state_ttl_ms": 1200,
+        "target_loss_tolerance_frames": 0,
+        "minimum_confidence": 0.5,
+        "observation_mode": "observer_scene",
+        "observer_evaluation_mode": "all",
+        "observers": [
+          {
+            "observer_id": "display_ocr",
+            "observer_type": "ocr_text",
+            "enabled": true,
+            "params": {
+              "region": {
+                "x": 20,
+                "y": 90,
+                "width": 470,
+                "height": 90
+              },
+              "backend_id": "rapidocr",
+              "languages": [
+                "eng"
+              ],
+              "match_mode": "non_empty",
+              "expected_text": "",
+              "case_sensitive": false,
+              "min_confidence": 0.5,
+              "max_chars": 32
+            },
+            "output": {
+              "kind": "text_observation",
+              "scene_path": "text.display"
+            }
+          }
+        ],
+        "capture_backend": {},
+        "scope": {},
+        "model_binding": {},
+        "diagnostics": {}
+      },
+      "note": "Strategy signals and explicit visual outcome facts only; no input or policy authority."
+    },
+    {
+      "id": "calculator_resolution_profile",
+      "resource_type": "evidence_resolution_profile",
+      "name": "Display Evidence Resolution",
+      "value": {
+        "schema_version": "evidence_resolution_profile_v0_1",
+        "profile_id": "evidence_resolution:s1_calculator",
+        "required_coordinate_space": "window_client",
+        "max_evidence_age_ms": 1200,
+        "minimum_confidence": 0.5,
+        "low_confidence_status": "held",
+        "required_scope": "perception",
+        "required_source_type": "observer",
+        "require_frame_match": true,
+        "require_generation_match": true
+      },
+      "note": ""
+    },
+    {
+      "id": "calculator_fusion_profile",
+      "resource_type": "evidence_fusion_profile",
+      "name": "Display Evidence Fusion",
+      "value": {
+        "schema_version": "evidence_fusion_profile_v0_1",
+        "profile_id": "evidence_fusion:s1_calculator",
+        "observer_id_priorities": {
+          "display_ocr": 10
+        },
+        "observer_type_priorities": {
+          "ocr_text": 10
+        },
+        "default_priority": 0,
+        "position_merge_distance_px": 2.0,
+        "position_conflict_mode": "held",
+        "scalar_merge_tolerance": 0.02,
+        "scalar_conflict_mode": "held",
+        "presence_conflict_mode": "priority_winner"
+      },
+      "note": ""
+    },
+    {
+      "id": "calculator_game_controls",
+      "resource_type": "game_control_profile",
+      "name": "Editable Digit Controls",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "s1_calculator_digit_clear_controls",
+        "display_name": "Editable digit entry controls",
+        "bindings": [
+          {
+            "semantic_action": "delete_last_digit",
+            "device_type": "keyboard",
+            "binding": "backspace",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "clear_entry",
+            "device_type": "keyboard",
+            "binding": "esc",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": "Semantic mapping only; no input permission."
+    },
+    {
+      "id": "calculator_input_policy",
+      "resource_type": "input_execution_policy",
+      "name": "One Authorized Strategy per Run",
+      "value": {
+        "schema": "input_execution_policy_resource_v0_1",
+        "policy_id": "s1_calculator_one_strategy_per_run",
+        "mode": "bounded_foreground_real",
+        "backend": "bound_foreground_pyautogui",
+        "window_binding_id": "window_binding:s1_calculator",
+        "allowed_actions": [
+          "delete_last_digit",
+          "clear_entry"
+        ],
+        "max_dispatches": 1,
+        "max_total_duration_ms": 12000,
+        "max_press_ms": 120,
+        "require_foreground_activation": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": "One strategy action per canonical run; requires operator authorization."
+    },
+    {
+      "id": "calculator_output_transport",
+      "resource_type": "output_transport",
+      "name": "Bound Foreground Keyboard Output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:s1_calculator_bound_foreground",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Technical output channel only; policy and authorization remain separate."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "description": "Single Escape delivery diagnosis with ordinary Saved Blueprint owners; no learning nodes or strategy scoring changes.",
+    "standard_compiler_required": true,
+    "unique_runner_required": true,
+    "real_input": true,
+    "supervised_operator_required": true,
+    "generic_verified_atomic_semantic_action": true,
+    "initial_state_contract": {
+      "mode": "standard",
+      "display": "12",
+      "entry_state": "editable_unsettled",
+      "prepared_by": "user_before_each_authorized_run"
+    },
+    "verification_path": "text.display.value",
+    "diagnostic_only": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "goal_model_provider_registry_v0_1",
+  "providers": [
+    {
+      "provider_id": "provider.openai.responses",
+      "model_id": "gpt-5.6",
+      "worker_argv": [
+        "{python}",
+        "{project_root}/provider_workers/openai_goal_model_worker.py"
+      ],
+      "settings": {
+        "api_base_url": "https://api.openai.com/v1",
+        "reasoning_effort": "low",
+        "max_output_tokens": 1200,
+        "http_timeout_ms": 60000
+      },
+      "env_allowlist": [
+        "OPENAI_API_KEY"
+      ],
+      "working_directory": "{project_root}",
+      "termination_grace_ms": 500,
+      "max_output_bytes": 1048576
+    }
+  ]
+}

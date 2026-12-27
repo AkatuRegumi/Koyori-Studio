@@ -1,0 +1,41 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+echo Automation Studio / Koyori HD12A Resident-owned Learned Capability Lifecycle Backbone
+echo ========================================================================================================================
+echo [INFO] HD11E + Full Local Regression are accepted as the current stable baseline. Whole-repo reachability audit confirmed the normal Human Demonstration product lifecycle stops after completed HD9B grounding.
+echo [INFO] HD12A closes only that deterministic product-owned lifecycle gap: completed immutable GR1/HD9B receipts are reconciled by Resident and advanced through the existing HD9C -^> HD9D -^> HD9E -^> HD9F -^> HD9G -^> HD9H -^> HD9I -^> HD10A -^> HD10B contracts.
+echo [INFO] Exact duplicate HD9B projection hashes never increase independence. Source-set projections are immutable and restart-safe.
+echo [INFO] HD10C authoritative grounding remains FALSE. HD10D canonical execution evidence remains FALSE. HD10E admission remains FALSE.
+echo [INFO] No LearnedBehaviorLibrary / LearnedCapabilityRegistry mutation, Blueprint materialization, RuntimePlan construction, Runner, Capture, input, or model authority is added.
+echo [INFO] This BAT is a validator only. It does not orchestrate the learning product lifecycle on behalf of Koyori.
+echo.
+
+if exist ".venv\Scripts\python.exe" (set "PY=.venv\Scripts\python.exe") else (set "PY=python")
+
+echo [INFO] Running HD12A product-owned lifecycle focused gate...
+"%PY%" -m pytest -q ^
+  tests/test_hd12a_resident_learned_capability_lifecycle.py ^
+  tests/test_gr1_grounding_review_product_ingress.py ^
+  tests/test_hd9c_supervised_typed_semantic_transition_proposal.py ^
+  tests/test_hd9d_supervised_semantic_state_predicate_proposal.py ^
+  tests/test_hd9e_supervised_semantic_state_pair_recurrence_evidence.py ^
+  tests/test_hd9f_supervised_semantic_precondition_effect_signature_proposal.py ^
+  tests/test_hd9g_transition_support_semantic_effect_correspondence_evidence.py ^
+  tests/test_hd9h_correspondence_contrast_counterevidence.py ^
+  tests/test_hd9i_semantic_capability_boundary_hypothesis.py ^
+  tests/test_hd10a_human_demonstration_capability_candidate_proposal.py ^
+  tests/test_hd10b_human_demonstration_capability_candidate_admission_assessment.py ^
+  tests/test_resident_product_process_entry_r1.py ^
+  tests/test_current_project_status_identity_shape.py ^
+  tests/test_v4332_release_contract.py ^
+  tests/test_hd12a_release_contract.py
+if errorlevel 1 (echo. & echo [FAIL] HD12A focused gate failed & pause & exit /b 1)
+
+echo.
+echo [OK] HD12A RESIDENT-OWNED LEARNED CAPABILITY LIFECYCLE BACKBONE PASSED
+echo [INFO] Product reachability now owns completed HD9B -^> deterministic HD10B readiness projection. STOP here: do not auto-ground, auto-verify, auto-admit, write Library/Registry, or execute learned knowledge.
+echo [INFO] Next validation: run Full Local Regression. If PASS, next allowed implementation domain is HD12B explicit grounding + canonical verification evidence product ingress.
+pause
+endlocal

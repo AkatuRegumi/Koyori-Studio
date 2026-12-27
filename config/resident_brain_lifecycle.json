@@ -1,0 +1,15 @@
+{
+  "schema": "resident_brain_lifecycle_config_v0_1",
+  "enabled": false,
+  "provider_registry_path": "config/resident_brain_provider_registry.json",
+  "provider_id": "",
+  "model_id": "",
+  "provider_timeout_ms": 10000,
+  "max_turns": 4,
+  "max_elapsed_ms": 60000,
+  "turn_ttl_ms": 30000,
+  "observation_deadline_ms": 10000,
+  "controlled_workspace_config_path": "",
+  "goal_ref": "goal:resident-brain:embodiment-readiness",
+  "goal_summary": "Maintain one bounded Resident-owned cognitive task, obtain one fresh local environment observation when needed, inspect the returned evidence, then complete without bypassing the canonical Koyori body."
+}

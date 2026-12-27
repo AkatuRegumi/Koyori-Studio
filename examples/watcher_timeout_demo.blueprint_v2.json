@@ -1,0 +1,168 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.2 Watcher Timeout Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Watcher miss path with timeout/interval metadata."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_timeout",
+      "spec": "watcher.color_match",
+      "title": "Watcher 超时",
+      "position": {
+        "x": 330,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "timeout_color_watcher",
+        "mock_hit": false,
+        "mock_score": 0.18,
+        "mock_x": 80,
+        "mock_y": 90,
+        "color": "#FF0000",
+        "tolerance": 10,
+        "coordinate_space": "screen",
+        "timeout": 0.03,
+        "interval": 0.01,
+        "stable_hits": 1
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_wait",
+      "spec": "monitor.wait_event",
+      "title": "Monitor 消费超时结果",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "timeout_color_monitor",
+        "timeout_ms": 0,
+        "interval_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_unexpected",
+      "spec": "core.log",
+      "title": "日志：意外命中",
+      "position": {
+        "x": 1040,
+        "y": -120
+      },
+      "params": {
+        "message": "watcher timeout unexpectedly hit"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_timeout",
+      "spec": "core.log",
+      "title": "日志：超时",
+      "position": {
+        "x": 1040,
+        "y": 100
+      },
+      "params": {
+        "message": "watcher timeout demo timeout path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_timeout",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_success",
+      "kind": "exec",
+      "src_node": "watch_timeout",
+      "src_port": "success",
+      "dst_node": "log_unexpected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_monitor",
+      "kind": "exec",
+      "src_node": "watch_timeout",
+      "src_port": "failure",
+      "dst_node": "monitor_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_monitor",
+      "kind": "data",
+      "src_node": "watch_timeout",
+      "src_port": "result",
+      "dst_node": "monitor_wait",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_event",
+      "kind": "exec",
+      "src_node": "monitor_wait",
+      "src_port": "event",
+      "dst_node": "log_unexpected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_timeout",
+      "kind": "exec",
+      "src_node": "monitor_wait",
+      "src_port": "timeout",
+      "dst_node": "log_timeout",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

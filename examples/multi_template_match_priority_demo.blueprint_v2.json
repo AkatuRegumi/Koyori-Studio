@@ -1,0 +1,222 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.4 MultiTemplateMatch Priority Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "MultiTemplateMatch v2 priority_then_score chooses higher priority before score."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match_multi",
+      "spec": "vision.multi_template_match",
+      "title": "多模板：优先级",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "selection_mode": "priority_then_score",
+        "templates": [
+          {
+            "name": "high_score_low_priority",
+            "path": "assets/high_score.png",
+            "enabled": true,
+            "priority": 10,
+            "threshold": 0.8,
+            "mock_hit": true,
+            "mock_score": 0.97,
+            "mock_x": 400,
+            "mock_y": 200,
+            "mock_width": 80,
+            "mock_height": 40
+          },
+          {
+            "name": "priority_button",
+            "path": "assets/priority.png",
+            "enabled": true,
+            "priority": 80,
+            "threshold": 0.8,
+            "mock_hit": true,
+            "mock_score": 0.91,
+            "mock_x": 520,
+            "mock_y": 260,
+            "mock_width": 120,
+            "mock_height": 60
+          }
+        ],
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_recognition",
+      "spec": "target.from_recognition",
+      "title": "识别转目标",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_target",
+      "spec": "target.debug_log",
+      "title": "目标调试",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "params": {
+        "message": "multi template priority demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 700,
+        "y": 180
+      },
+      "params": {
+        "message": "multi template priority demo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_match",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "match_multi",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_target",
+      "kind": "exec",
+      "src_node": "match_multi",
+      "src_port": "success",
+      "dst_node": "target_from_recognition",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_fail",
+      "kind": "exec",
+      "src_node": "match_multi",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_result_target",
+      "kind": "data",
+      "src_node": "match_multi",
+      "src_port": "result",
+      "dst_node": "target_from_recognition",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_debug",
+      "kind": "exec",
+      "src_node": "target_from_recognition",
+      "src_port": "success",
+      "dst_node": "debug_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_recognition",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_debug",
+      "kind": "data",
+      "src_node": "target_from_recognition",
+      "src_port": "target",
+      "dst_node": "debug_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_done",
+      "kind": "exec",
+      "src_node": "debug_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

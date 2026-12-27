@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Automation Studio Mouse Accuracy Observatory</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter, Segoe UI, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#10151f; color:white; }
+  #field { position:fixed; inset:0; background:rgb(18,24,36); }
+  #target { position:absolute; display:grid; place-items:center; background:rgb(38,220,95); color:#03150a; font-weight:900; border-radius:12px; box-shadow:0 0 0 5px rgba(255,255,255,.16), 0 14px 40px rgba(0,0,0,.45); cursor:crosshair; }
+  #hud { position:fixed; left:16px; top:16px; z-index:5; width:390px; padding:14px 16px; border-radius:16px; background:rgba(6,9,15,.88); border:1px solid rgba(255,255,255,.14); }
+  h1 {font-size:19px;margin:0 0 5px;} p{margin:4px 0 10px;color:#c8d2e4;line-height:1.35;font-size:13px;}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.m{background:rgba(255,255,255,.08);border-radius:9px;padding:8px;font-size:11px}.m b{display:block;font-size:18px;margin-top:2px}
+  #report { display:none; position:fixed; inset:0; z-index:10; background:rgb(32,92,255); place-items:center; }
+  #card{width:min(880px,90vw);background:rgba(255,255,255,.94);color:#07111e;border-radius:24px;padding:26px;box-shadow:0 28px 100px rgba(0,0,0,.34)}
+  button{border:1px solid rgba(0,0,0,.2);border-radius:10px;padding:9px 12px;cursor:pointer;margin-right:7px} pre{max-height:330px;overflow:auto;background:#07101a;color:#dfeaff;padding:12px;border-radius:12px;font-size:12px}
+</style>
+</head>
+<body>
+<div id="field"><div id="target">START</div></div>
+<section id="hud"><h1>Mouse Accuracy & Throughput Observatory</h1><p>The first green target starts the timed run. Every following target uses deterministic pseudo-random placement. Automation Studio receives no DOM coordinates.</p><div class="grid"><div class="m">Remaining<b id="remaining">60.0s</b></div><div class="m">Spawned<b id="spawned">0</b></div><div class="m">Hits<b id="hits">0</b></div><div class="m">Misses<b id="misses">0</b></div></div><p id="config"></p></section>
+<div id="report"><section id="card"><h1>ACCURACY BENCHMARK COMPLETE</h1><div id="summary"></div><button id="copy">Copy report JSON</button><button id="download">Download JSON</button><pre id="json"></pre></section></div>
+<script>
+(() => {
+  'use strict';
+  const params=new URLSearchParams(location.search);
+  const durationSeconds=Math.max(5,Math.min(300,Number(params.get('duration')||60)));
+  const targetSize=Math.max(20,Math.min(160,Number(params.get('size')||64)));
+  const ttlMs=Math.max(300,Math.min(5000,Number(params.get('ttl')||1500)));
+  const initialSeed=(Number(params.get('seed')||433209)>>>0);
+  const margin=24;
+  let seed=initialSeed, running=false, finished=false, startEpoch=0, endEpoch=0, current=null, expiryTimer=null, tickTimer=null, id=0;
+  const state={schema:'automation_studio_mouse_accuracy_ground_truth_v0_1',seed:initialSeed,duration_seconds:durationSeconds,target_size_px:targetSize,target_ttl_ms:ttlMs,started_epoch_ms:0,finished_epoch_ms:0,spawned:0,hits:0,misses:0,expired:0,duplicate_clicks:0,stale_clicks:0,targets:[],clicks:[]};
+  const $=id=>document.getElementById(id);
+  function rand(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296;}
+  function pct(values,q){if(!values.length)return null;const a=[...values].sort((x,y)=>x-y);return Math.round(a[Math.min(a.length-1,Math.max(0,Math.ceil(q*a.length)-1))]*100)/100;}
+  function setTarget(left,top,label){const t=$('target');t.style.width=`${targetSize}px`;t.style.height=`${targetSize}px`;t.style.left=`${left}px`;t.style.top=`${top}px`;t.textContent=label;}
+  function safeArea(){const hud=$('hud').getBoundingClientRect();return {minX:margin,minY:margin,maxX:Math.max(margin,innerWidth-targetSize-margin),maxY:Math.max(margin,innerHeight-targetSize-margin),hud};}
+  function choosePosition(){const a=safeArea();for(let i=0;i<30;i++){const x=Math.round(a.minX+rand()*(a.maxX-a.minX));const y=Math.round(a.minY+rand()*(a.maxY-a.minY));const overlap=!(x+targetSize<a.hud.left-12||x>a.hud.right+12||y+targetSize<a.hud.top-12||y>a.hud.bottom+12);if(!overlap)return{x,y};}return{x:a.maxX,y:a.maxY};}
+  function updateHud(){const now=Date.now();const rem=running?Math.max(0,(endEpoch-now)/1000):durationSeconds;$('remaining').textContent=`${rem.toFixed(1)}s`;$('spawned').textContent=state.spawned;$('hits').textContent=state.hits;$('misses').textContent=state.misses;$('config').textContent=`size=${targetSize}px · ttl=${ttlMs}ms · seed=${initialSeed} · duration=${durationSeconds}s`;}
+  function spawn(){if(!running||Date.now()>=endEpoch){finish();return;}clearTimeout(expiryTimer);const p=choosePosition();id+=1;const epoch=Date.now();current={target_id:id,spawn_epoch_ms:epoch,expire_epoch_ms:epoch+ttlMs,left:p.x,top:p.y,width:targetSize,height:targetSize,hit:false,expired:false};state.targets.push(current);state.spawned+=1;setTarget(p.x,p.y,String(id));updateHud();expiryTimer=setTimeout(()=>{if(current&&current.target_id===id&&!current.hit){current.expired=true;state.expired+=1;spawn();}},ttlMs);}
+  function begin(){running=true;startEpoch=Date.now();endEpoch=startEpoch+durationSeconds*1000;state.started_epoch_ms=startEpoch;clearTimeout(expiryTimer);tickTimer=setInterval(updateHud,50);spawn();}
+  function finish(){if(finished)return;finished=true;running=false;clearTimeout(expiryTimer);clearInterval(tickTimer);state.finished_epoch_ms=Date.now();$('target').style.display='none';$('hud').style.display='none';$('report').style.display='grid';const hits=state.clicks.filter(x=>x.hit&&!x.bootstrap);const lat=hits.map(x=>x.latency_ms);const err=hits.map(x=>x.center_error_px);state.summary={spawned:state.spawned,hits:state.hits,misses:state.misses,expired:state.expired,duplicate_clicks:state.duplicate_clicks,stale_clicks:state.stale_clicks,hit_rate:state.spawned?state.hits/state.spawned:0,hits_per_minute:state.hits/(durationSeconds/60),latency_p50_ms:pct(lat,.5),latency_p95_ms:pct(lat,.95),latency_p99_ms:pct(lat,.99),latency_max_ms:lat.length?Math.max(...lat):null,center_error_p50_px:pct(err,.5),center_error_p95_px:pct(err,.95),center_error_max_px:err.length?Math.max(...err):null};const json=JSON.stringify(state,null,2);$('json').textContent=json;$('summary').innerHTML=`<p>Hits <b>${state.hits}</b> · spawned <b>${state.spawned}</b> · hits/min <b>${state.summary.hits_per_minute.toFixed(2)}</b> · latency p95 <b>${state.summary.latency_p95_ms} ms</b> · center error p95 <b>${state.summary.center_error_p95_px} px</b></p>`;window.__CONTROL_OBSERVATORY_REPORT__=JSON.parse(json);}
+  $('field').addEventListener('mousedown',(e)=>{if(finished)return;const epoch=Date.now();const rect=$('target').getBoundingClientRect();const inside=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;if(!running){if(inside){state.clicks.push({bootstrap:true,click_epoch_ms:epoch,hit:true,client_x:e.clientX,client_y:e.clientY});begin();}else state.misses+=1;updateHud();return;}if(!current){state.stale_clicks+=1;return;}const cx=current.left+current.width/2,cy=current.top+current.height/2;const row={bootstrap:false,target_id:current.target_id,target_spawn_epoch_ms:current.spawn_epoch_ms,click_epoch_ms:epoch,latency_ms:epoch-current.spawn_epoch_ms,client_x:e.clientX,client_y:e.clientY,screen_x:e.screenX,screen_y:e.screenY,target_center_x:cx,target_center_y:cy,center_error_px:Math.hypot(e.clientX-cx,e.clientY-cy),edge_margin_px:Math.min(e.clientX-current.left,current.left+current.width-e.clientX,e.clientY-current.top,current.top+current.height-e.clientY),hit:inside,target_expired:epoch>current.expire_epoch_ms};state.clicks.push(row);if(row.target_expired){state.stale_clicks+=1;return;}if(!inside){state.misses+=1;updateHud();return;}if(current.hit){state.duplicate_clicks+=1;return;}current.hit=true;state.hits+=1;clearTimeout(expiryTimer);setTimeout(spawn,35);updateHud();},true);
+  async function copy(){const text=JSON.stringify(state,null,2);try{await navigator.clipboard.writeText(text);}catch{prompt('Copy JSON',text);}}
+  $('copy').addEventListener('click',copy);$('download').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mouse_accuracy_${targetSize}px_${Date.now()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+  const startPos=choosePosition();setTarget(startPos.x,startPos.y,'START');updateHud();
+})();
+</script>
+</body>
+</html>

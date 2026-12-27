@@ -1,0 +1,164 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.1 Expression Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Safe expression demo using variable_store values."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "set_count",
+      "spec": "variable.set",
+      "title": "设置 count=3",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "name": "count",
+        "value": "3",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "set_flag",
+      "spec": "variable.set",
+      "title": "设置 flag=True",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "name": "flag",
+        "value": "true",
+        "value_type": "bool"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "expression",
+      "spec": "logic.expression",
+      "title": "表达式判断",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "params": {
+        "expression": "count >= 3 and flag == True"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_true",
+      "spec": "core.log",
+      "title": "日志：表达式通过",
+      "position": {
+        "x": 1160,
+        "y": -80
+      },
+      "params": {
+        "message": "expression demo true path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_false",
+      "spec": "core.log",
+      "title": "日志：表达式失败",
+      "position": {
+        "x": 1160,
+        "y": 120
+      },
+      "params": {
+        "message": "expression demo false path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_count",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "set_count",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_count_flag",
+      "kind": "exec",
+      "src_node": "set_count",
+      "src_port": "success",
+      "dst_node": "set_flag",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_flag_expr",
+      "kind": "exec",
+      "src_node": "set_flag",
+      "src_port": "success",
+      "dst_node": "expression",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_expr_true",
+      "kind": "exec",
+      "src_node": "expression",
+      "src_port": "true",
+      "dst_node": "log_true",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_expr_false",
+      "kind": "exec",
+      "src_node": "expression",
+      "src_port": "false",
+      "dst_node": "log_false",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

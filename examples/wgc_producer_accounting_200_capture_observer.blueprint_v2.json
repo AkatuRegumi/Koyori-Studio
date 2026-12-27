@@ -1,0 +1,453 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "WGC Producer Accounting 200 Frame Capture + Native GPU Batch Observer",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 1000,
+    "dry_run": true,
+    "real_input": false,
+    "run_timeout_ms": 150000,
+    "description": "Formal canonical WGC producer accounting durability probe. No real input; no session restart or host rebuild masking."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Exactly 200 capture cycles",
+      "position": {
+        "x": 220,
+        "y": 0
+      },
+      "params": {
+        "max_cycles": 200,
+        "max_dispatches": 0,
+        "max_elapsed_ms": 120000
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Native WGC GPU CaptureTransport",
+      "position": {
+        "x": 220,
+        "y": 220
+      },
+      "params": {
+        "resource_id": "capture_transport_wgc_accounting_capture_observer"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Capture one fresh WGC frame",
+      "position": {
+        "x": 460,
+        "y": 0
+      },
+      "params": {
+        "source_id": "wgc-producer-accounting-200:capture_observer:scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:wgc-producer-accounting-200:capture_observer",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "wgc-producer-accounting-200:capture_observer",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 2500,
+          "event_ttl_ms": 2500,
+          "state_ttl_ms": 2500,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.0,
+          "observers": [
+            {
+              "observer_id": "accounting_black_coverage",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  0,
+                  0,
+                  0
+                ],
+                "tolerance": 24,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.accounting_black",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "accounting_white_coverage",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  255,
+                  255
+                ],
+                "tolerance": 24,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.accounting_white",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "accounting_red_coverage",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  0,
+                  0
+                ],
+                "tolerance": 24,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.accounting_red",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "accounting_blue_coverage",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  0,
+                  0,
+                  255
+                ],
+                "tolerance": 24,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.accounting_blue",
+                "measurement_unit": "ratio"
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": true,
+              "schema_version": "perception_telemetry_profile_v0_1",
+              "sample_every_n_cycles": 1,
+              "warmup_cycle_count": 0,
+              "raw_cycle_record_limit": 256,
+              "rolling_window_size": 256,
+              "max_runtime_events": 0,
+              "max_per_observer_records_per_cycle": 8,
+              "include_per_observer_spans": true,
+              "include_bus_spans": true,
+              "include_evidence_counts": true,
+              "minimum_samples_for_p95": 20,
+              "minimum_samples_for_p99": 100,
+              "percentile_method": "nearest_rank"
+            },
+            "wgc_producer_accounting_observability": {
+              "mode": "capture_observer",
+              "target_unique_host_frames": 200,
+              "recovery_masking_disabled": true,
+              "business_semantics_in_blueprint_only": true,
+              "background_polling": false
+            },
+            "gpu_observer_batch": {
+              "enabled": true,
+              "single_surface_sync_lease_required": true,
+              "provider_business_orchestration": false
+            }
+          },
+          "observer_evaluation_mode": "all"
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait",
+      "spec": "core.wait",
+      "title": "Bounded producer pacing",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "seconds": 0.001
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "200 cycles complete",
+      "position": {
+        "x": 940,
+        "y": -80
+      },
+      "params": {
+        "message": "WGC_PRODUCER_ACCOUNTING_200_CAPTURE_OBSERVER_COMPLETE"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "Fail closed",
+      "position": {
+        "x": 940,
+        "y": 100
+      },
+      "params": {
+        "reason": "WGC_PRODUCER_ACCOUNTING_200_CAPTURE_OBSERVER_FAILED_CLOSED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_gate",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_scene",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "continue",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_done",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "completed",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_failure",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_wait",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failure",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_gate",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_failure",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_scene",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "window_binding_wgc_accounting_capture_observer",
+      "resource_type": "window_binding",
+      "name": "User-selected WGC durability source window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:wgc-producer-accounting-200:capture_observer",
+        "title_match": {
+          "mode": "contains",
+          "value": "__WGC_DURABILITY_WINDOW_TITLE__"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "Materialized by the official durability runner from an explicit user title substring."
+    },
+    {
+      "id": "capture_source_wgc_accounting_capture_observer",
+      "resource_type": "capture_source",
+      "name": "Full bound window-client WGC source",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:wgc-producer-accounting-200:capture_observer",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:wgc-producer-accounting-200:capture_observer",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "capture_transport_wgc_accounting_capture_observer",
+      "resource_type": "capture_transport",
+      "name": "Native WGC GPU producer-accounting transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:wgc-producer-accounting-200:capture_observer",
+        "provider_id": "native_wgc_gpu_surface",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "native_wgc_gpu_surface_profile_v0_1",
+          "host_executable": "native/capture_host_wgc_gpu/bin/Release/automation_capture_host_wgc_gpu.exe",
+          "first_frame_timeout_ms": 8000,
+          "max_frame_wait_ms": 1500,
+          "command_timeout_ms": 9000,
+          "surface_ttl_ms": 5000,
+          "cursor_capture": false,
+          "draw_border": false,
+          "max_host_surfaces": 4,
+          "require_gpu_only": true,
+          "liveness_recovery_enabled": false,
+          "liveness_recovery_min_consecutive_idle_count": 3,
+          "liveness_recovery_min_stall_ms": 1800,
+          "liveness_recovery_max_session_restarts": 0,
+          "liveness_recovery_cooldown_ms": 5000,
+          "liveness_host_recovery_enabled": false,
+          "liveness_post_restart_probation_max_success_frames": 12,
+          "liveness_post_restart_probation_ms": 30000,
+          "liveness_host_recovery_max_rebuilds": 0,
+          "liveness_host_recovery_cooldown_ms": 5000
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Recovery budgets are zero so the first producer blackout remains visible."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "wgc_gpu_surface_lifetime_and_producer_liveness",
+    "primary_state_delta": "native_surface_ownership_and_producer_accounting_observability",
+    "durability_mode": "capture_observer",
+    "target_unique_host_frames": 200,
+    "session_restart_budget": 0,
+    "host_rebuild_budget": 0,
+    "real_input": false,
+    "runner_hotpath_changed": false
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.2.1 Watcher Rearm On Disappear Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Watcher rearm_on_disappear requires a miss before the same watcher can emit a second event."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_first",
+      "spec": "watcher.color_match",
+      "title": "Watcher 首次命中",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "rearm_color_watcher",
+        "mock_score": 0.94,
+        "mock_x": 280,
+        "mock_y": 190,
+        "color": "#B97879",
+        "tolerance": 16,
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1,
+        "cooldown": 0.0,
+        "rearm_on_disappear": true,
+        "mock_hit": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_still_present",
+      "spec": "watcher.color_match",
+      "title": "Watcher 等待消失",
+      "position": {
+        "x": 620,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "rearm_color_watcher",
+        "mock_score": 0.94,
+        "mock_x": 280,
+        "mock_y": 190,
+        "color": "#B97879",
+        "tolerance": 16,
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1,
+        "cooldown": 0.0,
+        "rearm_on_disappear": true,
+        "mock_hit": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_disappear",
+      "spec": "watcher.color_match",
+      "title": "Watcher 观察消失",
+      "position": {
+        "x": 940,
+        "y": 90
+      },
+      "params": {
+        "watcher_name": "rearm_color_watcher",
+        "mock_score": 0.12,
+        "mock_x": 280,
+        "mock_y": 190,
+        "color": "#B97879",
+        "tolerance": 16,
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1,
+        "cooldown": 0.0,
+        "rearm_on_disappear": true,
+        "mock_hit": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_second",
+      "spec": "watcher.color_match",
+      "title": "Watcher 再次命中",
+      "position": {
+        "x": 1260,
+        "y": 90
+      },
+      "params": {
+        "watcher_name": "rearm_color_watcher",
+        "mock_score": 0.94,
+        "mock_x": 280,
+        "mock_y": 190,
+        "color": "#B97879",
+        "tolerance": 16,
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1,
+        "cooldown": 0.0,
+        "rearm_on_disappear": true,
+        "mock_hit": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：重装完成",
+      "position": {
+        "x": 1600,
+        "y": 90
+      },
+      "params": {
+        "message": "watcher rearm_on_disappear demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_selfcheck",
+      "spec": "core.log",
+      "title": "日志：自检快速路径",
+      "position": {
+        "x": 940,
+        "y": -120
+      },
+      "params": {
+        "message": "watcher rearm demo self-check fast path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_first",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_first_present",
+      "kind": "exec",
+      "src_node": "watch_first",
+      "src_port": "success",
+      "dst_node": "watch_still_present",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_present_selfcheck",
+      "kind": "exec",
+      "src_node": "watch_still_present",
+      "src_port": "success",
+      "dst_node": "log_selfcheck",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_present_disappear",
+      "kind": "exec",
+      "src_node": "watch_still_present",
+      "src_port": "failure",
+      "dst_node": "watch_disappear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_disappear_second",
+      "kind": "exec",
+      "src_node": "watch_disappear",
+      "src_port": "failure",
+      "dst_node": "watch_second",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_second_done",
+      "kind": "exec",
+      "src_node": "watch_second",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

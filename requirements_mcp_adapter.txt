@@ -1,0 +1,3 @@
+# Optional Phase18H detachable MCP adapter dependency only.
+# Core requirements intentionally do not include MCP.
+mcp==2.0.0

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automation Studio P1C Dynamic Desktop Target</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111827;font-family:system-ui,sans-serif}
+  #stage{position:relative;width:100%;height:100%;background:#111827;display:flex;align-items:center;justify-content:center}
+  #target{position:absolute;width:280px;height:180px;border:0;border-radius:28px;background:rgb(38,220,95);color:#07130a;font-size:42px;font-weight:800;box-shadow:0 0 36px rgba(38,220,95,.55);cursor:pointer}
+  #hint{position:absolute;left:28px;bottom:24px;color:#cbd5e1;font-size:20px}
+  #success{display:none;width:100%;height:100%;background:rgb(32,92,255);color:white;align-items:center;justify-content:center;font-size:54px;font-weight:800}
+</style>
+</head>
+<body>
+<div id="stage">
+  <button id="target" type="button">OPEN TARGET</button>
+  <div id="hint">The product may use only pixels and normal desktop input.</div>
+  <div id="success">P1C VERIFIED</div>
+</div>
+<script>
+(() => {
+  const target = document.getElementById('target');
+  const success = document.getElementById('success');
+  const hint = document.getElementById('hint');
+  const place = () => {
+    const margin = 70;
+    const maxX = Math.max(margin, innerWidth - target.offsetWidth - margin);
+    const maxY = Math.max(margin, innerHeight - target.offsetHeight - margin - 40);
+    const seed = Math.floor(performance.timeOrigin) % 997;
+    const x = margin + ((seed * 137) % Math.max(1, maxX - margin + 1));
+    const y = margin + ((seed * 263) % Math.max(1, maxY - margin + 1));
+    target.style.left = `${x}px`;
+    target.style.top = `${y}px`;
+  };
+  target.addEventListener('click', () => {
+    target.style.display = 'none';
+    hint.style.display = 'none';
+    success.style.display = 'flex';
+  });
+  addEventListener('resize', place);
+  place();
+})();
+</script>
+</body>
+</html>

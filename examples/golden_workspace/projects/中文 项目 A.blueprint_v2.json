@@ -1,0 +1,60 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "项目 A",
+  "entry_node": "start",
+  "settings": {},
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log",
+      "spec": "core.log",
+      "title": "日志",
+      "position": {
+        "x": 280,
+        "y": 0
+      },
+      "params": {
+        "message": "项目 A"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_log",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {},
+  "project_editing_identity_schema": "automation_studio_project_editing_identity_v1",
+  "project_editing_identity_schema_version": 1,
+  "project_editing_identity": {
+    "project_uid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "project_schema_version": 1
+  }
+}

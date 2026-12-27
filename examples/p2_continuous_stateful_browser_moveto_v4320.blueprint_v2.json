@@ -1,0 +1,577 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P2 Continuous Stateful Real MoveTo",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 100,
+    "dry_run": false,
+    "real_input": true,
+    "supervised_broad_desktop": true,
+    "run_timeout_ms": 30000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe P2 moving player and target",
+      "position": {
+        "x": 250,
+        "y": 0
+      },
+      "params": {
+        "source_id": "p2_continuous_browser_scene",
+        "required_fresh": true,
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "p2_continuous_bound_target",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 1800,
+          "event_ttl_ms": 1800,
+          "state_ttl_ms": 1800,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.5,
+          "observers": [
+            {
+              "observer_id": "p2_player_color",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  0,
+                  220,
+                  255
+                ],
+                "tolerance": 12,
+                "min_pixels": 500
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "player",
+                "entity_id": "player"
+              }
+            },
+            {
+              "observer_id": "p2_target_color",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  210,
+                  0
+                ],
+                "tolerance": 12,
+                "min_pixels": 500
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "target",
+                "entity_id": "target"
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          }
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "p2_continuous_resolution",
+          "required_coordinate_space": "window_client",
+          "max_evidence_age_ms": 1800,
+          "minimum_confidence": 0.5,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "p2_continuous_fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "p2_player_color": 20,
+            "p2_target_color": 20
+          },
+          "observer_type_priorities": {
+            "rgb_color_region": 0
+          },
+          "position_merge_distance_px": 8.0,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        },
+        "capture_source_id": "capture_source:p2_browser_target_client"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls",
+      "spec": "resource.game_control_profile",
+      "title": "P2 A/D semantic controls",
+      "position": {
+        "x": 250,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "game_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "supervised_policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "P2 supervised continuous I/O policy",
+      "position": {
+        "x": 250,
+        "y": 380
+      },
+      "params": {
+        "resource_id": "supervised_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding",
+      "spec": "resource.window_binding",
+      "title": "Exact P2 browser target",
+      "position": {
+        "x": 250,
+        "y": 500
+      },
+      "params": {
+        "resource_id": "window_binding"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "continuous",
+      "spec": "controller.continuous_move_to_task",
+      "title": "Continuously move player to target",
+      "position": {
+        "x": 620,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "continuous_move_to",
+        "player_path": "player.position.x",
+        "target_path": "navigation.target_position.x",
+        "stop_radius": 72.0,
+        "max_ticks": 20,
+        "max_duration_ms": 40000,
+        "pulse_ms": 160,
+        "arrival_confirmation_frames": 2,
+        "minimum_progress": 2.0,
+        "stuck_tick_limit": 3,
+        "max_direction_changes": 8,
+        "post_action_verify_attempts": 4,
+        "post_action_verify_interval_ms": 40
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "P2 arrived",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "params": {
+        "message": "P2 continuous stateful real MoveTo arrived"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "P2 failed",
+      "position": {
+        "x": 1020,
+        "y": 150
+      },
+      "params": {
+        "message": "P2 continuous stateful real MoveTo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled",
+      "spec": "core.log",
+      "title": "P2 cancelled",
+      "position": {
+        "x": 1020,
+        "y": 300
+      },
+      "params": {
+        "message": "P2 continuous stateful real MoveTo cancelled"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "timed_out",
+      "spec": "core.log",
+      "title": "P2 timed out",
+      "position": {
+        "x": 1020,
+        "y": 450
+      },
+      "params": {
+        "message": "P2 continuous stateful real MoveTo timed out"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "P2 MSS window transport",
+      "position": {
+        "x": 90,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "capture_transport_p2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "P2 bound foreground output",
+      "position": {
+        "x": 410,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "output_transport_p2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_continuous",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "continuous",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failed",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_continuous_done",
+      "kind": "exec",
+      "src_node": "continuous",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_continuous_failed",
+      "kind": "exec",
+      "src_node": "continuous",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_continuous_cancelled",
+      "kind": "exec",
+      "src_node": "continuous",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_continuous_timeout",
+      "kind": "exec",
+      "src_node": "continuous",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "continuous",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "continuous",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "continuous",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_transport",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene_source",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "continuous",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "game_controls",
+      "resource_type": "game_control_profile",
+      "name": "P2 A/D continuous controls",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "p2_continuous_ad",
+        "display_name": "P2 Continuous A/D",
+        "bindings": [
+          {
+            "semantic_action": "move_left",
+            "device_type": "keyboard",
+            "binding": "a",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal",
+            "simultaneous_allowed": false,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_right",
+            "device_type": "keyboard",
+            "binding": "d",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal",
+            "simultaneous_allowed": false,
+            "release_policy": "explicit"
+          }
+        ]
+      },
+      "note": "Semantic mapping only; no input permission."
+    },
+    {
+      "id": "supervised_policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "P2 supervised continuous input budget",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "p2_continuous_stateful_input",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "allowed_actions": [
+          "key_down",
+          "key_up"
+        ],
+        "allowed_coordinate_spaces": [
+          "screen",
+          "window_client"
+        ],
+        "window_binding_id": "window_binding:p2_continuous_browser",
+        "monitor_index": 0,
+        "max_actions": 64,
+        "max_total_duration_ms": 45000,
+        "max_target_age_ms": 1800,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": "Run-scoped operator authorization remains mandatory."
+    },
+    {
+      "id": "window_binding",
+      "resource_type": "window_binding",
+      "name": "P2 browser target window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:p2_continuous_browser",
+        "title_match": {
+          "mode": "contains",
+          "value": "Automation Studio P2 Continuous Stateful Goal"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "Runtime HWND is resolved and pinned."
+    },
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "P2 browser target client ROI",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:p2_browser_target_client",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:p2_continuous_browser",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.18,
+          "y": 0.18,
+          "width": 0.64,
+          "height": 0.68
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Crops browser chrome and outer page margins while retaining the centered movement board across common maximized window sizes."
+    },
+    {
+      "id": "capture_transport_p2",
+      "resource_type": "capture_transport",
+      "name": "P2 explicit MSS window transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:p2_mss_window",
+        "provider_id": "mss_window_client",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Explicit capture technical channel."
+    },
+    {
+      "id": "output_transport_p2",
+      "resource_type": "output_transport",
+      "name": "P2 explicit bound foreground output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:p2_bound_foreground",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Output technical channel; policy remains separate."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": {},
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "purpose": "post_u_p2_continuous_stateful_real_product_closure",
+    "primary_state_delta": "normal_saved_blueprint_multi_frame_fresh_scene_semantic_corrections_verified_arrival_cleanup",
+    "product_path": "Saved Blueprint v2 -> standard compiler -> Canonical Application Run Service -> Canonical Product Run Service -> unique Runner",
+    "real_input_default": false,
+    "operator_presence_required": true,
+    "target_asset": "examples/p2_continuous_stateful_browser_moveto_v4320.html",
+    "hidden_target_api": false,
+    "next_real_gate": "P3 bounded single-project recovery closure after user seal"
+  }
+}

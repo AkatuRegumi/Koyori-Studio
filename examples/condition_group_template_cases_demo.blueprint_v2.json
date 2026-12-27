@@ -1,0 +1,151 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.9 ConditionGroup Template Cases Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ConditionGroup evaluates inline template cases and routes to the first matched case."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_group",
+      "spec": "logic.condition_group",
+      "title": "条件组：内联模板",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "case_1_enabled": true,
+        "case_1_name": "missing_button",
+        "case_1_type": "template_match",
+        "case_1_mock_hit": false,
+        "case_1_mock_score": 0.2,
+        "case_2_enabled": true,
+        "case_2_name": "target_button",
+        "case_2_type": "template_match",
+        "case_2_mock_hit": true,
+        "case_2_mock_score": 0.96,
+        "case_2_mock_x": 620,
+        "case_2_mock_y": 360,
+        "case_2_mock_width": 50,
+        "case_2_mock_height": 30,
+        "case_3_enabled": false,
+        "case_4_enabled": false,
+        "case_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_case1",
+      "spec": "core.log",
+      "title": "日志：Case1",
+      "position": {
+        "x": 640,
+        "y": -120
+      },
+      "params": {
+        "message": "condition group template case1"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_case2",
+      "spec": "core.log",
+      "title": "日志：Case2",
+      "position": {
+        "x": 640,
+        "y": 40
+      },
+      "params": {
+        "message": "condition group template case2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_none",
+      "spec": "core.log",
+      "title": "日志：未命中",
+      "position": {
+        "x": 640,
+        "y": 220
+      },
+      "params": {
+        "message": "condition group template none"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_group",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "condition_group",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_case1",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_1",
+      "dst_node": "log_case1",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_case2",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_2",
+      "dst_node": "log_case2",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_none",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "none_matched",
+      "dst_node": "log_none",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

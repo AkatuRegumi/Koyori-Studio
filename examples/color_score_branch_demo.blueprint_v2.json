@@ -1,0 +1,241 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.6 Color Score Branch Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ColorMatch v2 score output -> logic.compare -> branch demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_match",
+      "spec": "vision.color_match",
+      "title": "ColorMatch v2",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.8,
+        "mock_hit": true,
+        "mock_score": 0.93,
+        "mock_x": 320,
+        "mock_y": 240,
+        "color": "#00FFAA",
+        "tolerance": 16
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "compare_score",
+      "spec": "logic.compare",
+      "title": "score >= 0.90",
+      "position": {
+        "x": 660,
+        "y": 0
+      },
+      "params": {
+        "left": "0",
+        "operator": ">=",
+        "right": "0.90",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "branch",
+      "spec": "logic.branch",
+      "title": "分数分支",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_true",
+      "spec": "core.log",
+      "title": "日志：高分",
+      "position": {
+        "x": 1260,
+        "y": -80
+      },
+      "params": {
+        "message": "color score branch true"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_false",
+      "spec": "core.log",
+      "title": "日志：低分",
+      "position": {
+        "x": 1260,
+        "y": 120
+      },
+      "params": {
+        "message": "color score branch false"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：识别失败",
+      "position": {
+        "x": 660,
+        "y": 180
+      },
+      "params": {
+        "message": "color score branch probe failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_color",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "color_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_color",
+      "kind": "resource",
+      "src_node": "capture_screen",
+      "src_port": "capture_source",
+      "dst_node": "color_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_compare",
+      "kind": "exec",
+      "src_node": "color_match",
+      "src_port": "success",
+      "dst_node": "compare_score",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_fail",
+      "kind": "exec",
+      "src_node": "color_match",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_score_compare",
+      "kind": "data",
+      "src_node": "color_match",
+      "src_port": "score",
+      "dst_node": "compare_score",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_branch",
+      "kind": "exec",
+      "src_node": "compare_score",
+      "src_port": "success",
+      "dst_node": "branch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_bool",
+      "kind": "data",
+      "src_node": "compare_score",
+      "src_port": "result",
+      "dst_node": "branch",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_true",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "true",
+      "dst_node": "log_true",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_false",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "false",
+      "dst_node": "log_false",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

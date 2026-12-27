@@ -1,0 +1,339 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.299 Golden Scrambled / 单一连续空间主项目",
+  "entry_node": "start",
+  "settings": {
+    "description": "Clean modular Blueprint v2 demo. No legacy schema, no old kind fallback."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {
+        "project_module_id": "orchestrator"
+      }
+    },
+    {
+      "id": "log_hello",
+      "spec": "core.log",
+      "title": "日志：开始",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "message": "Blueprint v2 demo start"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {
+        "project_module_id": "orchestrator"
+      }
+    },
+    {
+      "id": "wait_1",
+      "spec": "core.wait",
+      "title": "等待",
+      "position": {
+        "x": 520,
+        "y": 0
+      },
+      "params": {
+        "seconds": 0.2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {
+        "project_module_id": "run_records"
+      }
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 780,
+        "y": 0
+      },
+      "params": {
+        "message": "Blueprint v2 demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {
+        "project_module_id": "run_records"
+      }
+    },
+    {
+      "id": "movement_secondary_note",
+      "spec": "core.log",
+      "title": "备用移动关联节点",
+      "position": {
+        "x": 1040,
+        "y": 180
+      },
+      "params": {
+        "message": "secondary movement association"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {
+        "project_module_id": "movement_secondary"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_log",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "log_hello",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "success",
+      "note": ""
+    },
+    {
+      "id": "e_log_wait",
+      "kind": "exec",
+      "src_node": "log_hello",
+      "src_port": "success",
+      "dst_node": "wait_1",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "success",
+      "note": ""
+    },
+    {
+      "id": "e_wait_done",
+      "kind": "exec",
+      "src_node": "wait_1",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "success",
+      "note": ""
+    },
+    {
+      "id": "e_done_secondary",
+      "kind": "exec",
+      "src_node": "log_done",
+      "src_port": "success",
+      "dst_node": "movement_secondary_note",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "success",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {},
+  "project_editing_identity_schema": "automation_studio_project_editing_identity_v1",
+  "project_editing_identity_schema_version": 1,
+  "project_editing_identity": {
+    "project_uid": "023cd48579b54e7791bfcc7edb40358b",
+    "project_schema_version": 1
+  },
+  "project_module_schema": "automation_studio_project_modules_v1",
+  "project_module_schema_version": 1,
+  "project_modules": [
+    {
+      "module_id": "orchestrator",
+      "module_kind": "orchestrator",
+      "display_name": "总控",
+      "description": "编辑总控内部高层 Goal、Module Reference、Capability Invocation 与任务生命周期。",
+      "editor_label": "Task Flow",
+      "target": {
+        "editor_target": "blueprint_editor"
+      },
+      "display_order": 10
+    },
+    {
+      "module_id": "movement",
+      "module_kind": "movement",
+      "display_name": "移动",
+      "description": "进入现有蓝图编辑器，编辑 MoveTo 与移动控制能力。",
+      "editor_label": "移动模块蓝图",
+      "target": {
+        "editor_target": "blueprint_editor",
+        "blueprint_ref": "Scene A Movement Target.blueprint_v2.json"
+      },
+      "display_order": 20
+    },
+    {
+      "module_id": "combat",
+      "module_kind": "combat",
+      "display_name": "战斗",
+      "description": "进入现有蓝图编辑器，编辑战斗目标与动作组合。",
+      "editor_label": "蓝图编辑器",
+      "target": {
+        "editor_target": "blueprint_editor"
+      },
+      "display_order": 30
+    },
+    {
+      "module_id": "items",
+      "module_kind": "items",
+      "display_name": "道具 / 吃药",
+      "description": "进入现有蓝图编辑器，编辑道具使用与后验确认。",
+      "editor_label": "蓝图编辑器",
+      "target": {
+        "editor_target": "blueprint_editor"
+      },
+      "display_order": 40
+    },
+    {
+      "module_id": "menu",
+      "module_kind": "menu",
+      "display_name": "菜单",
+      "description": "进入现有蓝图编辑器，编辑菜单与界面交互能力。",
+      "editor_label": "蓝图编辑器",
+      "target": {
+        "editor_target": "blueprint_editor"
+      },
+      "display_order": 50
+    },
+    {
+      "module_id": "recovery",
+      "module_kind": "recovery",
+      "display_name": "恢复 / 脱离卡死",
+      "description": "进入现有蓝图编辑器，编辑恢复策略与失败路径。",
+      "editor_label": "蓝图编辑器",
+      "target": {
+        "editor_target": "blueprint_editor"
+      },
+      "display_order": 60
+    },
+    {
+      "module_id": "observers",
+      "module_kind": "observers",
+      "display_name": "观察器配置",
+      "description": "打开现有全局监视器与感知配置入口。",
+      "editor_label": "观察器面板",
+      "target": {
+        "editor_target": "global_watcher_panel"
+      },
+      "display_order": 70
+    },
+    {
+      "module_id": "control_config",
+      "module_kind": "control_config",
+      "display_name": "控制配置 / 中文超长名称与高 DPI 布局稳定性验证模块",
+      "description": "打开现有资源面板，维护语义控制与键位资源。",
+      "editor_label": "资源面板",
+      "target": {
+        "editor_target": "resource_panel"
+      },
+      "display_order": 80
+    },
+    {
+      "module_id": "model_resources",
+      "module_kind": "model_resources",
+      "display_name": "模型与资源",
+      "description": "打开现有资源面板，查看模型、模板与项目资源。",
+      "editor_label": "资源面板",
+      "target": {
+        "editor_target": "resource_panel"
+      },
+      "display_order": 90
+    },
+    {
+      "module_id": "run_records",
+      "module_kind": "run_records",
+      "display_name": "运行记录 / 调试证据",
+      "description": "打开现有调试中心，查看只读运行事实与证据。",
+      "editor_label": "运行调试面板",
+      "target": {
+        "editor_target": "runtime_debug_panel"
+      },
+      "display_order": 100
+    },
+    {
+      "module_id": "movement_secondary",
+      "module_kind": "movement",
+      "display_name": "备用移动策略 / 同族分散验证",
+      "description": "与 movement 同属移动 family，但故意放在空间另一端以验证 L1 不使用固定 family slot。",
+      "editor_label": "移动模块蓝图",
+      "target": {
+        "editor_target": "blueprint_editor",
+        "blueprint_ref": "Scene A Movement Target.blueprint_v2.json"
+      },
+      "display_order": 25
+    }
+  ],
+  "project_spatial_layout_schema": "automation_studio_project_spatial_layout_v1",
+  "project_spatial_layout_schema_version": 1,
+  "project_spatial_layout": {
+    "layout_algorithm_version": "golden_scrambled_single_continuous_truth_v0_1",
+    "module_positions": [
+      {
+        "module_id": "combat",
+        "x": -620.0,
+        "y": -290.0
+      },
+      {
+        "module_id": "control_config",
+        "x": -280.0,
+        "y": 440.0
+      },
+      {
+        "module_id": "items",
+        "x": 90.0,
+        "y": 560.0
+      },
+      {
+        "module_id": "menu",
+        "x": -80.0,
+        "y": -480.0
+      },
+      {
+        "module_id": "model_resources",
+        "x": 920.0,
+        "y": 520.0
+      },
+      {
+        "module_id": "movement",
+        "x": 430.0,
+        "y": 260.0
+      },
+      {
+        "module_id": "movement_secondary",
+        "x": -760.0,
+        "y": 540.0
+      },
+      {
+        "module_id": "observers",
+        "x": -610.0,
+        "y": 300.0
+      },
+      {
+        "module_id": "orchestrator",
+        "x": 260.0,
+        "y": -40.0
+      },
+      {
+        "module_id": "recovery",
+        "x": 650.0,
+        "y": -180.0
+      },
+      {
+        "module_id": "run_records",
+        "x": -700.0,
+        "y": 60.0
+      }
+    ]
+  }
+}

@@ -1,0 +1,800 @@
+from __future__ import annotations
+
+"""Canonical Phase 12 self-authoring behavior composition service.
+
+This module is authoring-only.  It accepts one already-admitted typed
+``EnvironmentGoalRequest`` plus one explicit normal Blueprint v2 environment
+seed, discovers existing declared capabilities, produces a ``CompositionProposal``
+and ``BlueprintDraftRecipe``, materializes/saves a normal Blueprint v2 document,
+and stops.  It never creates a RuntimePlan execution route, Runner, input
+permission, Provider, shell command, StrategyMemory write, or bottom-level
+capability.
+
+The first generic composition family is a bounded verified atomic side effect:
+
+    existing action capability -> bounded settle -> fresh SceneState -> typed
+    postcondition -> success / terminal failure
+
+The action itself is discovered from NodeSpec metadata and parameter contracts;
+there is no target-title, coordinate, benchmark or page-specific branch here.
+Environment-specific capture/input resources and verification facts live in the
+explicit host/user-authored seed Blueprint.
+"""
+
+from copy import deepcopy
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+from pathlib import Path
+from typing import Any, Iterable
+
+from automation_studio.blueprint_draft_authoring import (
+    BlueprintDraftAuthoringError,
+    BlueprintDraftEdgeSpec,
+    BlueprintDraftObjectSpec,
+    BlueprintDraftRecipe,
+    MaterializedBlueprintDraft,
+    load_blueprint_draft_seed,
+    materialize_blueprint_draft,
+    save_materialized_blueprint_draft,
+)
+from automation_studio.capability_discovery import (
+    SOURCE_NODE_SPEC,
+    CapabilityCatalogSnapshot,
+    CapabilityDescriptor,
+    CapabilityDiscoveryResult,
+    CapabilityGap,
+    CapabilityMatch,
+    CapabilityQuery,
+    CapabilityRequirement,
+    CompositionProposal,
+    build_capability_catalog_snapshot,
+    discover_capabilities,
+    propose_composition,
+)
+from automation_studio.environment_goal_contract import (
+    REQUEST_SIDE_EFFECT_CLASSES,
+    canonicalize_environment_goal_request,
+)
+from automation_studio.nodes import NodeRegistry
+from automation_studio.nodes.param_validation import validate_param_value
+
+
+SELF_AUTHORING_ENVIRONMENT_SCHEMA = "self_authoring_environment_contract_v0_1"
+SELF_AUTHORING_RESULT_SCHEMA = "self_authoring_behavior_draft_result_v0_1"
+SELF_AUTHORING_CONTRACT = (
+    "admitted_typed_goal_plus_explicit_resource_only_environment_seed_to_readonly_capability_"
+    "discovery_composition_proposal_normal_blueprintv2_draft_standard_validation_compile_save_"
+    "verified_atomic_side_effect_scaffold_no_runtimeplan_no_runner_no_direct_input_no_shell_"
+    "no_strategy_memory_write_no_new_bottom_level_capability_v0_1"
+)
+
+_GOAL_FIELD_BINDINGS = frozenset({"requested_state"})
+_SUPPORTED_COMPOSITION_FAMILIES = frozenset({"verified_atomic_side_effect"})
+
+
+class SelfAuthoringBehaviorError(ValueError):
+    def __init__(self, code: str, detail: str) -> None:
+        self.code = str(code or "SELF_AUTHORING_BEHAVIOR_ERROR")
+        self.detail = str(detail or "")
+        super().__init__(f"{self.code}: {self.detail}")
+
+
+def _stable_text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _stable_tuple(values: Iterable[Any]) -> tuple[str, ...]:
+    return tuple(sorted({_stable_text(item) for item in values if _stable_text(item)}))
+
+
+def _canonical_json(payload: Any) -> str:
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _digest(prefix: str, payload: Any, length: int = 24) -> str:
+    return f"{prefix}.{sha256(_canonical_json(payload).encode('utf-8')).hexdigest()[:length]}"
+
+
+@dataclass(frozen=True, slots=True)
+class SelfAuthoringVerificationContract:
+    scene_path: str
+    operator: str
+    expected: Any
+    require_fresh: bool = True
+    settle_seconds: float = 0.25
+
+    def __post_init__(self) -> None:
+        if not _stable_text(self.scene_path):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_VERIFICATION_PATH_EMPTY", "verification scene_path is empty"
+            )
+        if self.operator not in {"==", "!=", ">", ">=", "<", "<=", "truthy", "falsy"}:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_VERIFICATION_OPERATOR_UNSUPPORTED",
+                f"unsupported verification operator: {self.operator!r}",
+            )
+        if float(self.settle_seconds) < 0.0 or float(self.settle_seconds) > 10.0:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_SETTLE_SECONDS_INVALID", "settle_seconds must be in [0, 10]"
+            )
+
+    @classmethod
+    def from_dict(cls, payload: Any) -> "SelfAuthoringVerificationContract":
+        if not isinstance(payload, dict):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_VERIFICATION_CONTRACT_REQUIRED",
+                "environment seed must declare a verification object",
+            )
+        allowed = {"scene_path", "operator", "expected", "require_fresh", "settle_seconds"}
+        extra = sorted(set(payload) - allowed)
+        if extra:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_VERIFICATION_ADDITIONAL_FIELD", ",".join(extra)
+            )
+        return cls(
+            scene_path=_stable_text(payload.get("scene_path")),
+            operator=_stable_text(payload.get("operator", ">=")) or ">=",
+            expected=deepcopy(payload.get("expected")),
+            require_fresh=bool(payload.get("require_fresh", True)),
+            settle_seconds=float(payload.get("settle_seconds", 0.25) or 0.0),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "scene_path": self.scene_path,
+            "operator": self.operator,
+            "expected": deepcopy(self.expected),
+            "require_fresh": bool(self.require_fresh),
+            "settle_seconds": float(self.settle_seconds),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class SelfAuthoringActionAffordance:
+    required_tags: tuple[str, ...]
+    goal_parameter_bindings: tuple[tuple[str, str], ...]
+    literal_params: tuple[tuple[str, Any], ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.required_tags:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ACTION_TAGS_EMPTY", "action affordance requires typed capability tags"
+            )
+        names = [name for name, _source in self.goal_parameter_bindings]
+        names.extend(name for name, _value in self.literal_params)
+        if len(names) != len(set(names)):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ACTION_PARAM_DUPLICATE", "action affordance parameter names must be unique"
+            )
+        for name, source in self.goal_parameter_bindings:
+            if not _stable_text(name):
+                raise SelfAuthoringBehaviorError(
+                    "SELF_AUTHORING_ACTION_PARAM_NAME_EMPTY", "goal-bound parameter name is empty"
+                )
+            if source not in _GOAL_FIELD_BINDINGS:
+                raise SelfAuthoringBehaviorError(
+                    "SELF_AUTHORING_GOAL_FIELD_UNSUPPORTED",
+                    f"unsupported goal parameter source: {source!r}",
+                )
+
+    @classmethod
+    def from_dict(cls, payload: Any) -> "SelfAuthoringActionAffordance":
+        if not isinstance(payload, dict):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ACTION_AFFORDANCE_REQUIRED",
+                "environment seed must declare action_affordance",
+            )
+        allowed = {"required_tags", "goal_parameter_bindings", "literal_params"}
+        extra = sorted(set(payload) - allowed)
+        if extra:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ACTION_AFFORDANCE_ADDITIONAL_FIELD", ",".join(extra)
+            )
+        tags = payload.get("required_tags", [])
+        bindings = payload.get("goal_parameter_bindings", {})
+        literals = payload.get("literal_params", {})
+        if not isinstance(tags, list) or any(not isinstance(item, str) for item in tags):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ACTION_TAGS_INVALID", "required_tags must be a string array"
+            )
+        if not isinstance(bindings, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in bindings.items()):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ACTION_GOAL_BINDINGS_INVALID",
+                "goal_parameter_bindings must be a string-to-string object",
+            )
+        if not isinstance(literals, dict):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ACTION_LITERAL_PARAMS_INVALID", "literal_params must be an object"
+            )
+        return cls(
+            required_tags=_stable_tuple(tags),
+            goal_parameter_bindings=tuple(sorted((_stable_text(k), _stable_text(v)) for k, v in bindings.items())),
+            literal_params=tuple(sorted((str(k), deepcopy(v)) for k, v in literals.items())),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "required_tags": list(self.required_tags),
+            "goal_parameter_bindings": {name: source for name, source in self.goal_parameter_bindings},
+            "literal_params": {name: deepcopy(value) for name, value in self.literal_params},
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class SelfAuthoringEnvironmentContract:
+    contract_id: str
+    composition_family: str
+    allowed_goal_intents: tuple[str, ...]
+    allowed_side_effect_policies: tuple[str, ...]
+    action_affordance: SelfAuthoringActionAffordance
+    verification: SelfAuthoringVerificationContract
+    success_message: str = "SELF_AUTHORED_GOAL_VERIFIED"
+    failure_reason: str = "SELF_AUTHORED_POSTCONDITION_FAILED"
+    schema: str = SELF_AUTHORING_ENVIRONMENT_SCHEMA
+
+    def __post_init__(self) -> None:
+        if not _stable_text(self.contract_id):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ENVIRONMENT_ID_EMPTY", "environment contract_id is empty"
+            )
+        if self.composition_family not in _SUPPORTED_COMPOSITION_FAMILIES:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_COMPOSITION_FAMILY_UNSUPPORTED", self.composition_family
+            )
+        if not self.allowed_goal_intents:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ALLOWED_INTENTS_EMPTY", "allowed_goal_intents is empty"
+            )
+        if not self.allowed_side_effect_policies:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ALLOWED_SIDE_EFFECTS_EMPTY", "allowed_side_effect_policies is empty"
+            )
+        unknown = set(self.allowed_side_effect_policies) - REQUEST_SIDE_EFFECT_CLASSES
+        if unknown:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_SIDE_EFFECT_UNSUPPORTED", ",".join(sorted(unknown))
+            )
+
+    @classmethod
+    def from_seed_project(cls, project: Any) -> "SelfAuthoringEnvironmentContract":
+        payload = dict(getattr(project, "meta", {}) or {}).get("self_authoring_environment_contract")
+        if not isinstance(payload, dict):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ENVIRONMENT_CONTRACT_MISSING",
+                "seed Blueprint meta.self_authoring_environment_contract is required",
+            )
+        allowed = {
+            "schema",
+            "contract_id",
+            "composition_family",
+            "allowed_goal_intents",
+            "allowed_side_effect_policies",
+            "action_affordance",
+            "verification",
+            "success_message",
+            "failure_reason",
+        }
+        extra = sorted(set(payload) - allowed)
+        if extra:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ENVIRONMENT_ADDITIONAL_FIELD", ",".join(extra)
+            )
+        if _stable_text(payload.get("schema")) != SELF_AUTHORING_ENVIRONMENT_SCHEMA:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ENVIRONMENT_SCHEMA_INVALID", _stable_text(payload.get("schema"))
+            )
+        intents = payload.get("allowed_goal_intents", [])
+        effects = payload.get("allowed_side_effect_policies", [])
+        if not isinstance(intents, list) or any(not isinstance(item, str) for item in intents):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ALLOWED_INTENTS_INVALID", "allowed_goal_intents must be a string array"
+            )
+        if not isinstance(effects, list) or any(not isinstance(item, str) for item in effects):
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_ALLOWED_SIDE_EFFECTS_INVALID",
+                "allowed_side_effect_policies must be a string array",
+            )
+        return cls(
+            contract_id=_stable_text(payload.get("contract_id")),
+            composition_family=_stable_text(payload.get("composition_family")),
+            allowed_goal_intents=_stable_tuple(intents),
+            allowed_side_effect_policies=_stable_tuple(effects),
+            action_affordance=SelfAuthoringActionAffordance.from_dict(payload.get("action_affordance")),
+            verification=SelfAuthoringVerificationContract.from_dict(payload.get("verification")),
+            success_message=_stable_text(payload.get("success_message")) or "SELF_AUTHORED_GOAL_VERIFIED",
+            failure_reason=_stable_text(payload.get("failure_reason")) or "SELF_AUTHORED_POSTCONDITION_FAILED",
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema": self.schema,
+            "contract_id": self.contract_id,
+            "composition_family": self.composition_family,
+            "allowed_goal_intents": list(self.allowed_goal_intents),
+            "allowed_side_effect_policies": list(self.allowed_side_effect_policies),
+            "action_affordance": self.action_affordance.to_dict(),
+            "verification": self.verification.to_dict(),
+            "success_message": self.success_message,
+            "failure_reason": self.failure_reason,
+        }
+
+
+@dataclass(slots=True)
+class SelfAuthoringBehaviorDraftResult:
+    goal_id: str
+    environment_contract_id: str
+    catalog: CapabilityCatalogSnapshot
+    query: CapabilityQuery
+    proposal: CompositionProposal
+    recipe: BlueprintDraftRecipe
+    draft: MaterializedBlueprintDraft
+    saved_path: Path
+    selected_action_capability_id: str
+    selected_action_runtime_op: str
+    schema: str = SELF_AUTHORING_RESULT_SCHEMA
+    contract: str = SELF_AUTHORING_CONTRACT
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema": self.schema,
+            "contract": self.contract,
+            "goal_id": self.goal_id,
+            "environment_contract_id": self.environment_contract_id,
+            "catalog_revision": self.catalog.catalog_revision,
+            "query": self.query.to_dict(),
+            "proposal": self.proposal.to_dict(),
+            "recipe": self.recipe.to_dict(),
+            "draft": self.draft.to_dict(),
+            "saved_path": self.saved_path.as_posix(),
+            "selected_action_capability_id": self.selected_action_capability_id,
+            "selected_action_runtime_op": self.selected_action_runtime_op,
+            "planner_generated_runtime_plan": False,
+            "planner_created_runner": False,
+            "planner_direct_input": False,
+            "planner_side_effect_authority": False,
+            "planner_shell_authority": False,
+            "planner_strategy_memory_write": False,
+            "new_bottom_level_capability": False,
+        }
+
+
+def _resource_value(project: Any, resource_type: str) -> dict[str, Any]:
+    matches = [item for item in list(getattr(project, "resources", []) or []) if item.resource_type == resource_type]
+    if len(matches) != 1:
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_SEED_RESOURCE_REQUIRED_OR_AMBIGUOUS",
+            f"seed requires exactly one {resource_type!r} resource, found {len(matches)}",
+        )
+    return dict(matches[0].value or {})
+
+
+def _validate_goal_against_seed(
+    goal: dict[str, Any],
+    environment: SelfAuthoringEnvironmentContract,
+    seed_project: Any,
+) -> None:
+    intent = _stable_text(goal.get("intent"))
+    side_effect = _stable_text(goal.get("side_effect_policy"))
+    if intent not in set(environment.allowed_goal_intents):
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_GOAL_INTENT_NOT_ALLOWED", intent
+        )
+    if side_effect not in set(environment.allowed_side_effect_policies):
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_GOAL_SIDE_EFFECT_NOT_ALLOWED", side_effect
+        )
+
+    target = dict(goal.get("target", {}) or {})
+    if _stable_text(target.get("kind")) != "window":
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_TARGET_KIND_UNSUPPORTED", _stable_text(target.get("kind"))
+        )
+    requested_title = _stable_text(target.get("title_contains"))
+    if not requested_title:
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_TARGET_TITLE_REQUIRED", "admitted window goal must preserve title_contains"
+        )
+    binding = _resource_value(seed_project, "window_binding")
+    title_match = dict(binding.get("title_match", {}) or {})
+    seed_title = _stable_text(title_match.get("value"))
+    mode = _stable_text(title_match.get("mode"))
+    if not seed_title:
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_SEED_WINDOW_TITLE_EMPTY", "seed window_binding has no title match value"
+        )
+    if mode == "exact":
+        title_ok = requested_title == seed_title
+    elif mode == "contains":
+        title_ok = requested_title in seed_title or seed_title in requested_title
+    else:
+        title_ok = False
+    if not title_ok:
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_GOAL_SEED_TARGET_MISMATCH",
+            f"admitted title {requested_title!r} does not match seed binding {mode}:{seed_title!r}",
+        )
+
+
+def validate_goal_against_self_authoring_seed(
+    goal: dict[str, Any],
+    environment: SelfAuthoringEnvironmentContract,
+    seed_project: Any,
+) -> None:
+    """Public fail-closed compatibility check shared by self-authoring and learned reuse."""
+
+    _validate_goal_against_seed(goal, environment, seed_project)
+
+
+def _goal_value(goal: dict[str, Any], source: str) -> Any:
+    if source == "requested_state":
+        value = goal.get("requested_state", "")
+        if not isinstance(value, str) or not value:
+            raise SelfAuthoringBehaviorError(
+                "SELF_AUTHORING_GOAL_BOUND_VALUE_EMPTY", "requested_state must be non-empty text"
+            )
+        return value
+    raise SelfAuthoringBehaviorError("SELF_AUTHORING_GOAL_FIELD_UNSUPPORTED", source)
+
+
+def _action_params(
+    goal: dict[str, Any],
+    affordance: SelfAuthoringActionAffordance,
+) -> dict[str, Any]:
+    params = {name: deepcopy(value) for name, value in affordance.literal_params}
+    for name, source in affordance.goal_parameter_bindings:
+        params[name] = deepcopy(_goal_value(goal, source))
+    return params
+
+
+def _filter_action_discovery_matches(
+    discovery: CapabilityDiscoveryResult,
+    catalog: CapabilityCatalogSnapshot,
+    registry: NodeRegistry,
+    *,
+    environment: SelfAuthoringEnvironmentContract,
+    goal: dict[str, Any],
+    seed_project: Any,
+) -> tuple[CapabilityDiscoveryResult, CapabilityDescriptor | None, str, dict[str, Any]]:
+    """Refine typed tag discovery using ParamSpec and host-owned policy facts.
+
+    Phase 12B provides the typed discovery boundary.  This refinement does not
+    grant authority: it only removes matches that cannot accept the admitted
+    goal parameters or whose runtime op is not already allowed by the seed's
+    supervised input policy.  Missing/ambiguous results remain typed
+    ``CapabilityGap`` facts.
+    """
+
+    descriptors = {item.descriptor_id: item for item in catalog.descriptors}
+    params = _action_params(goal, environment.action_affordance)
+    policy = _resource_value(seed_project, "supervised_desktop_io_policy")
+    allowed_actions = {
+        _stable_text(item)
+        for item in list(policy.get("allowed_actions", []) or [])
+        if _stable_text(item)
+    }
+    accepted: list[tuple[CapabilityMatch, CapabilityDescriptor, str]] = []
+    for match in discovery.matches_for("action"):
+        descriptor = descriptors.get(match.descriptor_id)
+        if descriptor is None or descriptor.source_kind != SOURCE_NODE_SPEC:
+            continue
+        spec = registry.get(descriptor.source_identity)
+        if spec.runtime is None:
+            continue
+        runtime_op = _stable_text(spec.runtime.op)
+        if runtime_op not in allowed_actions:
+            continue
+        declared = {item.name: item for item in spec.params}
+        if not set(params).issubset(set(declared)):
+            continue
+        invalid = any(validate_param_value(declared[name], value) for name, value in params.items())
+        if invalid:
+            continue
+        if any(
+            param.required and param.name not in params and param.default is None
+            for param in spec.params
+        ):
+            continue
+        accepted.append((match, descriptor, runtime_op))
+
+    non_action_matches = tuple(item for item in discovery.matches if item.requirement_id != "action")
+    non_action_gaps = tuple(item for item in discovery.gaps if item.requirement_id != "action")
+    if not accepted:
+        gap = CapabilityGap(
+            requirement_id="action",
+            code="CAPABILITY_GAP_ACTION_AFFORDANCE_UNSATISFIED",
+            detail=(
+                "typed tag matches exist only if they also accept admitted goal ParamSpec values "
+                "and an action already permitted by the host/user seed policy"
+            ),
+        )
+        return (
+            CapabilityDiscoveryResult(
+                query_id=discovery.query_id,
+                catalog_revision=discovery.catalog_revision,
+                matches=non_action_matches,
+                gaps=non_action_gaps + (gap,),
+            ),
+            None,
+            "",
+            params,
+        )
+    if len(accepted) != 1:
+        gap = CapabilityGap(
+            requirement_id="action",
+            code="CAPABILITY_GAP_ACTION_AFFORDANCE_AMBIGUOUS",
+            detail="multiple approved capabilities satisfy the same typed action affordance: "
+            + ",".join(item[1].capability_id for item in accepted),
+        )
+        return (
+            CapabilityDiscoveryResult(
+                query_id=discovery.query_id,
+                catalog_revision=discovery.catalog_revision,
+                matches=non_action_matches,
+                gaps=non_action_gaps + (gap,),
+            ),
+            None,
+            "",
+            params,
+        )
+
+    match, descriptor, runtime_op = accepted[0]
+    return (
+        CapabilityDiscoveryResult(
+            query_id=discovery.query_id,
+            catalog_revision=discovery.catalog_revision,
+            matches=non_action_matches + (match,),
+            gaps=non_action_gaps,
+        ),
+        descriptor,
+        runtime_op,
+        params,
+    )
+
+
+def _require_exact_nodespec(requirement_id: str, capability_id: str) -> CapabilityRequirement:
+    return CapabilityRequirement.create(
+        requirement_id,
+        capability_id=capability_id,
+        accepted_source_kinds=[SOURCE_NODE_SPEC],
+        require_runtime_mapping=True,
+    )
+
+
+def _pick_unique_scaffold(
+    catalog: CapabilityCatalogSnapshot,
+    registry: NodeRegistry,
+    *,
+    required_tags: Iterable[str],
+    required_param_names: Iterable[str] = (),
+    required_exec_outputs: Iterable[str] = (),
+) -> CapabilityDescriptor:
+    tags = set(_stable_tuple(required_tags))
+    param_names = set(_stable_tuple(required_param_names))
+    exec_outputs = set(_stable_tuple(required_exec_outputs))
+    matches: list[CapabilityDescriptor] = []
+    for descriptor in catalog.descriptors:
+        if descriptor.source_kind != SOURCE_NODE_SPEC or not tags.issubset(set(descriptor.semantic_tags)):
+            continue
+        spec = registry.get(descriptor.source_identity)
+        if spec.runtime is None:
+            continue
+        if not param_names.issubset({item.name for item in spec.params}):
+            continue
+        if not exec_outputs.issubset({item.name for item in spec.outputs if item.layer == "exec"}):
+            continue
+        matches.append(descriptor)
+    matches.sort(key=lambda item: item.descriptor_id)
+    if len(matches) != 1:
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_SCAFFOLD_CAPABILITY_NOT_UNIQUE",
+            f"tags={sorted(tags)} params={sorted(param_names)} outputs={sorted(exec_outputs)} matches={[item.capability_id for item in matches]}",
+        )
+    return matches[0]
+
+
+def compose_self_authored_behavior(
+    admitted_goal_request: dict[str, Any],
+    registry: NodeRegistry,
+    *,
+    seed_blueprint_path: str | Path,
+    target_path: str | Path,
+) -> SelfAuthoringBehaviorDraftResult:
+    """Compose and save a normal Blueprint v2 behavior draft, then stop.
+
+    ``admitted_goal_request`` must already be the immutable/canonical Phase 11
+    semantic boundary.  Re-canonicalization here is a defensive equality check,
+    not a second admission authority.
+    """
+
+    canonical_goal = canonicalize_environment_goal_request(admitted_goal_request)
+    if canonical_goal != admitted_goal_request:
+        raise SelfAuthoringBehaviorError(
+            "SELF_AUTHORING_GOAL_NOT_CANONICAL",
+            "self-authoring requires the exact admitted canonical EnvironmentGoalRequest",
+        )
+    goal = deepcopy(dict(canonical_goal))
+    seed = load_blueprint_draft_seed(seed_blueprint_path, registry)
+    environment = SelfAuthoringEnvironmentContract.from_seed_project(seed.project)
+    validate_goal_against_self_authoring_seed(goal, environment, seed.project)
+
+    catalog = build_capability_catalog_snapshot(registry)
+
+    # Generic verified-side-effect scaffold.  These are discovered by semantic
+    # capability/parameter contracts rather than page/task identity.
+    wait_descriptor = _pick_unique_scaffold(
+        catalog,
+        registry,
+        required_tags=["wait", "consumes_time"],
+        required_param_names=["seconds"],
+        required_exec_outputs=["success", "failure"],
+    )
+    scene_descriptor = _pick_unique_scaffold(
+        catalog,
+        registry,
+        required_tags=["scene_state_source", "no_input"],
+        required_param_names=["required_fresh"],
+        required_exec_outputs=["success", "failure"],
+    )
+    condition_descriptor = _pick_unique_scaffold(
+        catalog,
+        registry,
+        required_tags=["scene_state_condition", "no_input"],
+        required_param_names=["path", "operator", "expected", "require_fresh"],
+        required_exec_outputs=["true", "false", "failure"],
+    )
+    # core.log/core.fail are stable platform terminal/debug primitives, not
+    # environment-specific behaviors.  They are still routed through Phase 12B
+    # typed discovery/proposal as ordinary NodeSpecs.
+    terminal_by_id = {
+        item.capability_id: item
+        for item in catalog.descriptors
+        if item.source_kind == SOURCE_NODE_SPEC and item.capability_id in {"core.log", "core.fail"}
+    }
+    if set(terminal_by_id) != {"core.log", "core.fail"}:
+        raise SelfAuthoringBehaviorError(
+            "CAPABILITY_GAP_TERMINAL_PRIMITIVE_MISSING",
+            "canonical core.log/core.fail terminal primitives are required",
+        )
+    success_descriptor = terminal_by_id["core.log"]
+    failure_descriptor = terminal_by_id["core.fail"]
+
+    query = CapabilityQuery(
+        query_id=_digest(
+            "capability_query",
+            {
+                "goal_id": goal.get("goal_id", ""),
+                "environment_contract_id": environment.contract_id,
+                "seed_sha256": seed.source_sha256,
+                "action_required_tags": list(environment.action_affordance.required_tags),
+            },
+        ),
+        goal_id=_stable_text(goal.get("goal_id")),
+        requirements=(
+            CapabilityRequirement.create(
+                "action",
+                required_tags=environment.action_affordance.required_tags,
+                accepted_source_kinds=[SOURCE_NODE_SPEC],
+                require_runtime_mapping=True,
+            ),
+            _require_exact_nodespec("settle", wait_descriptor.capability_id),
+            _require_exact_nodespec("observe", scene_descriptor.capability_id),
+            _require_exact_nodespec("verify", condition_descriptor.capability_id),
+            _require_exact_nodespec("success_terminal", success_descriptor.capability_id),
+            _require_exact_nodespec("failure_terminal", failure_descriptor.capability_id),
+        ),
+        max_matches_per_requirement=16,
+    )
+    raw_discovery = discover_capabilities(query, catalog)
+    discovery, action_descriptor, action_runtime_op, action_params = _filter_action_discovery_matches(
+        raw_discovery,
+        catalog,
+        registry,
+        environment=environment,
+        goal=goal,
+        seed_project=seed.project,
+    )
+    proposal = propose_composition(query, catalog, discovery=discovery)
+    if not proposal.ready_for_blueprint_draft or action_descriptor is None:
+        first_gap = proposal.gaps[0] if proposal.gaps else None
+        raise SelfAuthoringBehaviorError(
+            first_gap.code if first_gap is not None else "CAPABILITY_GAP_SELF_AUTHORING_PROPOSAL_INCOMPLETE",
+            first_gap.detail if first_gap is not None else _canonical_json(proposal.to_dict()),
+        )
+
+    verification = environment.verification
+    recipe = BlueprintDraftRecipe(
+        recipe_id=_digest(
+            "self_authoring_recipe",
+            {
+                "goal_id": goal.get("goal_id", ""),
+                "proposal_id": proposal.proposal_id,
+                "verification": verification.to_dict(),
+            },
+        ),
+        project_name=f"Self-authored · {_stable_text(goal.get('intent')) or 'goal'} · {_stable_text(goal.get('goal_id'))[-8:]}",
+        entry_requirement_id="action",
+        objects=(
+            BlueprintDraftObjectSpec.create(
+                "action", "authored_action", title="Self-authored Action", params=action_params, x=-520, y=0
+            ),
+            BlueprintDraftObjectSpec.create(
+                "settle", "authored_settle", title="Post-action Settle", params={"seconds": verification.settle_seconds}, x=-220, y=0
+            ),
+            BlueprintDraftObjectSpec.create(
+                "observe", "authored_observe", title="Fresh Post-action Observation",
+                params={"source_id": f"self_authoring:{environment.contract_id}", "required_fresh": True}, x=80, y=0
+            ),
+            BlueprintDraftObjectSpec.create(
+                "verify", "authored_verify", title="Verify Requested Effect",
+                params={
+                    "path": verification.scene_path,
+                    "operator": verification.operator,
+                    "expected": deepcopy(verification.expected),
+                    "require_fresh": bool(verification.require_fresh),
+                }, x=380, y=0
+            ),
+            BlueprintDraftObjectSpec.create(
+                "success_terminal", "authored_success", title="Verified Success",
+                params={"message": environment.success_message}, x=700, y=-120
+            ),
+            BlueprintDraftObjectSpec.create(
+                "failure_terminal", "authored_failure", title="Fail Closed",
+                params={"reason": environment.failure_reason}, x=700, y=150
+            ),
+        ),
+        edges=(
+            BlueprintDraftEdgeSpec("authored_e_action_settle", "exec", "action", "success", "settle", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_action_cancel", "exec", "action", "cancelled_before_issue", "failure_terminal", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_action_failure", "exec", "action", "failure", "failure_terminal", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_settle_observe", "exec", "settle", "success", "observe", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_settle_failure", "exec", "settle", "failure", "failure_terminal", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_observe_verify", "exec", "observe", "success", "verify", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_observe_failure", "exec", "observe", "failure", "failure_terminal", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_scene_data", "data", "observe", "scene_state", "verify", "scene_state"),
+            BlueprintDraftEdgeSpec("authored_e_verify_true", "exec", "verify", "true", "success_terminal", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_verify_false", "exec", "verify", "false", "failure_terminal", "exec_in"),
+            BlueprintDraftEdgeSpec("authored_e_verify_failure", "exec", "verify", "failure", "failure_terminal", "exec_in"),
+        ),
+    )
+
+    try:
+        draft = materialize_blueprint_draft(
+            proposal,
+            catalog,
+            recipe,
+            registry,
+            target_path=target_path,
+            seed_blueprint_path=seed.source_path,
+        )
+        saved_path = save_materialized_blueprint_draft(draft, registry)
+    except BlueprintDraftAuthoringError as exc:
+        raise SelfAuthoringBehaviorError(exc.code, exc.detail) from exc
+
+
+    return SelfAuthoringBehaviorDraftResult(
+        goal_id=_stable_text(goal.get("goal_id")),
+        environment_contract_id=environment.contract_id,
+        catalog=catalog,
+        query=query,
+        proposal=proposal,
+        recipe=recipe,
+        draft=draft,
+        saved_path=saved_path,
+        selected_action_capability_id=action_descriptor.capability_id,
+        selected_action_runtime_op=action_runtime_op,
+    )
+
+
+__all__ = [
+    "SELF_AUTHORING_ENVIRONMENT_SCHEMA",
+    "SELF_AUTHORING_RESULT_SCHEMA",
+    "SELF_AUTHORING_CONTRACT",
+    "SelfAuthoringBehaviorError",
+    "SelfAuthoringVerificationContract",
+    "SelfAuthoringActionAffordance",
+    "SelfAuthoringEnvironmentContract",
+    "SelfAuthoringBehaviorDraftResult",
+    "validate_goal_against_self_authoring_seed",
+    "compose_self_authored_behavior",
+]

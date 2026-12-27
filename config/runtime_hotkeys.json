@@ -1,0 +1,26 @@
+{
+  "schema_version": "runtime_hotkey_configuration_v0_1",
+  "prefer_system_wide": true,
+  "bindings": {
+    "runtime.run": {
+      "enabled": true,
+      "sequence": "Num+8"
+    },
+    "runtime.pause_resume": {
+      "enabled": true,
+      "sequence": "Ctrl+Alt+F10"
+    },
+    "runtime.stop": {
+      "enabled": true,
+      "sequence": "Num+9"
+    },
+    "runtime.cancel": {
+      "enabled": true,
+      "sequence": "Ctrl+Alt+Shift+F11"
+    },
+    "runtime.monitor": {
+      "enabled": true,
+      "sequence": "Ctrl+Alt+F12"
+    }
+  }
+}

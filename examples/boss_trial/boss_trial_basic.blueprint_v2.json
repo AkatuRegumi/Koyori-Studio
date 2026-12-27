@@ -1,0 +1,1516 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Boss Trial · 复位、移动与六技能战斗",
+  "entry_node": "reset_goal",
+  "settings": {
+    "description": "同一正式 Run 内复位、前往 Boss、按独立冷却施放 1–6，并观察 CLEAR。请保持 Boss Trial 窗口可见且未遮挡。",
+    "dry_run": true,
+    "real_input": false,
+    "real_perception": true,
+    "max_steps": 4000,
+    "run_timeout_ms": 145000
+  },
+  "nodes": [
+    {
+      "id": "trial_window_ref",
+      "spec": "resource.window_binding",
+      "title": "精确绑定 Boss Trial 窗口",
+      "position": {
+        "x": 1700,
+        "y": 1320
+      },
+      "params": {
+        "resource_id": "trial_window"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls_ref",
+      "spec": "resource.game_control_profile",
+      "title": "WASD",
+      "position": {
+        "x": 0,
+        "y": 1320
+      },
+      "params": {
+        "resource_id": "controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "policy_ref",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "仅 Boss Trial 窗口输入",
+      "position": {
+        "x": 340,
+        "y": 1320
+      },
+      "params": {
+        "resource_id": "policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_ref",
+      "spec": "resource.output_transport",
+      "title": "绑定前台键盘",
+      "position": {
+        "x": 680,
+        "y": 1320
+      },
+      "params": {
+        "resource_id": "output"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "trial_capture_ref",
+      "spec": "resource.capture_source",
+      "title": "可见客户区（MSS）",
+      "position": {
+        "x": 1020,
+        "y": 1320
+      },
+      "params": {
+        "resource_id": "trial_capture",
+        "source": "mss_window_client"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "skills_ref",
+      "spec": "resource.weighted_action_pool",
+      "title": "六技能池",
+      "position": {
+        "x": 1360,
+        "y": 1320
+      },
+      "params": {
+        "resource_id": "skills"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "reset_goal",
+      "spec": "task.goal",
+      "title": "角色复位",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {
+        "goal_name": "角色复位",
+        "intent_kind": "custom"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "reset_module",
+      "spec": "task.module_reference",
+      "title": "左上保持 3000ms",
+      "position": {
+        "x": 325,
+        "y": 0
+      },
+      "params": {
+        "intent_kind": "custom",
+        "module_id": "movement",
+        "module_kind": "movement",
+        "behavior": "定时方向保持",
+        "direction": "左上",
+        "hold_ms": 3000,
+        "dry_run_only": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "reset_invoke",
+      "spec": "task.capability_invocation",
+      "title": "执行左上保持 3000ms",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "params": {
+        "execute": true,
+        "allow_real_input": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "see_reset",
+      "spec": "vision.wait_color_match",
+      "title": "观察复位状态",
+      "position": {
+        "x": 975,
+        "y": 0
+      },
+      "params": {
+        "color": "#19B9D6",
+        "tolerance": 8,
+        "threshold": 0.95,
+        "coordinate_space": "window_client",
+        "mock_hit": false,
+        "timeout": 1,
+        "interval": 0.1
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "see_reset_point",
+      "spec": "resource.color_point_set",
+      "title": "观察复位状态 · 颜色点",
+      "position": {
+        "x": 975,
+        "y": -190
+      },
+      "params": {
+        "space": "window_client",
+        "points": [
+          {
+            "name": "see_reset",
+            "x": 24,
+            "y": 24,
+            "color": "#19B9D6",
+            "tolerance": 8,
+            "enabled": true
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "travel_goal",
+      "spec": "task.goal",
+      "title": "进入 Boss 攻击范围",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "params": {
+        "goal_name": "进入 Boss 攻击范围",
+        "intent_kind": "custom"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "right_module",
+      "spec": "task.module_reference",
+      "title": "向右保持 1380ms",
+      "position": {
+        "x": 325,
+        "y": 400
+      },
+      "params": {
+        "intent_kind": "custom",
+        "module_id": "movement",
+        "module_kind": "movement",
+        "behavior": "定时方向保持",
+        "direction": "右",
+        "hold_ms": 1380,
+        "dry_run_only": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "right_invoke",
+      "spec": "task.capability_invocation",
+      "title": "执行向右保持 1380ms",
+      "position": {
+        "x": 650,
+        "y": 400
+      },
+      "params": {
+        "execute": true,
+        "allow_real_input": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "down_module",
+      "spec": "task.module_reference",
+      "title": "向下保持 620ms",
+      "position": {
+        "x": 975,
+        "y": 400
+      },
+      "params": {
+        "intent_kind": "custom",
+        "module_id": "movement",
+        "module_kind": "movement",
+        "behavior": "定时方向保持",
+        "direction": "下",
+        "hold_ms": 620,
+        "dry_run_only": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "down_invoke",
+      "spec": "task.capability_invocation",
+      "title": "执行向下保持 620ms",
+      "position": {
+        "x": 1300,
+        "y": 400
+      },
+      "params": {
+        "execute": true,
+        "allow_real_input": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "see_range",
+      "spec": "vision.wait_color_match",
+      "title": "观察攻击范围",
+      "position": {
+        "x": 1650,
+        "y": 400
+      },
+      "params": {
+        "color": "#DFA624",
+        "tolerance": 8,
+        "threshold": 0.95,
+        "coordinate_space": "window_client",
+        "mock_hit": false,
+        "timeout": 1,
+        "interval": 0.1
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "see_range_point",
+      "spec": "resource.color_point_set",
+      "title": "观察攻击范围 · 颜色点",
+      "position": {
+        "x": 1650,
+        "y": 210
+      },
+      "params": {
+        "space": "window_client",
+        "points": [
+          {
+            "name": "see_range",
+            "x": 24,
+            "y": 24,
+            "color": "#DFA624",
+            "tolerance": 8,
+            "enabled": true
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "see_clear",
+      "spec": "vision.color_match",
+      "title": "观察 CLEAR",
+      "position": {
+        "x": 325,
+        "y": 880
+      },
+      "params": {
+        "color": "#2DD95F",
+        "tolerance": 8,
+        "threshold": 0.95,
+        "coordinate_space": "window_client",
+        "mock_hit": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "see_clear_point",
+      "spec": "resource.color_point_set",
+      "title": "观察 CLEAR · 颜色点",
+      "position": {
+        "x": 325,
+        "y": 690
+      },
+      "params": {
+        "space": "window_client",
+        "points": [
+          {
+            "name": "see_clear",
+            "x": 24,
+            "y": 24,
+            "color": "#2DD95F",
+            "tolerance": 8,
+            "enabled": true
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "战斗预算 · 120 秒",
+      "position": {
+        "x": 650,
+        "y": 880
+      },
+      "params": {
+        "max_elapsed_ms": 120000,
+        "max_cycles": 1400,
+        "max_dispatches": 220,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cast",
+      "spec": "input.weighted_action_pool",
+      "title": "选择并派发一个可用技能",
+      "position": {
+        "x": 975,
+        "y": 880
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cooldown_wait",
+      "spec": "core.wait",
+      "title": "等待冷却 · 150ms",
+      "position": {
+        "x": 1290,
+        "y": 880
+      },
+      "params": {
+        "seconds": 0.15
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "clear",
+      "spec": "core.log",
+      "title": "已观察到 CLEAR",
+      "position": {
+        "x": 0,
+        "y": 880
+      },
+      "params": {
+        "message": "Boss Trial：观察到窗口画面 CLEAR，结束本轮。"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "motion_failed",
+      "spec": "core.fail",
+      "title": "移动未完成",
+      "position": {
+        "x": 2050,
+        "y": 0
+      },
+      "params": {
+        "reason": "BOSS_TRIAL_MOVEMENT_NOT_COMPLETED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "reset_missing",
+      "spec": "core.fail",
+      "title": "未观察到复位",
+      "position": {
+        "x": 2050,
+        "y": 220
+      },
+      "params": {
+        "reason": "BOSS_TRIAL_RESET_NOT_OBSERVED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "range_missing",
+      "spec": "core.fail",
+      "title": "未观察到攻击范围",
+      "position": {
+        "x": 2050,
+        "y": 440
+      },
+      "params": {
+        "reason": "BOSS_TRIAL_RANGE_NOT_OBSERVED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "budget_failed",
+      "spec": "core.fail",
+      "title": "预算结束，未观察到 CLEAR",
+      "position": {
+        "x": 2050,
+        "y": 660
+      },
+      "params": {
+        "reason": "BOSS_TRIAL_BUDGET_EXHAUSTED_WITHOUT_CLEAR"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cast_failed",
+      "spec": "core.fail",
+      "title": "技能输入失败",
+      "position": {
+        "x": 2050,
+        "y": 880
+      },
+      "params": {
+        "reason": "BOSS_TRIAL_SKILL_INPUT_FAILED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "reset_goal-success-reset_module",
+      "kind": "exec",
+      "src_node": "reset_goal",
+      "src_port": "success",
+      "dst_node": "reset_module",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_module-success-reset_invoke",
+      "kind": "exec",
+      "src_node": "reset_module",
+      "src_port": "success",
+      "dst_node": "reset_invoke",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_goal-active_goal-reset_invoke",
+      "kind": "data",
+      "src_node": "reset_goal",
+      "src_port": "active_goal",
+      "dst_node": "reset_invoke",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_module-module_reference-reset_invoke",
+      "kind": "resource",
+      "src_node": "reset_module",
+      "src_port": "module_reference",
+      "dst_node": "reset_invoke",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "controls_ref-game_control_profile-reset_invoke",
+      "kind": "resource",
+      "src_node": "controls_ref",
+      "src_port": "game_control_profile",
+      "dst_node": "reset_invoke",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "policy_ref-supervised_desktop_io_policy-reset_invoke",
+      "kind": "resource",
+      "src_node": "policy_ref",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "reset_invoke",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "output_ref-output_transport-reset_invoke",
+      "kind": "resource",
+      "src_node": "output_ref",
+      "src_port": "output_transport",
+      "dst_node": "reset_invoke",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_invoke-rejected-motion_failed",
+      "kind": "exec",
+      "src_node": "reset_invoke",
+      "src_port": "rejected",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_invoke-unbound-motion_failed",
+      "kind": "exec",
+      "src_node": "reset_invoke",
+      "src_port": "unbound",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_invoke-no_goal-motion_failed",
+      "kind": "exec",
+      "src_node": "reset_invoke",
+      "src_port": "no_goal",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_invoke-terminal_goal-motion_failed",
+      "kind": "exec",
+      "src_node": "reset_invoke",
+      "src_port": "terminal_goal",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_invoke-budget_exhausted-motion_failed",
+      "kind": "exec",
+      "src_node": "reset_invoke",
+      "src_port": "budget_exhausted",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_invoke-failure-motion_failed",
+      "kind": "exec",
+      "src_node": "reset_invoke",
+      "src_port": "failure",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_reset_point-color_points-see_reset",
+      "kind": "resource",
+      "src_node": "see_reset_point",
+      "src_port": "color_points",
+      "dst_node": "see_reset",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "trial_capture_ref-capture_source-see_reset",
+      "kind": "resource",
+      "src_node": "trial_capture_ref",
+      "src_port": "capture_source",
+      "dst_node": "see_reset",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "reset_invoke-succeeded-see_reset",
+      "kind": "exec",
+      "src_node": "reset_invoke",
+      "src_port": "succeeded",
+      "dst_node": "see_reset",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_reset-failure-reset_missing",
+      "kind": "exec",
+      "src_node": "see_reset",
+      "src_port": "failure",
+      "dst_node": "reset_missing",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_reset-success-travel_goal",
+      "kind": "exec",
+      "src_node": "see_reset",
+      "src_port": "success",
+      "dst_node": "travel_goal",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "travel_goal-success-right_module",
+      "kind": "exec",
+      "src_node": "travel_goal",
+      "src_port": "success",
+      "dst_node": "right_module",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_module-success-right_invoke",
+      "kind": "exec",
+      "src_node": "right_module",
+      "src_port": "success",
+      "dst_node": "right_invoke",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "travel_goal-active_goal-right_invoke",
+      "kind": "data",
+      "src_node": "travel_goal",
+      "src_port": "active_goal",
+      "dst_node": "right_invoke",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_module-module_reference-right_invoke",
+      "kind": "resource",
+      "src_node": "right_module",
+      "src_port": "module_reference",
+      "dst_node": "right_invoke",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "controls_ref-game_control_profile-right_invoke",
+      "kind": "resource",
+      "src_node": "controls_ref",
+      "src_port": "game_control_profile",
+      "dst_node": "right_invoke",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "policy_ref-supervised_desktop_io_policy-right_invoke",
+      "kind": "resource",
+      "src_node": "policy_ref",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "right_invoke",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "output_ref-output_transport-right_invoke",
+      "kind": "resource",
+      "src_node": "output_ref",
+      "src_port": "output_transport",
+      "dst_node": "right_invoke",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_invoke-rejected-motion_failed",
+      "kind": "exec",
+      "src_node": "right_invoke",
+      "src_port": "rejected",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_invoke-unbound-motion_failed",
+      "kind": "exec",
+      "src_node": "right_invoke",
+      "src_port": "unbound",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_invoke-no_goal-motion_failed",
+      "kind": "exec",
+      "src_node": "right_invoke",
+      "src_port": "no_goal",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_invoke-terminal_goal-motion_failed",
+      "kind": "exec",
+      "src_node": "right_invoke",
+      "src_port": "terminal_goal",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_invoke-budget_exhausted-motion_failed",
+      "kind": "exec",
+      "src_node": "right_invoke",
+      "src_port": "budget_exhausted",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_invoke-failure-motion_failed",
+      "kind": "exec",
+      "src_node": "right_invoke",
+      "src_port": "failure",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "right_invoke-succeeded-down_module",
+      "kind": "exec",
+      "src_node": "right_invoke",
+      "src_port": "succeeded",
+      "dst_node": "down_module",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_module-success-down_invoke",
+      "kind": "exec",
+      "src_node": "down_module",
+      "src_port": "success",
+      "dst_node": "down_invoke",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "travel_goal-active_goal-down_invoke",
+      "kind": "data",
+      "src_node": "travel_goal",
+      "src_port": "active_goal",
+      "dst_node": "down_invoke",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_module-module_reference-down_invoke",
+      "kind": "resource",
+      "src_node": "down_module",
+      "src_port": "module_reference",
+      "dst_node": "down_invoke",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "controls_ref-game_control_profile-down_invoke",
+      "kind": "resource",
+      "src_node": "controls_ref",
+      "src_port": "game_control_profile",
+      "dst_node": "down_invoke",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "policy_ref-supervised_desktop_io_policy-down_invoke",
+      "kind": "resource",
+      "src_node": "policy_ref",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "down_invoke",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "output_ref-output_transport-down_invoke",
+      "kind": "resource",
+      "src_node": "output_ref",
+      "src_port": "output_transport",
+      "dst_node": "down_invoke",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_invoke-rejected-motion_failed",
+      "kind": "exec",
+      "src_node": "down_invoke",
+      "src_port": "rejected",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_invoke-unbound-motion_failed",
+      "kind": "exec",
+      "src_node": "down_invoke",
+      "src_port": "unbound",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_invoke-no_goal-motion_failed",
+      "kind": "exec",
+      "src_node": "down_invoke",
+      "src_port": "no_goal",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_invoke-terminal_goal-motion_failed",
+      "kind": "exec",
+      "src_node": "down_invoke",
+      "src_port": "terminal_goal",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_invoke-budget_exhausted-motion_failed",
+      "kind": "exec",
+      "src_node": "down_invoke",
+      "src_port": "budget_exhausted",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_invoke-failure-motion_failed",
+      "kind": "exec",
+      "src_node": "down_invoke",
+      "src_port": "failure",
+      "dst_node": "motion_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_range_point-color_points-see_range",
+      "kind": "resource",
+      "src_node": "see_range_point",
+      "src_port": "color_points",
+      "dst_node": "see_range",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "trial_capture_ref-capture_source-see_range",
+      "kind": "resource",
+      "src_node": "trial_capture_ref",
+      "src_port": "capture_source",
+      "dst_node": "see_range",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "down_invoke-succeeded-see_range",
+      "kind": "exec",
+      "src_node": "down_invoke",
+      "src_port": "succeeded",
+      "dst_node": "see_range",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_range-failure-range_missing",
+      "kind": "exec",
+      "src_node": "see_range",
+      "src_port": "failure",
+      "dst_node": "range_missing",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_clear_point-color_points-see_clear",
+      "kind": "resource",
+      "src_node": "see_clear_point",
+      "src_port": "color_points",
+      "dst_node": "see_clear",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "trial_capture_ref-capture_source-see_clear",
+      "kind": "resource",
+      "src_node": "trial_capture_ref",
+      "src_port": "capture_source",
+      "dst_node": "see_clear",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "skills_ref-weighted_action_pool-cast",
+      "kind": "resource",
+      "src_node": "skills_ref",
+      "src_port": "weighted_action_pool",
+      "dst_node": "cast",
+      "dst_port": "weighted_action_pool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "policy_ref-supervised_desktop_io_policy-cast",
+      "kind": "resource",
+      "src_node": "policy_ref",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "cast",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "output_ref-output_transport-cast",
+      "kind": "resource",
+      "src_node": "output_ref",
+      "src_port": "output_transport",
+      "dst_node": "cast",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_range-success-see_clear",
+      "kind": "exec",
+      "src_node": "see_range",
+      "src_port": "success",
+      "dst_node": "see_clear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_clear-success-clear",
+      "kind": "exec",
+      "src_node": "see_clear",
+      "src_port": "success",
+      "dst_node": "clear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "see_clear-failure-gate",
+      "kind": "exec",
+      "src_node": "see_clear",
+      "src_port": "failure",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "gate-continue-cast",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "continue",
+      "dst_node": "cast",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "gate-completed-budget_failed",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "completed",
+      "dst_node": "budget_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "gate-failure-budget_failed",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "failure",
+      "dst_node": "budget_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cast-success-see_clear",
+      "kind": "exec",
+      "src_node": "cast",
+      "src_port": "success",
+      "dst_node": "see_clear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cast-no_available_action-cooldown_wait",
+      "kind": "exec",
+      "src_node": "cast",
+      "src_port": "no_available_action",
+      "dst_node": "cooldown_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cooldown_wait-success-see_clear",
+      "kind": "exec",
+      "src_node": "cooldown_wait",
+      "src_port": "success",
+      "dst_node": "see_clear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cast-failure-cast_failed",
+      "kind": "exec",
+      "src_node": "cast",
+      "src_port": "failure",
+      "dst_node": "cast_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cast-cancelled_before_issue-cast_failed",
+      "kind": "exec",
+      "src_node": "cast",
+      "src_port": "cancelled_before_issue",
+      "dst_node": "cast_failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "controls",
+      "resource_type": "game_control_profile",
+      "name": "WASD 方向键",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "default_wasd_keyboard",
+        "display_name": "Default WASD Keyboard",
+        "bindings": [
+          {
+            "semantic_action": "move_up",
+            "device_type": "keyboard",
+            "binding": "w",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "vertical_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_down",
+            "device_type": "keyboard",
+            "binding": "s",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "vertical_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_left",
+            "device_type": "keyboard",
+            "binding": "a",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_right",
+            "device_type": "keyboard",
+            "binding": "d",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "attack",
+            "device_type": "keyboard",
+            "binding": "j",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "interact",
+            "device_type": "keyboard",
+            "binding": "e",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "dodge",
+            "device_type": "keyboard",
+            "binding": "space",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "open_inventory",
+            "device_type": "keyboard",
+            "binding": "i",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "open_menu",
+            "device_type": "keyboard",
+            "binding": "esc",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "use_potion",
+            "device_type": "keyboard",
+            "binding": "h",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "监督式定时动作",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "boss_trial",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "window_binding_id": "window_binding:boss_trial",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "key_down",
+          "key_up",
+          "key_press"
+        ],
+        "allowed_coordinate_spaces": [
+          "window_client",
+          "screen"
+        ],
+        "max_actions": 240,
+        "max_total_duration_ms": 145000,
+        "max_target_age_ms": 2500,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001",
+        "max_actions_per_second": 12,
+        "max_action_burst": 12
+      },
+      "note": ""
+    },
+    {
+      "id": "output",
+      "resource_type": "output_transport",
+      "name": "绑定前台键盘",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:boss_trial",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {
+          "foreground_activation_mode": "if_needed",
+          "foreground_settle_ms": 50,
+          "post_action_pause_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "trial_window",
+      "resource_type": "window_binding",
+      "name": "Boss Trial 窗口",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:boss_trial",
+        "title_match": {
+          "mode": "exact",
+          "value": "Koyori Boss Trial"
+        },
+        "process_executable": "python.exe",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "trial_capture",
+      "resource_type": "capture_source",
+      "name": "Boss Trial 可见客户区",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:boss_trial",
+        "source_kind": "window_client",
+        "coordinate_space": "window_client",
+        "provider_id": "mss_window_client",
+        "source": "mss_window_client",
+        "window_binding_id": "window_binding:boss_trial",
+        "roi": {
+          "unit": "normalized",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "skills",
+      "resource_type": "weighted_action_pool",
+      "name": "六技能独立冷却",
+      "value": {
+        "schema_version": "weighted_action_pool_v1",
+        "actions": [
+          {
+            "action_id": "skill_1",
+            "name": "技能 1",
+            "key": "1",
+            "semantic_action": "",
+            "enabled": true,
+            "weight": 12,
+            "cooldown_ms": 1000,
+            "hold_ms": 35,
+            "wait_ms": 90
+          },
+          {
+            "action_id": "skill_2",
+            "name": "技能 2",
+            "key": "2",
+            "semantic_action": "",
+            "enabled": true,
+            "weight": 16,
+            "cooldown_ms": 3000,
+            "hold_ms": 35,
+            "wait_ms": 90
+          },
+          {
+            "action_id": "skill_3",
+            "name": "技能 3",
+            "key": "3",
+            "semantic_action": "",
+            "enabled": true,
+            "weight": 18,
+            "cooldown_ms": 6000,
+            "hold_ms": 35,
+            "wait_ms": 90
+          },
+          {
+            "action_id": "skill_4",
+            "name": "技能 4",
+            "key": "4",
+            "semantic_action": "",
+            "enabled": true,
+            "weight": 22,
+            "cooldown_ms": 10000,
+            "hold_ms": 35,
+            "wait_ms": 90
+          },
+          {
+            "action_id": "skill_5",
+            "name": "技能 5",
+            "key": "5",
+            "semantic_action": "",
+            "enabled": true,
+            "weight": 26,
+            "cooldown_ms": 16000,
+            "hold_ms": 35,
+            "wait_ms": 90
+          },
+          {
+            "action_id": "skill_6",
+            "name": "技能 6",
+            "key": "6",
+            "semantic_action": "",
+            "enabled": true,
+            "weight": 30,
+            "cooldown_ms": 25000,
+            "hold_ms": 35,
+            "wait_ms": 90
+          }
+        ]
+      },
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

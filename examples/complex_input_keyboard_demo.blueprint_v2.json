@@ -1,0 +1,136 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.3 Complex Input Keyboard Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Complex keyboard input demo: hotkey / sequence / type_text."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "hotkey",
+      "spec": "input.hotkey",
+      "title": "热键",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "keys": "ctrl+s"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "key_sequence",
+      "spec": "input.key_sequence",
+      "title": "按键序列",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "sequence": "w,a,s,d",
+        "interval_ms": 30
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "type_text",
+      "spec": "input.type_text",
+      "title": "输入文本",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "params": {
+        "text": "hello automation",
+        "interval_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1160,
+        "y": 0
+      },
+      "params": {
+        "message": "complex input keyboard demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_hotkey",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "hotkey",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_hotkey_seq",
+      "kind": "exec",
+      "src_node": "hotkey",
+      "src_port": "success",
+      "dst_node": "key_sequence",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_seq_type",
+      "kind": "exec",
+      "src_node": "key_sequence",
+      "src_port": "success",
+      "dst_node": "type_text",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_type_done",
+      "kind": "exec",
+      "src_node": "type_text",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

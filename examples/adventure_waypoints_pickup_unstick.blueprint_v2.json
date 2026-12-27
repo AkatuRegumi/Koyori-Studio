@@ -1,0 +1,1634 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "通用冒险 · 途经导航与最近拾取",
+  "entry_node": "start",
+  "settings": {
+    "dry_run": true,
+    "real_input": false,
+    "real_perception": true,
+    "supervised_broad_desktop": true,
+    "max_steps": 280,
+    "run_timeout_ms": 30000
+  },
+  "nodes": [
+    {
+      "id": "res_win",
+      "spec": "resource.window_binding",
+      "title": "参考窗口",
+      "position": {
+        "x": 0,
+        "y": 1130
+      },
+      "params": {
+        "resource_id": "win"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_cap",
+      "spec": "resource.capture_source",
+      "title": "窗口客户区",
+      "position": {
+        "x": 285,
+        "y": 1130
+      },
+      "params": {
+        "resource_id": "cap"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_cap_transport",
+      "spec": "resource.capture_transport",
+      "title": "窗口采集",
+      "position": {
+        "x": 570,
+        "y": 1130
+      },
+      "params": {
+        "resource_id": "cap_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_temporal",
+      "spec": "resource.temporal_scene_profile",
+      "title": "实体连续性",
+      "position": {
+        "x": 855,
+        "y": 1130
+      },
+      "params": {
+        "resource_id": "temporal"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_controls",
+      "spec": "resource.game_control_profile",
+      "title": "WASD / E 控制槽位",
+      "position": {
+        "x": 1140,
+        "y": 1130
+      },
+      "params": {
+        "resource_id": "controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "受监督动作白名单",
+      "position": {
+        "x": 1425,
+        "y": 1130
+      },
+      "params": {
+        "resource_id": "policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_output",
+      "spec": "resource.output_transport",
+      "title": "前台输出",
+      "position": {
+        "x": 0,
+        "y": 1295
+      },
+      "params": {
+        "resource_id": "output"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_minimap",
+      "spec": "resource.minimap_grid_profile",
+      "title": "路径：途经格 → 最终目标",
+      "position": {
+        "x": 285,
+        "y": 1295
+      },
+      "params": {
+        "resource_id": "minimap"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_player",
+      "spec": "resource.scene_entity",
+      "title": "玩家 · 场景单位",
+      "position": {
+        "x": 570,
+        "y": 1295
+      },
+      "params": {
+        "resource_id": "player"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_door",
+      "spec": "resource.scene_entity",
+      "title": "通道 · 场景单位",
+      "position": {
+        "x": 855,
+        "y": 1295
+      },
+      "params": {
+        "resource_id": "door"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_loot",
+      "spec": "resource.scene_entity",
+      "title": "可拾取物 · 场景单位",
+      "position": {
+        "x": 1140,
+        "y": 1295
+      },
+      "params": {
+        "resource_id": "loot"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始 · 参考流程",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "nav_budget",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "限制房间移动次数",
+      "position": {
+        "x": 285,
+        "y": 0
+      },
+      "params": {
+        "max_cycles": 16,
+        "max_elapsed_ms": 30000,
+        "max_dispatches": 200,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "route",
+      "spec": "vision.minimap_grid_route",
+      "title": "优先前往未访问途经格",
+      "position": {
+        "x": 570,
+        "y": 0
+      },
+      "params": {
+        "require_fresh_frame": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "expected",
+      "spec": "data.object_get",
+      "title": "记录预期相邻格",
+      "position": {
+        "x": 855,
+        "y": 0
+      },
+      "params": {
+        "path": "next_cell",
+        "missing_policy": "failure"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "observe",
+      "spec": "orchestrator.scene_state_source",
+      "title": "观察玩家和当前方向的门",
+      "position": {
+        "x": 1140,
+        "y": 0
+      },
+      "params": {
+        "target_entity_role": "door",
+        "required_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "move_door",
+      "spec": "controller.continuous_move_to_task",
+      "title": "过门 · 最多两次正交脱困",
+      "position": {
+        "x": 1425,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "continuous_move_to",
+        "target_mode": "scene_path",
+        "movement_plane": "xy",
+        "require_entity_evidence": true,
+        "hold_mode": "continuous_differential",
+        "hold_lease_ms": 300,
+        "stop_radius": 14,
+        "axis_deadzone": 5,
+        "max_ticks": 120,
+        "max_duration_ms": 4800,
+        "pulse_ms": 75,
+        "arrival_confirmation_frames": 1,
+        "minimum_progress": 0.8,
+        "preemption_probe_interval_ms": 16,
+        "max_direction_changes": 16,
+        "target_entity_role": "door",
+        "stuck_tick_limit": 1,
+        "unstick_max_attempts": 2,
+        "unstick_pulse_ms": 100
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "settle",
+      "spec": "core.wait",
+      "title": "短暂等待画面转场",
+      "position": {
+        "x": 1710,
+        "y": 0
+      },
+      "params": {
+        "seconds": 0.2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "confirm",
+      "spec": "vision.minimap_grid_route",
+      "title": "重读小地图确认过门",
+      "position": {
+        "x": 1140,
+        "y": 350
+      },
+      "params": {
+        "require_fresh_frame": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "actual",
+      "spec": "data.object_get",
+      "title": "读取实际所在格",
+      "position": {
+        "x": 855,
+        "y": 350
+      },
+      "params": {
+        "path": "current_cell",
+        "missing_policy": "failure"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "same_room",
+      "spec": "logic.compare",
+      "title": "实际格等于预期格",
+      "position": {
+        "x": 570,
+        "y": 350
+      },
+      "params": {
+        "operator": "==",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "room_gate",
+      "spec": "logic.branch",
+      "title": "过门确认",
+      "position": {
+        "x": 285,
+        "y": 350
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "loot_budget",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "限制拾取次数",
+      "position": {
+        "x": 0,
+        "y": 730
+      },
+      "params": {
+        "max_cycles": 16,
+        "max_elapsed_ms": 25000,
+        "max_dispatches": 200,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scan_loot",
+      "spec": "orchestrator.scene_state_source",
+      "title": "重新观察可拾取物",
+      "position": {
+        "x": 285,
+        "y": 730
+      },
+      "params": {
+        "target_entity_role": "loot",
+        "required_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "loot_fact",
+      "spec": "orchestrator.scene_condition_evaluator",
+      "title": "读取可见拾取目标",
+      "position": {
+        "x": 570,
+        "y": 730
+      },
+      "params": {
+        "target_entity_role": "loot"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "loot_known",
+      "spec": "logic.branch",
+      "title": "目标证据有效",
+      "position": {
+        "x": 855,
+        "y": 730
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "loot_visible",
+      "spec": "logic.branch",
+      "title": "还有可见拾取物",
+      "position": {
+        "x": 1140,
+        "y": 730
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "pickup",
+      "spec": "controller.continuous_move_to_task",
+      "title": "接近最近目标并交互",
+      "position": {
+        "x": 1425,
+        "y": 730
+      },
+      "params": {
+        "controller_kind": "continuous_move_to",
+        "target_mode": "scene_path",
+        "movement_plane": "xy",
+        "require_entity_evidence": true,
+        "hold_mode": "continuous_differential",
+        "hold_lease_ms": 300,
+        "stop_radius": 14,
+        "axis_deadzone": 5,
+        "max_ticks": 120,
+        "max_duration_ms": 4800,
+        "pulse_ms": 75,
+        "arrival_confirmation_frames": 1,
+        "minimum_progress": 0.8,
+        "preemption_probe_interval_ms": 16,
+        "max_direction_changes": 16,
+        "target_entity_role": "loot",
+        "entity_selector": "nearest_to_player",
+        "on_arrival_semantic_action": "interact",
+        "on_arrival_press_ms": 65,
+        "on_arrival_max_presses": 1,
+        "stuck_tick_limit": 5
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "结束 · 已到目标格且当前未见掉落物",
+      "position": {
+        "x": 1710,
+        "y": 730
+      },
+      "params": {
+        "message": "Arrived at target room, no visible pickup targets in the latest scene."
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "失败 · 查看运行诊断",
+      "position": {
+        "x": 1710,
+        "y": 350
+      },
+      "params": {
+        "reason": "ADVENTURE_ROUTE_OR_PICKUP_INCOMPLETE"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "start.success-nav_budget.exec_in",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "nav_budget",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "nav_budget.continue-route.exec_in",
+      "kind": "exec",
+      "src_node": "nav_budget",
+      "src_port": "continue",
+      "dst_node": "route",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "route.route_ready-expected.exec_in",
+      "kind": "exec",
+      "src_node": "route",
+      "src_port": "route_ready",
+      "dst_node": "expected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "expected.success-observe.exec_in",
+      "kind": "exec",
+      "src_node": "expected",
+      "src_port": "success",
+      "dst_node": "observe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "observe.success-move_door.exec_in",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "success",
+      "dst_node": "move_door",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "move_door.success-settle.exec_in",
+      "kind": "exec",
+      "src_node": "move_door",
+      "src_port": "success",
+      "dst_node": "settle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "move_door.target_lost-settle.exec_in",
+      "kind": "exec",
+      "src_node": "move_door",
+      "src_port": "target_lost",
+      "dst_node": "settle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "settle.success-confirm.exec_in",
+      "kind": "exec",
+      "src_node": "settle",
+      "src_port": "success",
+      "dst_node": "confirm",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "confirm.route_ready-actual.exec_in",
+      "kind": "exec",
+      "src_node": "confirm",
+      "src_port": "route_ready",
+      "dst_node": "actual",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "confirm.arrived-actual.exec_in",
+      "kind": "exec",
+      "src_node": "confirm",
+      "src_port": "arrived",
+      "dst_node": "actual",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "actual.success-same_room.exec_in",
+      "kind": "exec",
+      "src_node": "actual",
+      "src_port": "success",
+      "dst_node": "same_room",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "same_room.success-room_gate.exec_in",
+      "kind": "exec",
+      "src_node": "same_room",
+      "src_port": "success",
+      "dst_node": "room_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "room_gate.true-nav_budget.exec_in",
+      "kind": "exec",
+      "src_node": "room_gate",
+      "src_port": "true",
+      "dst_node": "nav_budget",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "room_gate.false-failed.exec_in",
+      "kind": "exec",
+      "src_node": "room_gate",
+      "src_port": "false",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "route.arrived-loot_budget.exec_in",
+      "kind": "exec",
+      "src_node": "route",
+      "src_port": "arrived",
+      "dst_node": "loot_budget",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_budget.continue-scan_loot.exec_in",
+      "kind": "exec",
+      "src_node": "loot_budget",
+      "src_port": "continue",
+      "dst_node": "scan_loot",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "scan_loot.success-loot_fact.exec_in",
+      "kind": "exec",
+      "src_node": "scan_loot",
+      "src_port": "success",
+      "dst_node": "loot_fact",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_fact.success-loot_known.exec_in",
+      "kind": "exec",
+      "src_node": "loot_fact",
+      "src_port": "success",
+      "dst_node": "loot_known",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_known.true-loot_visible.exec_in",
+      "kind": "exec",
+      "src_node": "loot_known",
+      "src_port": "true",
+      "dst_node": "loot_visible",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_known.false-failed.exec_in",
+      "kind": "exec",
+      "src_node": "loot_known",
+      "src_port": "false",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_visible.true-pickup.exec_in",
+      "kind": "exec",
+      "src_node": "loot_visible",
+      "src_port": "true",
+      "dst_node": "pickup",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_visible.false-done.exec_in",
+      "kind": "exec",
+      "src_node": "loot_visible",
+      "src_port": "false",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "pickup.success-loot_budget.exec_in",
+      "kind": "exec",
+      "src_node": "pickup",
+      "src_port": "success",
+      "dst_node": "loot_budget",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "nav_budget.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "nav_budget",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "route.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "route",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "expected.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "expected",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "observe.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "move_door.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "move_door",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "confirm.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "confirm",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "actual.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "actual",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "same_room.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "same_room",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_budget.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "loot_budget",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "scan_loot.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "scan_loot",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_fact.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "loot_fact",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "pickup.failure-failed.exec_in",
+      "kind": "exec",
+      "src_node": "pickup",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "nav_budget.completed-failed.exec_in",
+      "kind": "exec",
+      "src_node": "nav_budget",
+      "src_port": "completed",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_budget.completed-failed.exec_in",
+      "kind": "exec",
+      "src_node": "loot_budget",
+      "src_port": "completed",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "move_door.timeout-failed.exec_in",
+      "kind": "exec",
+      "src_node": "move_door",
+      "src_port": "timeout",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "move_door.cancelled-failed.exec_in",
+      "kind": "exec",
+      "src_node": "move_door",
+      "src_port": "cancelled",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "move_door.movement_blocked_released-failed.exec_in",
+      "kind": "exec",
+      "src_node": "move_door",
+      "src_port": "movement_blocked_released",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "move_door.observation_lost_before_input-failed.exec_in",
+      "kind": "exec",
+      "src_node": "move_door",
+      "src_port": "observation_lost_before_input",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "move_door.identity_lost_released-failed.exec_in",
+      "kind": "exec",
+      "src_node": "move_door",
+      "src_port": "identity_lost_released",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "pickup.timeout-failed.exec_in",
+      "kind": "exec",
+      "src_node": "pickup",
+      "src_port": "timeout",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "pickup.cancelled-failed.exec_in",
+      "kind": "exec",
+      "src_node": "pickup",
+      "src_port": "cancelled",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "pickup.movement_blocked_released-failed.exec_in",
+      "kind": "exec",
+      "src_node": "pickup",
+      "src_port": "movement_blocked_released",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "pickup.observation_lost_before_input-failed.exec_in",
+      "kind": "exec",
+      "src_node": "pickup",
+      "src_port": "observation_lost_before_input",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "pickup.identity_lost_released-failed.exec_in",
+      "kind": "exec",
+      "src_node": "pickup",
+      "src_port": "identity_lost_released",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "pickup.target_lost-failed.exec_in",
+      "kind": "exec",
+      "src_node": "pickup",
+      "src_port": "target_lost",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "route.minimap_result-expected.value",
+      "kind": "data",
+      "src_node": "route",
+      "src_port": "minimap_result",
+      "dst_node": "expected",
+      "dst_port": "value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "route.next_direction-observe.target_direction",
+      "kind": "data",
+      "src_node": "route",
+      "src_port": "next_direction",
+      "dst_node": "observe",
+      "dst_port": "target_direction",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "confirm.minimap_result-actual.value",
+      "kind": "data",
+      "src_node": "confirm",
+      "src_port": "minimap_result",
+      "dst_node": "actual",
+      "dst_port": "value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "expected.value-same_room.right_value",
+      "kind": "data",
+      "src_node": "expected",
+      "src_port": "value",
+      "dst_node": "same_room",
+      "dst_port": "right_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "actual.value-same_room.left_value",
+      "kind": "data",
+      "src_node": "actual",
+      "src_port": "value",
+      "dst_node": "same_room",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "same_room.result-room_gate.condition",
+      "kind": "data",
+      "src_node": "same_room",
+      "src_port": "result",
+      "dst_node": "room_gate",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "scan_loot.scene_state-loot_fact.scene_state",
+      "kind": "data",
+      "src_node": "scan_loot",
+      "src_port": "scene_state",
+      "dst_node": "loot_fact",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_fact.entity_count_known-loot_known.condition",
+      "kind": "data",
+      "src_node": "loot_fact",
+      "src_port": "entity_count_known",
+      "dst_node": "loot_known",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "loot_fact.entity_visible-loot_visible.condition",
+      "kind": "data",
+      "src_node": "loot_fact",
+      "src_port": "entity_visible",
+      "dst_node": "loot_visible",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_minimap.minimap_grid_profile-route.minimap_grid_profile",
+      "kind": "resource",
+      "src_node": "res_minimap",
+      "src_port": "minimap_grid_profile",
+      "dst_node": "route",
+      "dst_port": "minimap_grid_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_minimap.minimap_grid_profile-confirm.minimap_grid_profile",
+      "kind": "resource",
+      "src_node": "res_minimap",
+      "src_port": "minimap_grid_profile",
+      "dst_node": "confirm",
+      "dst_port": "minimap_grid_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_cap.capture_source-route.capture_source",
+      "kind": "resource",
+      "src_node": "res_cap",
+      "src_port": "capture_source",
+      "dst_node": "route",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_cap.capture_source-confirm.capture_source",
+      "kind": "resource",
+      "src_node": "res_cap",
+      "src_port": "capture_source",
+      "dst_node": "confirm",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_cap.capture_source-observe.capture_source",
+      "kind": "resource",
+      "src_node": "res_cap",
+      "src_port": "capture_source",
+      "dst_node": "observe",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_cap_transport.capture_transport-observe.capture_transport",
+      "kind": "resource",
+      "src_node": "res_cap_transport",
+      "src_port": "capture_transport",
+      "dst_node": "observe",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_temporal.temporal_scene_profile-observe.temporal_scene_profile",
+      "kind": "resource",
+      "src_node": "res_temporal",
+      "src_port": "temporal_scene_profile",
+      "dst_node": "observe",
+      "dst_port": "temporal_scene_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_player.scene_entity-observe.scene_entities",
+      "kind": "resource",
+      "src_node": "res_player",
+      "src_port": "scene_entity",
+      "dst_node": "observe",
+      "dst_port": "scene_entities",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_door.scene_entity-observe.scene_entities",
+      "kind": "resource",
+      "src_node": "res_door",
+      "src_port": "scene_entity",
+      "dst_node": "observe",
+      "dst_port": "scene_entities",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_loot.scene_entity-observe.scene_entities",
+      "kind": "resource",
+      "src_node": "res_loot",
+      "src_port": "scene_entity",
+      "dst_node": "observe",
+      "dst_port": "scene_entities",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_win.window_binding-move_door.window_binding",
+      "kind": "resource",
+      "src_node": "res_win",
+      "src_port": "window_binding",
+      "dst_node": "move_door",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_controls.game_control_profile-move_door.game_control_profile",
+      "kind": "resource",
+      "src_node": "res_controls",
+      "src_port": "game_control_profile",
+      "dst_node": "move_door",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_policy.supervised_desktop_io_policy-move_door.supervised_desktop_io_policy",
+      "kind": "resource",
+      "src_node": "res_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "move_door",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_output.output_transport-move_door.output_transport",
+      "kind": "resource",
+      "src_node": "res_output",
+      "src_port": "output_transport",
+      "dst_node": "move_door",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_win.window_binding-pickup.window_binding",
+      "kind": "resource",
+      "src_node": "res_win",
+      "src_port": "window_binding",
+      "dst_node": "pickup",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_controls.game_control_profile-pickup.game_control_profile",
+      "kind": "resource",
+      "src_node": "res_controls",
+      "src_port": "game_control_profile",
+      "dst_node": "pickup",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_policy.supervised_desktop_io_policy-pickup.supervised_desktop_io_policy",
+      "kind": "resource",
+      "src_node": "res_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "pickup",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "res_output.output_transport-pickup.output_transport",
+      "kind": "resource",
+      "src_node": "res_output",
+      "src_port": "output_transport",
+      "dst_node": "pickup",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "win",
+      "resource_type": "window_binding",
+      "name": "参考窗口",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:adventure",
+        "title_match": {
+          "mode": "exact",
+          "value": "Adventure Reference"
+        },
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "cap",
+      "resource_type": "capture_source",
+      "name": "窗口客户区",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:adventure",
+        "source_kind": "window_client",
+        "coordinate_space": "window_client",
+        "provider_id": "wgc_window",
+        "source": "wgc_window",
+        "window_binding_id": "window_binding:adventure",
+        "roi": {
+          "unit": "normalized",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "cap_transport",
+      "resource_type": "capture_transport",
+      "name": "窗口采集",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:adventure",
+        "provider_id": "wgc_window",
+        "enabled": true,
+        "fallback_policy": "none",
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "temporal",
+      "resource_type": "temporal_scene_profile",
+      "name": "实体连续性",
+      "value": {
+        "schema_version": "temporal_scene_state_profile_v0_1",
+        "enabled": true,
+        "association_distance_px": 80,
+        "replacement_distance_px": 160.0,
+        "loss_tolerance_frames": 0,
+        "max_retained_age_ms": 750,
+        "allow_spatial_reassociation": true,
+        "reset_on_source_identity_change": true,
+        "selection_policy": "sticky_confidence_continuity"
+      },
+      "note": ""
+    },
+    {
+      "id": "controls",
+      "resource_type": "game_control_profile",
+      "name": "WASD / E 控制槽位",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "default_wasd_keyboard",
+        "display_name": "Default WASD Keyboard",
+        "bindings": [
+          {
+            "semantic_action": "move_up",
+            "device_type": "keyboard",
+            "binding": "w",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "vertical_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_down",
+            "device_type": "keyboard",
+            "binding": "s",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "vertical_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_left",
+            "device_type": "keyboard",
+            "binding": "a",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_right",
+            "device_type": "keyboard",
+            "binding": "d",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "interact",
+            "device_type": "keyboard",
+            "binding": "e",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "受监督动作白名单",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "adventure_navigation",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "window_binding_id": "window_binding:adventure",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "key_down",
+          "key_up",
+          "key_press"
+        ],
+        "allowed_coordinate_spaces": [
+          "window_client",
+          "screen"
+        ],
+        "max_actions": 200,
+        "max_total_duration_ms": 30000,
+        "max_target_age_ms": 10000,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0002",
+        "max_actions_per_second": 64,
+        "max_action_burst": 64
+      },
+      "note": ""
+    },
+    {
+      "id": "output",
+      "resource_type": "output_transport",
+      "name": "前台输出",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:adventure",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {
+          "foreground_activation_mode": "if_needed",
+          "foreground_settle_ms": 50,
+          "post_action_pause_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "minimap",
+      "resource_type": "minimap_grid_profile",
+      "name": "路径：途经格 → 最终目标",
+      "value": {
+        "schema_version": "minimap_grid_profile_v1",
+        "rows": 2,
+        "cols": 2,
+        "roi": {
+          "x": 0,
+          "y": 0,
+          "width": 0.25,
+          "height": 0.25,
+          "unit": "normalized",
+          "coordinate_space": "window_client"
+        },
+        "cell_inset_ratio": 0.15,
+        "player_markers": [
+          {
+            "color": "#00E5FF",
+            "tolerance": 12,
+            "min_ratio": 0.12
+          }
+        ],
+        "target_markers": [
+          {
+            "color": "#EB3737",
+            "tolerance": 12,
+            "min_ratio": 0.12
+          }
+        ],
+        "room_markers": [
+          {
+            "color": "#466996",
+            "tolerance": 12,
+            "min_ratio": 0.12
+          }
+        ],
+        "waypoint_markers": [
+          {
+            "color": "#D1E45D",
+            "tolerance": 12,
+            "min_ratio": 0.12
+          }
+        ],
+        "visit_waypoint_markers_first": true
+      },
+      "note": ""
+    },
+    {
+      "id": "player",
+      "resource_type": "scene_entity",
+      "name": "玩家 · 场景单位",
+      "value": {
+        "schema": "scene_entity_v0_1",
+        "entity_id": "player",
+        "entity_role": "player",
+        "source_kind": "color",
+        "red": 235,
+        "green": 40,
+        "blue": 210,
+        "tolerance": 10,
+        "min_pixels": 49,
+        "anchor": "center",
+        "multi_instance": false,
+        "loss_tolerance_frames": 0
+      },
+      "note": ""
+    },
+    {
+      "id": "door",
+      "resource_type": "scene_entity",
+      "name": "通道 · 场景单位",
+      "value": {
+        "schema": "scene_entity_v0_1",
+        "entity_id": "door",
+        "entity_role": "door",
+        "source_kind": "color",
+        "red": 42,
+        "green": 194,
+        "blue": 157,
+        "tolerance": 10,
+        "min_pixels": 49,
+        "anchor": "center",
+        "multi_instance": true,
+        "loss_tolerance_frames": 0
+      },
+      "note": ""
+    },
+    {
+      "id": "loot",
+      "resource_type": "scene_entity",
+      "name": "可拾取物 · 场景单位",
+      "value": {
+        "schema": "scene_entity_v0_1",
+        "entity_id": "loot",
+        "entity_role": "loot",
+        "source_kind": "color",
+        "red": 246,
+        "green": 215,
+        "blue": 55,
+        "tolerance": 10,
+        "min_pixels": 49,
+        "anchor": "center",
+        "multi_instance": true,
+        "loss_tolerance_frames": 0
+      },
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

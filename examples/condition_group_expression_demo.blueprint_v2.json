@@ -1,0 +1,173 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.9 ConditionGroup Expression Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "logic.condition_group routes to case_2 by expression; case exec carries no data."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "set_count",
+      "spec": "variable.set",
+      "title": "设置 count=3",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "name": "count",
+        "value": "3",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_group",
+      "spec": "logic.condition_group",
+      "title": "条件组：表达式",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "case_1_enabled": true,
+        "case_1_name": "too_low",
+        "case_1_type": "expression",
+        "case_1_expression": "count < 3",
+        "case_2_enabled": true,
+        "case_2_name": "ready",
+        "case_2_type": "expression",
+        "case_2_expression": "count >= 3",
+        "case_3_enabled": false,
+        "case_4_enabled": false,
+        "case_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_low",
+      "spec": "core.log",
+      "title": "日志：太低",
+      "position": {
+        "x": 900,
+        "y": -120
+      },
+      "params": {
+        "message": "condition group expression low"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_ready",
+      "spec": "core.log",
+      "title": "日志：通过",
+      "position": {
+        "x": 900,
+        "y": 40
+      },
+      "params": {
+        "message": "condition group expression ready"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_none",
+      "spec": "core.log",
+      "title": "日志：未命中",
+      "position": {
+        "x": 900,
+        "y": 220
+      },
+      "params": {
+        "message": "condition group expression none"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_set",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "set_count",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_set_group",
+      "kind": "exec",
+      "src_node": "set_count",
+      "src_port": "success",
+      "dst_node": "condition_group",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_case1",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_1",
+      "dst_node": "log_low",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_case2",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_2",
+      "dst_node": "log_ready",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_none",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "none_matched",
+      "dst_node": "log_none",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

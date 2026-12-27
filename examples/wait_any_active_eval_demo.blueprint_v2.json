@@ -1,0 +1,290 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.10 WaitAny Active Evaluation Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "WaitAny actively evaluates attached predicate graphs; first miss continues to second hit.",
+    "wait_any_v2": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_1",
+      "spec": "resource.template_image",
+      "title": "模板1：不存在",
+      "position": {
+        "x": 0,
+        "y": -220
+      },
+      "params": {
+        "path": "assets/wait_any_missing_1.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match_1",
+      "spec": "vision.template_match",
+      "title": "等待条件1：不命中",
+      "position": {
+        "x": 300,
+        "y": -220
+      },
+      "params": {
+        "mock_hit": false,
+        "mock_score": 0.1,
+        "mock_x": 110,
+        "mock_y": 110,
+        "threshold": 0.85
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "predicate_1",
+      "spec": "condition.from_recognition",
+      "title": "条件1：识别转条件",
+      "position": {
+        "x": 640,
+        "y": -220
+      },
+      "params": {
+        "min_score": 0.85,
+        "emit_action_target": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_2",
+      "spec": "resource.template_image",
+      "title": "模板2：命中",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/wait_any_hit_2.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match_2",
+      "spec": "vision.template_match",
+      "title": "等待条件2：命中",
+      "position": {
+        "x": 300,
+        "y": 180
+      },
+      "params": {
+        "mock_hit": true,
+        "mock_score": 0.97,
+        "mock_x": 620,
+        "mock_y": 360,
+        "mock_width": 42,
+        "mock_height": 28,
+        "threshold": 0.85
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "predicate_2",
+      "spec": "condition.from_recognition",
+      "title": "条件2：识别转条件",
+      "position": {
+        "x": 640,
+        "y": 180
+      },
+      "params": {
+        "min_score": 0.85,
+        "emit_action_target": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_any",
+      "spec": "logic.wait_any",
+      "title": "等待任意条件：主动评估",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "timeout_ms": 0,
+        "interval_ms": 0,
+        "condition_1_enabled": true,
+        "condition_1_name": "missing_first",
+        "condition_1_type": "expression",
+        "condition_1_expression": "True",
+        "condition_2_enabled": true,
+        "condition_2_name": "hit_second",
+        "condition_2_type": "expression",
+        "condition_2_expression": "True",
+        "condition_3_enabled": false,
+        "condition_4_enabled": false,
+        "condition_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_success",
+      "spec": "core.log",
+      "title": "日志：任意条件成功",
+      "position": {
+        "x": 1320,
+        "y": -80
+      },
+      "params": {
+        "message": "wait_any success condition2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_timeout",
+      "spec": "core.log",
+      "title": "日志：任意条件超时",
+      "position": {
+        "x": 1320,
+        "y": 160
+      },
+      "params": {
+        "message": "wait_any timeout"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_wait",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "wait_any",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_1_match",
+      "kind": "resource",
+      "src_node": "template_1",
+      "src_port": "template",
+      "dst_node": "match_1",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_1_predicate",
+      "kind": "data",
+      "src_node": "match_1",
+      "src_port": "result",
+      "dst_node": "predicate_1",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_1_wait",
+      "kind": "data",
+      "src_node": "predicate_1",
+      "src_port": "result",
+      "dst_node": "wait_any",
+      "dst_port": "condition_1_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_2_match",
+      "kind": "resource",
+      "src_node": "template_2",
+      "src_port": "template",
+      "dst_node": "match_2",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_2_predicate",
+      "kind": "data",
+      "src_node": "match_2",
+      "src_port": "result",
+      "dst_node": "predicate_2",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_2_wait",
+      "kind": "data",
+      "src_node": "predicate_2",
+      "src_port": "result",
+      "dst_node": "wait_any",
+      "dst_port": "condition_2_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_success",
+      "kind": "exec",
+      "src_node": "wait_any",
+      "src_port": "success",
+      "dst_node": "log_success",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_timeout",
+      "kind": "exec",
+      "src_node": "wait_any",
+      "src_port": "timeout",
+      "dst_node": "log_timeout",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

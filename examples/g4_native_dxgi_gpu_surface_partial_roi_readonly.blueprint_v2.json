@@ -1,0 +1,225 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "G4 Native DXGI GPU Surface Partial ROI Read-only",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 30000,
+    "description": "Saved Blueprint -> standard compiler -> unique Runner -> Native WGC GPU Surface Host -> GPU-only FrameLease -> neutral SceneState; no input."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Native WGC GPU CaptureTransport",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "resource_id": "capture_transport_g4_native_dxgi_gpu"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "GPU-only read-only SceneState",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "params": {
+        "source_id": "g4_native_dxgi_gpu_scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:g4_native_dxgi_output",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "g4_native_dxgi_gpu_surface",
+          "coordinate_space": "screen",
+          "frame_max_age_ms": 1500,
+          "event_ttl_ms": 1500,
+          "state_ttl_ms": 1500,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.0,
+          "observers": [],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": true,
+              "schema_version": "perception_telemetry_profile_v0_1",
+              "sample_every_n_cycles": 1,
+              "warmup_cycle_count": 0,
+              "raw_cycle_record_limit": 8,
+              "rolling_window_size": 16,
+              "max_runtime_events": 0,
+              "max_per_observer_records_per_cycle": 0,
+              "include_per_observer_spans": false,
+              "include_bus_spans": true,
+              "include_evidence_counts": true,
+              "minimum_samples_for_p95": 2,
+              "minimum_samples_for_p99": 4,
+              "percentile_method": "nearest_rank"
+            }
+          },
+          "observation_mode": "frame_probe_only"
+        }
+      },
+      "enabled": true,
+      "note": "No CPU observer in G2. The SceneState proves the canonical GPU-only frame path only.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "GPU Surface Captured",
+      "position": {
+        "x": 480,
+        "y": -40
+      },
+      "params": {
+        "message": "G4 native DXGI output duplication GPU surface entered the canonical read-only SceneState path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Capture Failed",
+      "position": {
+        "x": 480,
+        "y": 80
+      },
+      "params": {
+        "message": "G4 native DXGI output duplication capture failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_done",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failed",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "capture_source_g4_dxgi",
+      "resource_type": "capture_source",
+      "name": "G2 full window client GPU surface",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:g4_native_dxgi_output",
+        "source_kind": "virtual_desktop",
+        "window_binding_id": "",
+        "coordinate_space": "screen",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.125,
+          "y": 0.1,
+          "width": 0.5,
+          "height": 0.6
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_transport_g4_native_dxgi_gpu",
+      "resource_type": "capture_transport",
+      "name": "Native WGC GPU Surface transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:g4_native_dxgi_gpu_surface",
+        "provider_id": "native_dxgi_gpu_surface",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "native_dxgi_gpu_surface_profile_v0_1",
+          "host_executable": "native/capture_host_dxgi_gpu/bin/Release/automation_capture_host_dxgi_gpu.exe",
+          "output_index": 0,
+          "first_frame_timeout_ms": 5000,
+          "max_frame_wait_ms": 750,
+          "command_timeout_ms": 7000,
+          "surface_ttl_ms": 1500,
+          "max_host_surfaces": 4,
+          "require_gpu_only": true
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "g4_native_dxgi_output_duplication",
+    "whole_frame_cpu_readback": false,
+    "gpu_observer": false,
+    "real_input": false,
+    "runner_hotpath_changed": false
+  }
+}

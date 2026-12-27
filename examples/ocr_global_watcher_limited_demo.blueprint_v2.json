@@ -1,0 +1,239 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.36.3 OCR Watcher Monitor Limited Demo (Global)",
+  "entry_node": "start",
+  "settings": {
+    "description": "V4.36.3 read-only OCR Watcher / Monitor limited enablement demo.",
+    "event_ttl_ms": 1000,
+    "global_watcher_scheduler_enabled": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 260
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "ocr_region",
+      "spec": "resource.region",
+      "title": "OCR Watcher 区域",
+      "position": {
+        "x": 0,
+        "y": 440
+      },
+      "params": {
+        "x": 100,
+        "y": 100,
+        "width": 360,
+        "height": 100,
+        "space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "ocr_watcher",
+      "spec": "watcher.ocr_text",
+      "title": "Watcher OCR 文字观察",
+      "position": {
+        "x": 380,
+        "y": 40
+      },
+      "params": {
+        "backend_id": "auto",
+        "languages": "eng",
+        "match_mode": "contains",
+        "expected_text": "Automation",
+        "case_sensitive": false,
+        "min_confidence": 0.5,
+        "max_chars": 4096,
+        "coordinate_space": "screen",
+        "backend_timeout_ms": 10000,
+        "tesseract_psm": 6,
+        "watcher_name": "ocr_text_watcher",
+        "scope": "",
+        "scope_policy": "explicit_or_any",
+        "stable_hits": 1,
+        "timeout": 0.0,
+        "interval": 0.0,
+        "cooldown": 0.0,
+        "rearm_on_disappear": true,
+        "mock_ok": true,
+        "mock_text": "Automation Studio OCR Watcher",
+        "mock_confidence": 0.98
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor",
+      "spec": "monitor.poll_once",
+      "title": "Monitor 单次消费 OCR Watcher",
+      "position": {
+        "x": 780,
+        "y": 40
+      },
+      "params": {
+        "monitor_name": "ocr_watcher_monitor",
+        "max_age_ms": 1000
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_event",
+      "spec": "core.log",
+      "title": "日志：OCR Watcher 命中",
+      "position": {
+        "x": 1160,
+        "y": -40
+      },
+      "params": {
+        "message": "OCR Watcher / Monitor matched"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_no_event",
+      "spec": "core.log",
+      "title": "日志：OCR Watcher 未命中",
+      "position": {
+        "x": 1160,
+        "y": 180
+      },
+      "params": {
+        "message": "OCR Watcher / Monitor no event"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait",
+      "spec": "core.wait",
+      "title": "等待 Global OCR Watcher",
+      "position": {
+        "x": 360,
+        "y": -180
+      },
+      "params": {
+        "seconds": 0.2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_normal",
+      "spec": "core.log",
+      "title": "日志：普通路径",
+      "position": {
+        "x": 780,
+        "y": -180
+      },
+      "params": {
+        "message": "normal path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_region_ocr_watcher",
+      "kind": "resource",
+      "src_node": "ocr_region",
+      "src_port": "region",
+      "dst_node": "ocr_watcher",
+      "dst_port": "region",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_ocr_watcher",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "ocr_watcher",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_start_wait",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_normal",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "success",
+      "dst_node": "log_normal",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [
+    {
+      "id": "global_ocr_watcher",
+      "name": "Global OCR Watcher",
+      "enabled": true,
+      "watch_node": "ocr_watcher",
+      "action": "jump",
+      "target_node": "log_event",
+      "priority": 80,
+      "scope": "global",
+      "interval_ms": 50,
+      "stable_hits": 1,
+      "cooldown_ms": 1000,
+      "rearm_on_disappear": true,
+      "max_event_age_ms": 1000,
+      "startup_policy": "with_run",
+      "note": ""
+    }
+  ],
+  "meta": {}
+}

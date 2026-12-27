@@ -1,0 +1,192 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.9 ConditionGroup Target Click Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ConditionGroup checks an ActionTarget exists, routes case_1, and separately passes ActionTarget data to click_target."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "point",
+      "spec": "target.point",
+      "title": "目标点",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "x": 512,
+        "y": 288,
+        "coordinate_space": "screen",
+        "source_label": "condition_group_target"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_group",
+      "spec": "logic.condition_group",
+      "title": "条件组：目标存在",
+      "position": {
+        "x": 640,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "case_1_enabled": true,
+        "case_1_name": "has_target",
+        "case_1_type": "action_target_exists",
+        "case_2_enabled": false,
+        "case_3_enabled": false,
+        "case_4_enabled": false,
+        "case_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click",
+      "spec": "input.click_target",
+      "title": "点击目标",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_none",
+      "spec": "core.log",
+      "title": "日志：无目标",
+      "position": {
+        "x": 980,
+        "y": 180
+      },
+      "params": {
+        "message": "condition group target none"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "params": {
+        "message": "condition group target click done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_point",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "point",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_group",
+      "kind": "exec",
+      "src_node": "point",
+      "src_port": "success",
+      "dst_node": "condition_group",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_target_group",
+      "kind": "data",
+      "src_node": "point",
+      "src_port": "target",
+      "dst_node": "condition_group",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_click",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_1",
+      "dst_node": "click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_target_click",
+      "kind": "data",
+      "src_node": "condition_group",
+      "src_port": "action_target",
+      "dst_node": "click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_none",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "none_matched",
+      "dst_node": "log_none",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

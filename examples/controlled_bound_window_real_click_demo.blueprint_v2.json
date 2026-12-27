@@ -1,0 +1,316 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.29.1 Controlled Bound-window click_target Real-input Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Real bound-window capture -> watcher.template_match -> monitor.poll_once -> target.from_watcher_event -> one guarded input.click_target.",
+    "controlled_real_input_prototype": true,
+    "real_capture": true,
+    "real_input_default": false,
+    "event_max_age_ms": 500
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_bound",
+      "spec": "resource.capture_source",
+      "title": "真实截图源：bound_mss",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "params": {
+        "source": "bound_mss"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_asset",
+      "spec": "resource.template_image",
+      "title": "请替换为目标模板",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "params": {
+        "path": "assets/controlled_bound_window_click_template.png",
+        "threshold": 0.9
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_template",
+      "spec": "watcher.template_match",
+      "title": "真实绑定窗口 Watcher",
+      "position": {
+        "x": 360,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "controlled_bound_window_click_watcher",
+        "threshold": 0.9,
+        "coordinate_space": "window_client",
+        "stable_hits": 1,
+        "scope": ""
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_poll",
+      "spec": "monitor.poll_once",
+      "title": "Monitor 新鲜事件门",
+      "position": {
+        "x": 760,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "controlled_bound_window_click_monitor",
+        "max_age_ms": 500
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_watcher",
+      "spec": "target.from_watcher_event",
+      "title": "Watcher 事件转目标",
+      "position": {
+        "x": 1120,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "controlled_bound_window_click_watcher",
+        "coordinate_space": "source",
+        "require_event": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "受控单次左键点击",
+      "position": {
+        "x": 1480,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1800,
+        "y": 0
+      },
+      "params": {
+        "message": "V4.29.1 controlled bound-window click_target finished"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_safe",
+      "spec": "core.log",
+      "title": "日志：安全拒绝",
+      "position": {
+        "x": 1480,
+        "y": 180
+      },
+      "params": {
+        "message": "V4.29.1 controlled click safely rejected; no real input"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_template",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_watch",
+      "kind": "resource",
+      "src_node": "template_asset",
+      "src_port": "template",
+      "dst_node": "watch_template",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_watch",
+      "kind": "resource",
+      "src_node": "cap_bound",
+      "src_port": "capture_source",
+      "dst_node": "watch_template",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_monitor_success",
+      "kind": "exec",
+      "src_node": "watch_template",
+      "src_port": "success",
+      "dst_node": "monitor_poll",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_safe",
+      "kind": "exec",
+      "src_node": "watch_template",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_monitor",
+      "kind": "data",
+      "src_node": "watch_template",
+      "src_port": "result",
+      "dst_node": "monitor_poll",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_target",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "event",
+      "dst_node": "target_from_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_safe",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "no_event",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_result_target",
+      "kind": "data",
+      "src_node": "monitor_poll",
+      "src_port": "result",
+      "dst_node": "target_from_watcher",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_safe",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_watcher",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_safe",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

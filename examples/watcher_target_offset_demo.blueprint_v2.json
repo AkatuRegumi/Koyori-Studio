@@ -1,0 +1,201 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.3 Watcher Target Offset Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Watcher color hit -> target.from_watcher_event offset trace -> target.debug_log."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_color",
+      "spec": "watcher.color_match",
+      "title": "Watcher 颜色命中",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "offset_color_watcher",
+        "mock_hit": true,
+        "mock_score": 0.95,
+        "mock_x": 200,
+        "mock_y": 100,
+        "color": "#B97879",
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_event",
+      "spec": "target.from_watcher_event",
+      "title": "Watcher 偏移目标",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "offset_color_watcher",
+        "offset_x": 12,
+        "offset_y": 18,
+        "coordinate_space": "source",
+        "require_event": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_target",
+      "spec": "target.debug_log",
+      "title": "目标调试",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "params": {
+        "message": "watcher target offset demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 680,
+        "y": 180
+      },
+      "params": {
+        "message": "watcher target offset demo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_color",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_target",
+      "kind": "exec",
+      "src_node": "watch_color",
+      "src_port": "success",
+      "dst_node": "target_from_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_fail",
+      "kind": "exec",
+      "src_node": "watch_color",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_target",
+      "kind": "data",
+      "src_node": "watch_color",
+      "src_port": "result",
+      "dst_node": "target_from_event",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_debug",
+      "kind": "exec",
+      "src_node": "target_from_event",
+      "src_port": "success",
+      "dst_node": "debug_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_event",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_debug",
+      "kind": "data",
+      "src_node": "target_from_event",
+      "src_port": "target",
+      "dst_node": "debug_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_done",
+      "kind": "exec",
+      "src_node": "debug_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

@@ -1,0 +1,385 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P7A Natural-language Goal Adapter Foundation",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "p7a_natural_language_goal_adapter": true,
+    "run_timeout_ms": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": -1120,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "user_language",
+      "spec": "data.literal",
+      "title": "User Natural-language Goal",
+      "position": {
+        "x": -900,
+        "y": 0
+      },
+      "params": {
+        "value": {
+          "schema": "user_goal_text_v0_1",
+          "text": "观察 P7A 记事本目标",
+          "locale": "zh-CN"
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_adapter_profile",
+      "spec": "resource.goal_adapter_profile",
+      "title": "Approved Natural-language Mapping",
+      "position": {
+        "x": -860,
+        "y": -250
+      },
+      "params": {
+        "schema": "goal_adapter_profile_v0_1",
+        "profile_id": "goal.adapter.p7a.safe",
+        "adapter_mode": "deterministic_phrase_map",
+        "allowed_locales": [
+          "zh-CN",
+          "en-US"
+        ],
+        "intent_allowlist": [
+          "observe"
+        ],
+        "target_kind_allowlist": [
+          "window"
+        ],
+        "side_effect_allowlist": [
+          "OBSERVE"
+        ],
+        "max_text_length": 256,
+        "require_exact_phrase_match": true,
+        "phrase_mappings": [
+          {
+            "mapping_id": "mapping.p7a.observe.notepad",
+            "phrase": "观察 P7A 记事本目标",
+            "locale": "zh-CN",
+            "intent": "observe",
+            "target": {
+              "schema": "target_descriptor_v0_1",
+              "kind": "window",
+              "binding_key": "editor.primary",
+              "process_name": "notepad.exe",
+              "title_contains": "P7A Natural Language Target"
+            },
+            "side_effect_policy": "OBSERVE",
+            "preferred_strategies": [
+              "known_binding",
+              "window_rebind"
+            ],
+            "constraints": {
+              "operator_presence_required": true,
+              "environment_identity": "environment.p7a.synthetic"
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "operator_profile",
+      "spec": "resource.desktop_operator_profile",
+      "title": "Approved Desktop Strategies",
+      "position": {
+        "x": 120,
+        "y": -250
+      },
+      "params": {
+        "schema": "desktop_operator_profile_v0_1",
+        "profile_id": "desktop.operator.p7a.safe",
+        "strategy_allowlist": [
+          "known_binding",
+          "window_rebind"
+        ],
+        "side_effect_allowlist": [
+          "OBSERVE"
+        ],
+        "max_attempts": 2,
+        "binding_ttl_ms": 5000,
+        "require_exact_identity": true,
+        "manual_approval_required_for_launch": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "adapt",
+      "spec": "goal.adapt_natural_language",
+      "title": "Adapt User Language",
+      "position": {
+        "x": -610,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "admit_goal",
+      "spec": "goal.admit_adapted_goal",
+      "title": "Admit Typed Goal",
+      "position": {
+        "x": -270,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolve",
+      "spec": "desktop.resolve_target",
+      "title": "Resolve Adapted Target",
+      "position": {
+        "x": 70,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "admit_target",
+      "spec": "desktop.admit_target_binding",
+      "title": "Admit Resolved Target",
+      "position": {
+        "x": 410,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {
+        "x": 740,
+        "y": 0
+      },
+      "params": {
+        "message": "P7A natural-language goal adapter complete"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_text",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "user_language",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_text_adapt_exec",
+      "kind": "exec",
+      "src_node": "user_language",
+      "src_port": "success",
+      "dst_node": "adapt",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_text_adapt_data",
+      "kind": "data",
+      "src_node": "user_language",
+      "src_port": "value",
+      "dst_node": "adapt",
+      "dst_port": "user_goal_text",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapter_profile",
+      "kind": "resource",
+      "src_node": "goal_adapter_profile",
+      "src_port": "goal_adapter_profile",
+      "dst_node": "adapt",
+      "dst_port": "goal_adapter_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapt_admit_exec",
+      "kind": "exec",
+      "src_node": "adapt",
+      "src_port": "success",
+      "dst_node": "admit_goal",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapt_goal",
+      "kind": "data",
+      "src_node": "adapt",
+      "src_port": "environment_goal_request",
+      "dst_node": "admit_goal",
+      "dst_port": "environment_goal_request",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapt_target",
+      "kind": "data",
+      "src_node": "adapt",
+      "src_port": "target_descriptor",
+      "dst_node": "admit_goal",
+      "dst_port": "target_descriptor",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapt_receipt",
+      "kind": "data",
+      "src_node": "adapt",
+      "src_port": "adapter_receipt",
+      "dst_node": "admit_goal",
+      "dst_port": "adapter_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admit_resolve_exec",
+      "kind": "exec",
+      "src_node": "admit_goal",
+      "src_port": "success",
+      "dst_node": "resolve",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admit_resolve_goal",
+      "kind": "data",
+      "src_node": "admit_goal",
+      "src_port": "admitted_goal_request",
+      "dst_node": "resolve",
+      "dst_port": "goal_request",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_operator_resolve",
+      "kind": "resource",
+      "src_node": "operator_profile",
+      "src_port": "desktop_operator_profile",
+      "dst_node": "resolve",
+      "dst_port": "operator_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolve_admit_exec",
+      "kind": "exec",
+      "src_node": "resolve",
+      "src_port": "success",
+      "dst_node": "admit_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolve_binding",
+      "kind": "data",
+      "src_node": "resolve",
+      "src_port": "resolved_binding",
+      "dst_node": "admit_target",
+      "dst_port": "resolved_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolve_ready",
+      "kind": "data",
+      "src_node": "resolve",
+      "src_port": "ready_receipt",
+      "dst_node": "admit_target",
+      "dst_port": "ready_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolve_health",
+      "kind": "data",
+      "src_node": "resolve",
+      "src_port": "health_snapshot",
+      "dst_node": "admit_target",
+      "dst_port": "health_snapshot",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admit_done",
+      "kind": "exec",
+      "src_node": "admit_target",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapter_profile_admission",
+      "kind": "resource",
+      "src_node": "goal_adapter_profile",
+      "src_port": "goal_adapter_profile",
+      "dst_node": "admit_goal",
+      "dst_port": "goal_adapter_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": []
+}

@@ -1,0 +1,37 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+echo Automation Studio / Koyori HD12B Explicit Grounding + Canonical Verification Evidence Product Ingress
+echo ========================================================================================================================
+echo [INFO] HD12A focused product-owned lifecycle gate is accepted, and the user explicitly authorized advancing into HD12B. The last broader regression seal remains unchanged until the next Full Local Regression.
+echo [INFO] HD12B adds authenticated explicit HD10C grounding, authenticated explicit HD10D semantic boundary/granularity review, and an explicit verification arm for one exact Saved Blueprint.
+echo [INFO] Verification evidence is observational only: ResidentApplicationHost takes a fresh pre-SceneState, runs the already-requested normal canonical Saved Blueprint through the existing application service / standard compiler / unique Runner, resumes Resident observation after terminal cleanup, then supplies the actual canonical Receipt plus a fresh post-SceneState to the sealed HD10D evidence binder.
+echo [INFO] The learning service NEVER submits or executes a Saved Blueprint, never constructs RuntimePlan, never creates canonical Receipts, and never owns Runner, Capture, FrameLease, input, or model authority.
+echo [INFO] At least two distinct successful canonical product runs remain required for HD10D causal binding. Semantically invalid runs are rejected as learning evidence without poisoning durable accepted evidence.
+echo [INFO] HD10E admission remains FALSE. LearnedBehaviorLibrary and LearnedCapabilityRegistry mutation remain FALSE.
+echo [INFO] This BAT is a validator only. It does not provide grounding packets, review decisions, canonical run receipts, SceneState, or execute the learning lifecycle on behalf of Koyori.
+echo.
+
+if exist ".venv\Scripts\python.exe" (set "PY=.venv\Scripts\python.exe") else (set "PY=python")
+
+echo [INFO] Running HD12B explicit grounding / canonical verification evidence focused gate...
+"%PY%" -m pytest -q ^
+  tests/test_hd12b_resident_learned_capability_grounding_verification.py ^
+  tests/test_hd12b_release_contract.py ^
+  tests/test_hd10c_human_demonstration_capability_candidate_grounding_resolution.py ^
+  tests/test_hd10d_human_demonstration_capability_candidate_evidence_binding.py ^
+  tests/test_hd12a_resident_learned_capability_lifecycle.py ^
+  tests/test_hd12a_release_contract.py ^
+  tests/test_resident_product_process_entry_r1.py ^
+  tests/test_current_project_status_identity_shape.py ^
+  tests/test_v4332_release_contract.py
+if errorlevel 1 (echo. & echo [FAIL] HD12B focused gate failed & pause & exit /b 1)
+
+echo.
+echo [OK] HD12B EXPLICIT GROUNDING + CANONICAL VERIFICATION EVIDENCE PRODUCT INGRESS PASSED
+echo [INFO] Product reachability now owns explicit HD10C grounding and explicit HD10D evidence/review ingress while canonical execution remains exclusively owned by the existing normal product path.
+echo [INFO] STOP here: do not auto-admit HD10E, write LearnedBehaviorLibrary/Registry, or execute learned knowledge from the learning service.
+echo [INFO] Next validation: run Full Local Regression. If PASS, next allowed implementation domain is HD12C explicit HD10E admission + durable LearnedBehaviorLibrary knowledge installation using the existing derived Registry/SemanticIndex path.
+pause
+endlocal

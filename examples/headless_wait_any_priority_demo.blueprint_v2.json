@@ -1,0 +1,434 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.24.1 Headless WaitAny Priority Determinism Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "WaitAny priority mode can see template and multi-color conditions match in the same polling attempt; the high-priority multi-color condition must determine RecognitionResult, ActionTarget and dry-run input."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 280
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_res",
+      "spec": "resource.template_image",
+      "title": "模板资源：miss",
+      "position": {
+        "x": 0,
+        "y": -260
+      },
+      "params": {
+        "path": "assets/wait_any_missing.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "colors",
+      "spec": "resource.color_point_set",
+      "title": "颜色点集：hit",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "params": {
+        "space": "screen",
+        "points": [
+          {
+            "name": "anchor",
+            "x": 370,
+            "y": 213,
+            "color": "#F0AA5A"
+          },
+          {
+            "name": "guard_a",
+            "x": 384,
+            "y": 226,
+            "color": "#67D39E"
+          },
+          {
+            "name": "guard_b",
+            "x": 356,
+            "y": 202,
+            "color": "#2F80ED"
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_match",
+      "spec": "vision.template_match",
+      "title": "模板条件：低优先级同轮 hit",
+      "position": {
+        "x": 300,
+        "y": -220
+      },
+      "params": {
+        "threshold": 0.99,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_predicate",
+      "spec": "condition.from_recognition",
+      "title": "模板识别转条件",
+      "position": {
+        "x": 620,
+        "y": -220
+      },
+      "params": {
+        "min_score": 0.99,
+        "require_match": true,
+        "emit_action_target": true,
+        "coordinate_space": "source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "multi_color_match",
+      "spec": "vision.multi_color_match",
+      "title": "多点颜色条件：高优先级同轮 hit",
+      "position": {
+        "x": 300,
+        "y": 120
+      },
+      "params": {
+        "threshold": 0.99,
+        "tolerance": 4,
+        "match_mode": "all",
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "multi_color_predicate",
+      "spec": "condition.from_recognition",
+      "title": "多点颜色识别转条件",
+      "position": {
+        "x": 620,
+        "y": 120
+      },
+      "params": {
+        "min_score": 0.99,
+        "require_match": true,
+        "emit_action_target": true,
+        "coordinate_space": "source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_any",
+      "spec": "logic.wait_any",
+      "title": "Headless 等待任意条件",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "priority",
+        "timeout_ms": 200,
+        "interval_ms": 1,
+        "max_attempts": 3,
+        "condition_1_enabled": true,
+        "condition_1_name": "template_low_priority_hit",
+        "condition_1_type": "bool",
+        "condition_2_enabled": true,
+        "condition_2_name": "multi_color_high_priority_hit",
+        "condition_2_type": "bool",
+        "condition_3_enabled": false,
+        "condition_4_enabled": false,
+        "condition_5_enabled": false,
+        "condition_1_priority": 10,
+        "condition_2_priority": 90
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_wait_any",
+      "spec": "target.from_recognition",
+      "title": "WaitAny 识别转目标",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "offset_x": 0,
+        "offset_y": 0,
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "Dry-run 点击",
+      "position": {
+        "x": 1680,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1980,
+        "y": 0
+      },
+      "params": {
+        "message": "headless wait_any action target dry-run ok"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_safe",
+      "spec": "core.log",
+      "title": "日志：安全路径",
+      "position": {
+        "x": 1320,
+        "y": 200
+      },
+      "params": {
+        "message": "headless wait_any timeout safety: no input executed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_wait",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "wait_any",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_res",
+      "kind": "resource",
+      "src_node": "template_res",
+      "src_port": "template",
+      "dst_node": "template_match",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cap_template",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "template_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_result_predicate",
+      "kind": "data",
+      "src_node": "template_match",
+      "src_port": "result",
+      "dst_node": "template_predicate",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_colors",
+      "kind": "resource",
+      "src_node": "colors",
+      "src_port": "color_points",
+      "dst_node": "multi_color_match",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cap_multi_color",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "multi_color_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_multi_color_result_predicate",
+      "kind": "data",
+      "src_node": "multi_color_match",
+      "src_port": "result",
+      "dst_node": "multi_color_predicate",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_predicate_wait",
+      "kind": "data",
+      "src_node": "template_predicate",
+      "src_port": "result",
+      "dst_node": "wait_any",
+      "dst_port": "condition_1_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_multi_color_predicate_wait",
+      "kind": "data",
+      "src_node": "multi_color_predicate",
+      "src_port": "result",
+      "dst_node": "wait_any",
+      "dst_port": "condition_2_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_success_target",
+      "kind": "exec",
+      "src_node": "wait_any",
+      "src_port": "success",
+      "dst_node": "target_from_wait_any",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_timeout_safe",
+      "kind": "exec",
+      "src_node": "wait_any",
+      "src_port": "timeout",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_result_target",
+      "kind": "data",
+      "src_node": "wait_any",
+      "src_port": "recognition_result",
+      "dst_node": "target_from_wait_any",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_wait_any",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_safe",
+      "kind": "exec",
+      "src_node": "target_from_wait_any",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_wait_any",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

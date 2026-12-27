@@ -1,0 +1,2853 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Windows Trial · N-1 房间导航 + A-4 五轮 Boss",
+  "entry_node": "start",
+  "settings": {
+    "dry_run": true,
+    "real_input": false,
+    "real_perception": true,
+    "supervised_broad_desktop": true,
+    "run_timeout_ms": 240000,
+    "max_steps": 10000,
+    "run_budget_mode": "continuous",
+    "global_watcher_scheduler_enabled": true,
+    "state_machine": {
+      "initial_state": "navigation",
+      "default_scope": "navigation",
+      "scopes": [
+        {
+          "id": "combat",
+          "enabled": true
+        },
+        {
+          "id": "navigation",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "nav_gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Room Step Budget",
+      "position": {
+        "x": 285,
+        "y": 0
+      },
+      "params": {
+        "max_elapsed_ms": 235000,
+        "max_cycles": 48,
+        "max_dispatches": 512,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "route",
+      "spec": "vision.minimap_grid_route",
+      "title": "Minimap Grid Route",
+      "position": {
+        "x": 570,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "observe",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe Player Feet",
+      "position": {
+        "x": 855,
+        "y": 0
+      },
+      "params": {
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "profile_id": "player_overhead_foot_projection",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 1000,
+          "event_ttl_ms": 1000,
+          "state_ttl_ms": 1000,
+          "target_loss_tolerance_frames": 0,
+          "observers": [
+            {
+              "observer_id": "player_overhead_badge",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  235,
+                  40,
+                  210
+                ],
+                "tolerance": 22,
+                "min_pixels": 40,
+                "multi_instance": true,
+                "component_min_pixels": 40
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "player",
+                "entity_id": "player",
+                "scene_path": "",
+                "present_value": true,
+                "measurement_unit": "ratio",
+                "position_anchor": "center",
+                "position_offset_x": 0.0,
+                "position_offset_y": 72.0
+              }
+            }
+          ]
+        },
+        "required_fresh": true,
+        "require_strictly_newer_on_reentry": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "move",
+      "spec": "controller.continuous_move_to_task",
+      "title": "Move Feet To Doorway",
+      "position": {
+        "x": 1140,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "continuous_move_to",
+        "target_mode": "spatial_action_target",
+        "movement_plane": "xy",
+        "player_path": "player.position.x",
+        "player_y_path": "player.position.y",
+        "require_entity_evidence": true,
+        "require_scene_context": false,
+        "stop_radius": 22.0,
+        "axis_deadzone": 10.0,
+        "max_ticks": 120,
+        "max_duration_ms": 15000,
+        "pulse_ms": 65,
+        "arrival_confirmation_frames": 1,
+        "minimum_progress": 0.5,
+        "stuck_tick_limit": 10,
+        "max_direction_changes": 24
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Arrived",
+      "position": {
+        "x": 1425,
+        "y": 0
+      },
+      "params": {
+        "message": "五轮 Boss 已完成。核对战报和独立成绩。"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "Failed",
+      "position": {
+        "x": 1710,
+        "y": 0
+      },
+      "params": {
+        "reason": "N1_A4_WINDOWS_NAVIGATION_OR_COMBAT_ADMISSION_FAILED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_win",
+      "spec": "resource.window_binding",
+      "title": "Win",
+      "position": {
+        "x": 0,
+        "y": 210
+      },
+      "params": {
+        "resource_id": "win"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_cap",
+      "spec": "resource.capture_source",
+      "title": "Cap",
+      "position": {
+        "x": 285,
+        "y": 210
+      },
+      "params": {
+        "resource_id": "cap"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_ct",
+      "spec": "resource.capture_transport",
+      "title": "CapT",
+      "position": {
+        "x": 570,
+        "y": 210
+      },
+      "params": {
+        "resource_id": "cap_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_temp",
+      "spec": "resource.temporal_scene_profile",
+      "title": "Temp",
+      "position": {
+        "x": 855,
+        "y": 210
+      },
+      "params": {
+        "resource_id": "temporal"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_ctrl",
+      "spec": "resource.game_control_profile",
+      "title": "Ctrl",
+      "position": {
+        "x": 1140,
+        "y": 210
+      },
+      "params": {
+        "resource_id": "controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_pol",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "Pol",
+      "position": {
+        "x": 1425,
+        "y": 210
+      },
+      "params": {
+        "resource_id": "policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_out",
+      "spec": "resource.output_transport",
+      "title": "Out",
+      "position": {
+        "x": 1710,
+        "y": 210
+      },
+      "params": {
+        "resource_id": "output"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "res_mm",
+      "spec": "resource.minimap_grid_profile",
+      "title": "Minimap",
+      "position": {
+        "x": 0,
+        "y": 420
+      },
+      "params": {
+        "resource_id": "minimap_cfg"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cmp_right",
+      "spec": "logic.compare",
+      "title": "Dir == right",
+      "position": {
+        "x": 285,
+        "y": 420
+      },
+      "params": {
+        "operator": "==",
+        "right": "right",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "br_right",
+      "spec": "logic.branch",
+      "title": "Is right",
+      "position": {
+        "x": 570,
+        "y": 420
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "step_right",
+      "spec": "input.key_press",
+      "title": "Cross right Door",
+      "position": {
+        "x": 855,
+        "y": 420
+      },
+      "params": {
+        "key": "d",
+        "duration": 0.38
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cmp_left",
+      "spec": "logic.compare",
+      "title": "Dir == left",
+      "position": {
+        "x": 1140,
+        "y": 420
+      },
+      "params": {
+        "operator": "==",
+        "right": "left",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "br_left",
+      "spec": "logic.branch",
+      "title": "Is left",
+      "position": {
+        "x": 1425,
+        "y": 420
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "step_left",
+      "spec": "input.key_press",
+      "title": "Cross left Door",
+      "position": {
+        "x": 1710,
+        "y": 420
+      },
+      "params": {
+        "key": "a",
+        "duration": 0.38
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cmp_up",
+      "spec": "logic.compare",
+      "title": "Dir == up",
+      "position": {
+        "x": 0,
+        "y": 630
+      },
+      "params": {
+        "operator": "==",
+        "right": "up",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "br_up",
+      "spec": "logic.branch",
+      "title": "Is up",
+      "position": {
+        "x": 285,
+        "y": 630
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "step_up",
+      "spec": "input.key_press",
+      "title": "Cross up Door",
+      "position": {
+        "x": 570,
+        "y": 630
+      },
+      "params": {
+        "key": "w",
+        "duration": 0.38
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cmp_down",
+      "spec": "logic.compare",
+      "title": "Dir == down",
+      "position": {
+        "x": 855,
+        "y": 630
+      },
+      "params": {
+        "operator": "==",
+        "right": "down",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "br_down",
+      "spec": "logic.branch",
+      "title": "Is down",
+      "position": {
+        "x": 1140,
+        "y": 630
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "step_down",
+      "spec": "input.key_press",
+      "title": "Cross down Door",
+      "position": {
+        "x": 1425,
+        "y": 630
+      },
+      "params": {
+        "key": "s",
+        "duration": 0.38
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_set_combat",
+      "spec": "state.set",
+      "title": "Enter Combat",
+      "position": {
+        "x": 1710,
+        "y": 630
+      },
+      "params": {
+        "state_id": "combat",
+        "scope": "combat"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_goal",
+      "spec": "task.goal",
+      "title": "Combat Goal",
+      "position": {
+        "x": 0,
+        "y": 840
+      },
+      "params": {
+        "goal_name": "Combat",
+        "intent_kind": "combat"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_module",
+      "spec": "task.module_reference",
+      "title": "Pool Module",
+      "position": {
+        "x": 285,
+        "y": 840
+      },
+      "params": {
+        "module_id": "combat",
+        "module_kind": "combat",
+        "intent_kind": "combat",
+        "behavior": "加权动作池循环",
+        "idle_poll_ms": 25,
+        "reset_pool_on_stage_cycle": true,
+        "dry_run_only": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_invoke",
+      "spec": "task.capability_invocation",
+      "title": "Invoke Pool",
+      "position": {
+        "x": 570,
+        "y": 840
+      },
+      "params": {
+        "execute": true,
+        "dispatch_by_binding_kind": true,
+        "runner_managed_inflight": true,
+        "default_execution_mode": "continuous",
+        "allow_real_input": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_watch_clear",
+      "spec": "watcher.color_match",
+      "title": "Watch Clear",
+      "position": {
+        "x": 855,
+        "y": 840
+      },
+      "params": {
+        "coordinate_space": "window_client"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_watch_clear_points",
+      "spec": "resource.color_point_set",
+      "title": "Clear Points",
+      "position": {
+        "x": 1140,
+        "y": 840
+      },
+      "params": {
+        "points": [
+          {
+            "x": 28,
+            "y": 24,
+            "color": "#2DD95F"
+          }
+        ],
+        "space": "window_client"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_gate_clear",
+      "spec": "task.default_handoff",
+      "title": "Clear Handoff",
+      "position": {
+        "x": 1425,
+        "y": 840
+      },
+      "params": {
+        "trigger_mode": "watcher",
+        "stage_cycle_resolution": "goal_reached",
+        "stage_goal_predicate": {
+          "kind": "observation_matched",
+          "expected": true,
+          "max_age_ms": 2500
+        },
+        "stage_checkpoint_commit": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_ack_clear",
+      "spec": "input.key_press",
+      "title": "Ack Clear",
+      "position": {
+        "x": 1710,
+        "y": 840
+      },
+      "params": {
+        "key": "f8",
+        "duration": 0.035
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_ret_clear",
+      "spec": "task.default_return",
+      "title": "Return Clear",
+      "position": {
+        "x": 0,
+        "y": 1050
+      },
+      "params": {
+        "resume_default": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_res_pool",
+      "spec": "resource.weighted_action_pool",
+      "title": "Pool",
+      "position": {
+        "x": 285,
+        "y": 1050
+      },
+      "params": {
+        "resource_id": "skills"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_res_stk",
+      "spec": "resource.decision_profile_stack",
+      "title": "Stack",
+      "position": {
+        "x": 570,
+        "y": 1050
+      },
+      "params": {
+        "resource_id": "stk_a4_pool"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cb_res_pol",
+      "spec": "resource.strategy_optimization_policy",
+      "title": "OptPol",
+      "position": {
+        "x": 855,
+        "y": 1050
+      },
+      "params": {
+        "schema": "strategy_optimization_policy_v0_1",
+        "policy_id": "strategy.utility.beh_a4_pool",
+        "min_verified_episodes": 2,
+        "minimum_stable_window_ms": 0,
+        "max_history_per_signature": 64,
+        "reliability_first": true,
+        "reject_user_correction": true,
+        "require_downstream_consumption": false,
+        "require_binding_verified": false,
+        "cas_commit_required": true,
+        "bounded_promotion_demotion": true,
+        "recent_window_size": 4,
+        "promotion_min_recent_successes": 2,
+        "promotion_recent_reliability_floor": 0.75,
+        "demotion_consecutive_failures": 2,
+        "rehabilitation_consecutive_successes": 2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "expected",
+      "spec": "data.object_get",
+      "title": "过门预期房间",
+      "position": {
+        "x": 1140,
+        "y": 1050
+      },
+      "params": {
+        "path": "next_cell",
+        "missing_policy": "failure"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "after_door",
+      "spec": "core.wait",
+      "title": "等待过门画面",
+      "position": {
+        "x": 1425,
+        "y": 1050
+      },
+      "params": {
+        "seconds": 0.15
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "confirm",
+      "spec": "vision.minimap_grid_route",
+      "title": "新帧读取实际房间",
+      "position": {
+        "x": 1710,
+        "y": 1050
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "actual",
+      "spec": "data.object_get",
+      "title": "过门实际房间",
+      "position": {
+        "x": 0,
+        "y": 1260
+      },
+      "params": {
+        "path": "current_cell",
+        "missing_policy": "failure"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "same_room",
+      "spec": "logic.compare",
+      "title": "实际房间等于预期房间",
+      "position": {
+        "x": 285,
+        "y": 1260
+      },
+      "params": {
+        "operator": "==",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "room_gate",
+      "spec": "logic.branch",
+      "title": "只有精确过门才继续",
+      "position": {
+        "x": 570,
+        "y": 1260
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wrong_room",
+      "spec": "core.fail",
+      "title": "房间不符",
+      "position": {
+        "x": 855,
+        "y": 1260
+      },
+      "params": {
+        "reason": "N1_ROOM_TRANSITION_EXPECTATION_MISMATCH"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "rounds",
+      "spec": "variable.get",
+      "title": "读取已完成回合",
+      "position": {
+        "x": 1140,
+        "y": 1260
+      },
+      "params": {
+        "name": "boss_rounds",
+        "default": "0",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "returning",
+      "spec": "logic.compare",
+      "title": "已进入过战斗阶段",
+      "position": {
+        "x": 1425,
+        "y": 1260
+      },
+      "params": {
+        "right": "1",
+        "operator": ">=",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "entry_kind",
+      "spec": "logic.branch",
+      "title": "首次进入或受控恢复",
+      "position": {
+        "x": 1710,
+        "y": 1260
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "count_clear",
+      "spec": "variable.add",
+      "title": "计入本轮 Boss 击杀",
+      "position": {
+        "x": 0,
+        "y": 1470
+      },
+      "params": {
+        "name": "boss_rounds",
+        "delta": 1.0,
+        "initial": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "enough",
+      "spec": "logic.compare",
+      "title": "达到五轮验收",
+      "position": {
+        "x": 285,
+        "y": 1470
+      },
+      "params": {
+        "right": "5",
+        "operator": ">=",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done_gate",
+      "spec": "logic.branch",
+      "title": "继续下一轮或结束",
+      "position": {
+        "x": 570,
+        "y": 1470
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "reset_nav",
+      "spec": "logic.reset_minimap_route_state",
+      "title": "重置本轮导航访问记录",
+      "position": {
+        "x": 855,
+        "y": 1470
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "start_wait",
+      "spec": "core.wait",
+      "title": "等待下一局画面",
+      "position": {
+        "x": 1140,
+        "y": 1470
+      },
+      "params": {
+        "seconds": 0.25
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "nav_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_cont",
+      "kind": "exec",
+      "src_node": "nav_gate",
+      "src_port": "continue",
+      "dst_node": "route",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_fail",
+      "kind": "exec",
+      "src_node": "nav_gate",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true
+    },
+    {
+      "id": "e_gate_done",
+      "kind": "exec",
+      "src_node": "nav_gate",
+      "src_port": "completed",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_route_move",
+      "kind": "exec",
+      "src_node": "route",
+      "src_port": "route_ready",
+      "dst_node": "expected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_route_fail",
+      "kind": "exec",
+      "src_node": "route",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_obs_move",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "success",
+      "dst_node": "move",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_obs_fail",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_next",
+      "kind": "exec",
+      "src_node": "move",
+      "src_port": "success",
+      "dst_node": "cmp_right",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_fail",
+      "kind": "exec",
+      "src_node": "move",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_to",
+      "kind": "exec",
+      "src_node": "move",
+      "src_port": "timeout",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_cancelled",
+      "kind": "exec",
+      "src_node": "move",
+      "src_port": "cancelled",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_door",
+      "kind": "data",
+      "src_node": "route",
+      "src_port": "door_target",
+      "dst_node": "move",
+      "dst_port": "action_target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_mm_route",
+      "kind": "resource",
+      "src_node": "res_mm",
+      "src_port": "minimap_grid_profile",
+      "dst_node": "route",
+      "dst_port": "minimap_grid_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_cap_route",
+      "kind": "resource",
+      "src_node": "res_cap",
+      "src_port": "capture_source",
+      "dst_node": "route",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_cap_obs",
+      "kind": "resource",
+      "src_node": "res_cap",
+      "src_port": "capture_source",
+      "dst_node": "observe",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_ct_obs",
+      "kind": "resource",
+      "src_node": "res_ct",
+      "src_port": "capture_transport",
+      "dst_node": "observe",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_temp_obs",
+      "kind": "resource",
+      "src_node": "res_temp",
+      "src_port": "temporal_scene_profile",
+      "dst_node": "observe",
+      "dst_port": "temporal_scene_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_ctrl_move",
+      "kind": "resource",
+      "src_node": "res_ctrl",
+      "src_port": "game_control_profile",
+      "dst_node": "move",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_pol_move",
+      "kind": "resource",
+      "src_node": "res_pol",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "move",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_out_move",
+      "kind": "resource",
+      "src_node": "res_out",
+      "src_port": "output_transport",
+      "dst_node": "move",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_win_move",
+      "kind": "resource",
+      "src_node": "res_win",
+      "src_port": "window_binding",
+      "dst_node": "move",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_cmp_right",
+      "kind": "data",
+      "src_node": "route",
+      "src_port": "next_direction",
+      "dst_node": "cmp_right",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cmp_right_br",
+      "kind": "exec",
+      "src_node": "cmp_right",
+      "src_port": "success",
+      "dst_node": "br_right",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_cmp_right_br",
+      "kind": "data",
+      "src_node": "cmp_right",
+      "src_port": "result",
+      "dst_node": "br_right",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_br_right_ok",
+      "kind": "exec",
+      "src_node": "br_right",
+      "src_port": "true",
+      "dst_node": "step_right",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_br_right_no",
+      "kind": "exec",
+      "src_node": "br_right",
+      "src_port": "false",
+      "dst_node": "cmp_left",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_step_right_ok",
+      "kind": "exec",
+      "src_node": "step_right",
+      "src_port": "success",
+      "dst_node": "after_door",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_pol_step_right",
+      "kind": "resource",
+      "src_node": "res_pol",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "step_right",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_out_step_right",
+      "kind": "resource",
+      "src_node": "res_out",
+      "src_port": "output_transport",
+      "dst_node": "step_right",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_cmp_left",
+      "kind": "data",
+      "src_node": "route",
+      "src_port": "next_direction",
+      "dst_node": "cmp_left",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cmp_left_br",
+      "kind": "exec",
+      "src_node": "cmp_left",
+      "src_port": "success",
+      "dst_node": "br_left",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_cmp_left_br",
+      "kind": "data",
+      "src_node": "cmp_left",
+      "src_port": "result",
+      "dst_node": "br_left",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_br_left_ok",
+      "kind": "exec",
+      "src_node": "br_left",
+      "src_port": "true",
+      "dst_node": "step_left",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_br_left_no",
+      "kind": "exec",
+      "src_node": "br_left",
+      "src_port": "false",
+      "dst_node": "cmp_up",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_step_left_ok",
+      "kind": "exec",
+      "src_node": "step_left",
+      "src_port": "success",
+      "dst_node": "after_door",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_pol_step_left",
+      "kind": "resource",
+      "src_node": "res_pol",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "step_left",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_out_step_left",
+      "kind": "resource",
+      "src_node": "res_out",
+      "src_port": "output_transport",
+      "dst_node": "step_left",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_cmp_up",
+      "kind": "data",
+      "src_node": "route",
+      "src_port": "next_direction",
+      "dst_node": "cmp_up",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cmp_up_br",
+      "kind": "exec",
+      "src_node": "cmp_up",
+      "src_port": "success",
+      "dst_node": "br_up",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_cmp_up_br",
+      "kind": "data",
+      "src_node": "cmp_up",
+      "src_port": "result",
+      "dst_node": "br_up",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_br_up_ok",
+      "kind": "exec",
+      "src_node": "br_up",
+      "src_port": "true",
+      "dst_node": "step_up",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_br_up_no",
+      "kind": "exec",
+      "src_node": "br_up",
+      "src_port": "false",
+      "dst_node": "cmp_down",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_step_up_ok",
+      "kind": "exec",
+      "src_node": "step_up",
+      "src_port": "success",
+      "dst_node": "after_door",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_pol_step_up",
+      "kind": "resource",
+      "src_node": "res_pol",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "step_up",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_out_step_up",
+      "kind": "resource",
+      "src_node": "res_out",
+      "src_port": "output_transport",
+      "dst_node": "step_up",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_cmp_down",
+      "kind": "data",
+      "src_node": "route",
+      "src_port": "next_direction",
+      "dst_node": "cmp_down",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cmp_down_br",
+      "kind": "exec",
+      "src_node": "cmp_down",
+      "src_port": "success",
+      "dst_node": "br_down",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_cmp_down_br",
+      "kind": "data",
+      "src_node": "cmp_down",
+      "src_port": "result",
+      "dst_node": "br_down",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_br_down_ok",
+      "kind": "exec",
+      "src_node": "br_down",
+      "src_port": "true",
+      "dst_node": "step_down",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_br_down_no",
+      "kind": "exec",
+      "src_node": "br_down",
+      "src_port": "false",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_step_down_ok",
+      "kind": "exec",
+      "src_node": "step_down",
+      "src_port": "success",
+      "dst_node": "after_door",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_pol_step_down",
+      "kind": "resource",
+      "src_node": "res_pol",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "step_down",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_out_step_down",
+      "kind": "resource",
+      "src_node": "res_out",
+      "src_port": "output_transport",
+      "dst_node": "step_down",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_route_arrived",
+      "kind": "exec",
+      "src_node": "route",
+      "src_port": "arrived",
+      "dst_node": "rounds",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_e2",
+      "kind": "exec",
+      "src_node": "cb_set_combat",
+      "src_port": "success",
+      "dst_node": "cb_goal",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_e3",
+      "kind": "exec",
+      "src_node": "cb_goal",
+      "src_port": "success",
+      "dst_node": "cb_module",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_e4",
+      "kind": "exec",
+      "src_node": "cb_module",
+      "src_port": "success",
+      "dst_node": "cb_invoke",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_e5",
+      "kind": "exec",
+      "src_node": "cb_invoke",
+      "src_port": "dispatched",
+      "dst_node": "cb_gate_clear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_e6",
+      "kind": "exec",
+      "src_node": "cb_gate_clear",
+      "src_port": "released",
+      "dst_node": "count_clear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_e8",
+      "kind": "exec",
+      "src_node": "cb_ret_clear",
+      "src_port": "resume",
+      "dst_node": "cb_invoke",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_d_goal",
+      "kind": "data",
+      "src_node": "cb_goal",
+      "src_port": "active_goal",
+      "dst_node": "cb_invoke",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_d_mod",
+      "kind": "resource",
+      "src_node": "cb_module",
+      "src_port": "module_reference",
+      "dst_node": "cb_invoke",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_d_inf_c",
+      "kind": "data",
+      "src_node": "cb_invoke",
+      "src_port": "inflight_task",
+      "dst_node": "cb_gate_clear",
+      "dst_port": "default_dispatch",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_d_ho_c",
+      "kind": "data",
+      "src_node": "cb_gate_clear",
+      "src_port": "handoff",
+      "dst_node": "cb_ret_clear",
+      "dst_port": "handoff",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_ctrl",
+      "kind": "resource",
+      "src_node": "res_ctrl",
+      "src_port": "game_control_profile",
+      "dst_node": "cb_invoke",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_pol",
+      "kind": "resource",
+      "src_node": "res_pol",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "cb_invoke",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_out",
+      "kind": "resource",
+      "src_node": "res_out",
+      "src_port": "output_transport",
+      "dst_node": "cb_invoke",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_pool_mod",
+      "kind": "resource",
+      "src_node": "cb_res_pool",
+      "src_port": "weighted_action_pool",
+      "dst_node": "cb_module",
+      "dst_port": "weighted_action_pool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_stk_mod",
+      "kind": "resource",
+      "src_node": "cb_res_stk",
+      "src_port": "decision_profile_stack",
+      "dst_node": "cb_module",
+      "dst_port": "decision_profile_stack",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_opt_mod",
+      "kind": "resource",
+      "src_node": "cb_res_pol",
+      "src_port": "strategy_optimization_policy",
+      "dst_node": "cb_module",
+      "dst_port": "optimization_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_pol_ack",
+      "kind": "resource",
+      "src_node": "res_pol",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "cb_ack_clear",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_out_ack",
+      "kind": "resource",
+      "src_node": "res_out",
+      "src_port": "output_transport",
+      "dst_node": "cb_ack_clear",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_cap_wc",
+      "kind": "resource",
+      "src_node": "res_cap",
+      "src_port": "capture_source",
+      "dst_node": "cb_watch_clear",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_r_pts_wc",
+      "kind": "resource",
+      "src_node": "cb_watch_clear_points",
+      "src_port": "color_points",
+      "dst_node": "cb_watch_clear",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "cb_e7",
+      "kind": "exec",
+      "src_node": "cb_ack_clear",
+      "src_port": "success",
+      "dst_node": "reset_nav",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_route_minimap_result_expected",
+      "kind": "data",
+      "src_node": "route",
+      "src_port": "minimap_result",
+      "dst_node": "expected",
+      "dst_port": "value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_expected_success",
+      "kind": "exec",
+      "src_node": "expected",
+      "src_port": "success",
+      "dst_node": "observe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_step_right_failure",
+      "kind": "exec",
+      "src_node": "step_right",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_step_left_failure",
+      "kind": "exec",
+      "src_node": "step_left",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_step_up_failure",
+      "kind": "exec",
+      "src_node": "step_up",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_step_down_failure",
+      "kind": "exec",
+      "src_node": "step_down",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_after_door_success",
+      "kind": "exec",
+      "src_node": "after_door",
+      "src_port": "success",
+      "dst_node": "confirm",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "resource_res_mm_minimap_grid_profile_confirm",
+      "kind": "resource",
+      "src_node": "res_mm",
+      "src_port": "minimap_grid_profile",
+      "dst_node": "confirm",
+      "dst_port": "minimap_grid_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "resource_res_cap_capture_source_confirm",
+      "kind": "resource",
+      "src_node": "res_cap",
+      "src_port": "capture_source",
+      "dst_node": "confirm",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_confirm_route_ready",
+      "kind": "exec",
+      "src_node": "confirm",
+      "src_port": "route_ready",
+      "dst_node": "actual",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_confirm_arrived",
+      "kind": "exec",
+      "src_node": "confirm",
+      "src_port": "arrived",
+      "dst_node": "actual",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_confirm_minimap_result_actual",
+      "kind": "data",
+      "src_node": "confirm",
+      "src_port": "minimap_result",
+      "dst_node": "actual",
+      "dst_port": "value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_actual_value_same_room",
+      "kind": "data",
+      "src_node": "actual",
+      "src_port": "value",
+      "dst_node": "same_room",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_expected_value_same_room",
+      "kind": "data",
+      "src_node": "expected",
+      "src_port": "value",
+      "dst_node": "same_room",
+      "dst_port": "right_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_actual_success",
+      "kind": "exec",
+      "src_node": "actual",
+      "src_port": "success",
+      "dst_node": "same_room",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_same_room_success",
+      "kind": "exec",
+      "src_node": "same_room",
+      "src_port": "success",
+      "dst_node": "room_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_same_room_result_room_gate",
+      "kind": "data",
+      "src_node": "same_room",
+      "src_port": "result",
+      "dst_node": "room_gate",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_room_gate_true",
+      "kind": "exec",
+      "src_node": "room_gate",
+      "src_port": "true",
+      "dst_node": "nav_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_room_gate_false",
+      "kind": "exec",
+      "src_node": "room_gate",
+      "src_port": "false",
+      "dst_node": "wrong_room",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_rounds_value_returning",
+      "kind": "data",
+      "src_node": "rounds",
+      "src_port": "value",
+      "dst_node": "returning",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_rounds_success",
+      "kind": "exec",
+      "src_node": "rounds",
+      "src_port": "success",
+      "dst_node": "returning",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_returning_success",
+      "kind": "exec",
+      "src_node": "returning",
+      "src_port": "success",
+      "dst_node": "entry_kind",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_returning_result_entry_kind",
+      "kind": "data",
+      "src_node": "returning",
+      "src_port": "result",
+      "dst_node": "entry_kind",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_entry_kind_true",
+      "kind": "exec",
+      "src_node": "entry_kind",
+      "src_port": "true",
+      "dst_node": "cb_ret_clear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_entry_kind_false",
+      "kind": "exec",
+      "src_node": "entry_kind",
+      "src_port": "false",
+      "dst_node": "cb_set_combat",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_count_clear_success",
+      "kind": "exec",
+      "src_node": "count_clear",
+      "src_port": "success",
+      "dst_node": "enough",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_count_clear_value_enough",
+      "kind": "data",
+      "src_node": "count_clear",
+      "src_port": "value",
+      "dst_node": "enough",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_enough_success",
+      "kind": "exec",
+      "src_node": "enough",
+      "src_port": "success",
+      "dst_node": "done_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "data_enough_result_done_gate",
+      "kind": "data",
+      "src_node": "enough",
+      "src_port": "result",
+      "dst_node": "done_gate",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_done_gate_true",
+      "kind": "exec",
+      "src_node": "done_gate",
+      "src_port": "true",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_done_gate_false",
+      "kind": "exec",
+      "src_node": "done_gate",
+      "src_port": "false",
+      "dst_node": "cb_ack_clear",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_reset_nav_success",
+      "kind": "exec",
+      "src_node": "reset_nav",
+      "src_port": "success",
+      "dst_node": "start_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_start_wait_success",
+      "kind": "exec",
+      "src_node": "start_wait",
+      "src_port": "success",
+      "dst_node": "nav_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "resource_res_mm_minimap_grid_profile_reset_nav",
+      "kind": "resource",
+      "src_node": "res_mm",
+      "src_port": "minimap_grid_profile",
+      "dst_node": "reset_nav",
+      "dst_port": "minimap_grid_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_expected_failure",
+      "kind": "exec",
+      "src_node": "expected",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_confirm_failure",
+      "kind": "exec",
+      "src_node": "confirm",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_actual_failure",
+      "kind": "exec",
+      "src_node": "actual",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_same_room_failure",
+      "kind": "exec",
+      "src_node": "same_room",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_rounds_failure",
+      "kind": "exec",
+      "src_node": "rounds",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_returning_failure",
+      "kind": "exec",
+      "src_node": "returning",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_cb_invoke_failure",
+      "kind": "exec",
+      "src_node": "cb_invoke",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_cb_ack_clear_failure",
+      "kind": "exec",
+      "src_node": "cb_ack_clear",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_count_clear_failure",
+      "kind": "exec",
+      "src_node": "count_clear",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_enough_failure",
+      "kind": "exec",
+      "src_node": "enough",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_cb_gate_clear_skipped",
+      "kind": "exec",
+      "src_node": "cb_gate_clear",
+      "src_port": "skipped",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "exec_cb_ret_clear_finished",
+      "kind": "exec",
+      "src_node": "cb_ret_clear",
+      "src_port": "finished",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "win",
+      "resource_type": "window_binding",
+      "name": "DungeonWindow",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:dungeon",
+        "title_match": {
+          "mode": "exact",
+          "value": "Koyori N-1 + A-4 Dungeon Trial"
+        },
+        "process_executable": "python.exe",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "cap",
+      "resource_type": "capture_source",
+      "name": "DungeonCapture",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:dungeon",
+        "source_kind": "window_client",
+        "coordinate_space": "window_client",
+        "provider_id": "wgc_window",
+        "source": "wgc_window",
+        "window_binding_id": "window_binding:dungeon",
+        "roi": {
+          "unit": "normalized",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "cap_transport",
+      "resource_type": "capture_transport",
+      "name": "DungeonCaptureTransport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:dungeon",
+        "provider_id": "wgc_window",
+        "enabled": true,
+        "fallback_policy": "none",
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "temporal",
+      "resource_type": "temporal_scene_profile",
+      "name": "NavTemporal",
+      "value": {
+        "schema_version": "temporal_scene_state_profile_v0_1",
+        "enabled": true,
+        "association_distance_px": 48.0,
+        "replacement_distance_px": 160.0,
+        "loss_tolerance_frames": 0,
+        "max_retained_age_ms": 750,
+        "allow_spatial_reassociation": true,
+        "reset_on_source_identity_change": true,
+        "selection_policy": "sticky_confidence_continuity"
+      },
+      "note": ""
+    },
+    {
+      "id": "controls",
+      "resource_type": "game_control_profile",
+      "name": "WASD",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "default_wasd_keyboard",
+        "display_name": "Default WASD Keyboard",
+        "bindings": [
+          {
+            "semantic_action": "move_up",
+            "device_type": "keyboard",
+            "binding": "w",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "vertical_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_down",
+            "device_type": "keyboard",
+            "binding": "s",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "vertical_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_left",
+            "device_type": "keyboard",
+            "binding": "a",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_right",
+            "device_type": "keyboard",
+            "binding": "d",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "attack",
+            "device_type": "keyboard",
+            "binding": "j",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "interact",
+            "device_type": "keyboard",
+            "binding": "e",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "dodge",
+            "device_type": "keyboard",
+            "binding": "space",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "open_inventory",
+            "device_type": "keyboard",
+            "binding": "i",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "open_menu",
+            "device_type": "keyboard",
+            "binding": "esc",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "use_potion",
+            "device_type": "keyboard",
+            "binding": "h",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "DungeonPolicy",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "dungeon_nav_policy",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "window_binding_id": "window_binding:dungeon",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "key_down",
+          "key_up",
+          "key_press"
+        ],
+        "allowed_coordinate_spaces": [
+          "window_client",
+          "screen"
+        ],
+        "max_actions": 6500,
+        "max_total_duration_ms": 240000,
+        "max_target_age_ms": 10000,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001",
+        "max_actions_per_second": 64,
+        "max_action_burst": 64
+      },
+      "note": ""
+    },
+    {
+      "id": "output",
+      "resource_type": "output_transport",
+      "name": "DungeonOutput",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:dungeon",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {
+          "foreground_activation_mode": "if_needed",
+          "foreground_settle_ms": 50,
+          "post_action_pause_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "minimap_cfg",
+      "resource_type": "minimap_grid_profile",
+      "name": "DungeonMinimap",
+      "value": {
+        "schema_version": "minimap_grid_profile_v1",
+        "rows": 3,
+        "cols": 3,
+        "roi": {
+          "x": 580,
+          "y": 12,
+          "width": 120,
+          "height": 120,
+          "unit": "pixel",
+          "coordinate_space": "window_client"
+        },
+        "cell_inset_ratio": 0.15,
+        "player_markers": [
+          {
+            "color": "#00E5FF",
+            "tolerance": 24,
+            "min_ratio": 0.05
+          }
+        ],
+        "target_markers": [
+          {
+            "color": "#EB3737",
+            "tolerance": 24,
+            "min_ratio": 0.05
+          }
+        ],
+        "room_markers": [
+          {
+            "color": "#466996",
+            "tolerance": 24,
+            "min_ratio": 0.05
+          }
+        ],
+        "explicit_edges": [],
+        "blocked_edges": [
+          [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        "goal_mode": "target_marker",
+        "fixed_target_cell": null,
+        "fallback_explore_unvisited": false,
+        "door_targets_by_direction": {
+          "right": {
+            "x": 620.0,
+            "y": 260.0,
+            "coordinate_space": "window_client"
+          },
+          "left": {
+            "x": 100.0,
+            "y": 260.0,
+            "coordinate_space": "window_client"
+          },
+          "up": {
+            "x": 360.0,
+            "y": 165.0,
+            "coordinate_space": "window_client"
+          },
+          "down": {
+            "x": 360.0,
+            "y": 385.0,
+            "coordinate_space": "window_client"
+          }
+        },
+        "door_target_max_age_ms": 10000
+      },
+      "note": ""
+    },
+    {
+      "id": "skills",
+      "resource_type": "weighted_action_pool",
+      "name": "ActionPool",
+      "value": {
+        "schema_version": "weighted_action_pool_v1",
+        "actions": [
+          {
+            "action_id": "1",
+            "name": "技能 1",
+            "enabled": true,
+            "weight": 10.0,
+            "key": "1",
+            "semantic_action": "",
+            "cooldown_ms": 150,
+            "hold_ms": 18,
+            "wait_ms": 45
+          },
+          {
+            "action_id": "2",
+            "name": "技能 2",
+            "enabled": true,
+            "weight": 10.0,
+            "key": "2",
+            "semantic_action": "",
+            "cooldown_ms": 220,
+            "hold_ms": 18,
+            "wait_ms": 45
+          },
+          {
+            "action_id": "3",
+            "name": "技能 3",
+            "enabled": true,
+            "weight": 10.0,
+            "key": "3",
+            "semantic_action": "",
+            "cooldown_ms": 350,
+            "hold_ms": 18,
+            "wait_ms": 45
+          },
+          {
+            "action_id": "4",
+            "name": "技能 4",
+            "enabled": true,
+            "weight": 10.0,
+            "key": "4",
+            "semantic_action": "",
+            "cooldown_ms": 700,
+            "hold_ms": 18,
+            "wait_ms": 45
+          },
+          {
+            "action_id": "5",
+            "name": "技能 5",
+            "enabled": true,
+            "weight": 10.0,
+            "key": "5",
+            "semantic_action": "",
+            "cooldown_ms": 1000,
+            "hold_ms": 18,
+            "wait_ms": 45
+          },
+          {
+            "action_id": "6",
+            "name": "技能 6",
+            "enabled": true,
+            "weight": 10.0,
+            "key": "6",
+            "semantic_action": "",
+            "cooldown_ms": 1500,
+            "hold_ms": 18,
+            "wait_ms": 45
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "beh_a4_pool",
+      "resource_type": "behavior_profile",
+      "name": "BehaviorProfile beh_a4_pool",
+      "value": {
+        "schema_version": "behavior_profile_v0_1",
+        "profile_id": "beh_a4_pool",
+        "display_name": "BehaviorProfile beh_a4_pool",
+        "scope": {
+          "phase_id": "combat"
+        },
+        "default_candidate_ttl_ms": 60000,
+        "candidate_rules": [
+          {
+            "rule_id": "poke_small_skills",
+            "conditions": [
+              {
+                "path": "facts.orchestrator_stage_ready",
+                "operator": "truthy"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "combat",
+              "semantic_kind": "combat",
+              "priority": 30,
+              "utility": 50,
+              "dedupe_key": "stage:poke_small_skills",
+              "payload": {
+                "action_pool_params": {
+                  "enabled_action_ids": ["1", "2", "3"],
+                  "weight_overrides": {
+                    "1": 1000,
+                    "2": 500,
+                    "3": 100
+                  }
+                }
+              },
+              "strategy_decision_context": {
+                "schema": "strategy_decision_context_v0_1",
+                "memory_scope_id": "n1_a4_windows_dungeon_trial_v1",
+                "strategy_set_revision": "a4-pool:v1",
+                "approved_strategy_ids": [
+                  "poke_small_skills",
+                  "burst_cd_priority"
+                ],
+                "scope_source": {
+                  "kind": "saved_blueprint",
+                  "source_id": "beh_a4_pool",
+                  "revision": "1"
+                },
+                "strategy_id": "poke_small_skills"
+              },
+              "strategy_utility_policy": {
+                "policy_id": "strategy.utility.beh_a4_pool",
+                "max_abs_delta": 25,
+                "min_verified_episodes": 2,
+                "evidence_saturation_episodes": 2,
+                "state_bias": 5,
+                "enable_peer_calibration": true,
+                "enable_duration_efficiency": true,
+                "max_efficiency_delta": 12,
+                "min_efficiency_reliability_floor": 0.75,
+                "efficiency_deadband_ratio": 0.1
+              }
+            }
+          },
+          {
+            "rule_id": "burst_cd_priority",
+            "conditions": [
+              {
+                "path": "facts.orchestrator_stage_ready",
+                "operator": "truthy"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "combat",
+              "semantic_kind": "combat",
+              "priority": 30,
+              "utility": 48,
+              "dedupe_key": "stage:burst_cd_priority",
+              "payload": {
+                "action_pool_params": {
+                  "enabled_action_ids": ["4", "5", "6"],
+                  "weight_overrides": {
+                    "6": 1000,
+                    "5": 500,
+                    "4": 200
+                  }
+                }
+              },
+              "strategy_decision_context": {
+                "schema": "strategy_decision_context_v0_1",
+                "memory_scope_id": "n1_a4_windows_dungeon_trial_v1",
+                "strategy_set_revision": "a4-pool:v1",
+                "approved_strategy_ids": [
+                  "poke_small_skills",
+                  "burst_cd_priority"
+                ],
+                "scope_source": {
+                  "kind": "saved_blueprint",
+                  "source_id": "beh_a4_pool",
+                  "revision": "1"
+                },
+                "strategy_id": "burst_cd_priority"
+              },
+              "strategy_utility_policy": {
+                "policy_id": "strategy.utility.beh_a4_pool",
+                "max_abs_delta": 25,
+                "min_verified_episodes": 2,
+                "evidence_saturation_episodes": 2,
+                "state_bias": 5,
+                "enable_peer_calibration": true,
+                "enable_duration_efficiency": true,
+                "max_efficiency_delta": 12,
+                "min_efficiency_reliability_floor": 0.75,
+                "efficiency_deadband_ratio": 0.1
+              }
+            }
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "stk_a4_pool",
+      "resource_type": "decision_profile_stack",
+      "name": "DecisionProfileStack stk_a4_pool",
+      "value": {
+        "schema_version": "decision_profile_stack_v0_1",
+        "stack_id": "stk_a4_pool",
+        "display_name": "DecisionProfileStack stk_a4_pool",
+        "scope": {
+          "phase_id": "combat"
+        },
+        "selection_mode": "most_specific_per_kind",
+        "profile_bindings": [
+          {
+            "binding_id": "binding:beh_a4_pool",
+            "profile_kind": "behavior_profile",
+            "profile_resource_id": "beh_a4_pool",
+            "scope": {
+              "phase_id": "combat"
+            },
+            "priority": 10,
+            "enabled": true
+          }
+        ]
+      },
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [
+    {
+      "id": "cb_w_clear",
+      "name": "Clear Watcher",
+      "enabled": true,
+      "watch_node": "cb_watch_clear",
+      "action": "handoff",
+      "target_node": "cb_gate_clear",
+      "priority": 50,
+      "scope": "combat",
+      "interval_ms": 100,
+      "stable_hits": 1,
+      "cooldown_ms": 60,
+      "rearm_on_disappear": true,
+      "max_event_age_ms": 1000,
+      "startup_policy": "with_run",
+      "note": ""
+    }
+  ],
+  "meta": {
+    "strategy_memory_scope_id": "n1_a4_windows_dungeon_trial_v1"
+  }
+}

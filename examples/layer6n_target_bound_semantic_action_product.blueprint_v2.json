@@ -1,0 +1,687 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Layer 6N Target-bound Semantic Action Saved Blueprint Product Slice",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 48,
+    "dry_run": true,
+    "real_input": false,
+    "run_timeout_ms": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe two same-class targets",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "params": {
+        "source_id": "layer6n_target_bound_scene",
+        "required_fresh": true
+      },
+      "enabled": true,
+      "note": "Host provides ordinary fresh SceneState only.",
+      "ui": {}
+    },
+    {
+      "id": "behavior_resource",
+      "spec": "resource.behavior_profile",
+      "title": "Layer6N target-bound behavior",
+      "position": {
+        "x": 390,
+        "y": 220
+      },
+      "params": {
+        "resource_id": "behavior_layer6n_target_bound"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "stack_resource",
+      "spec": "resource.decision_profile_stack",
+      "title": "Layer6N decision stack",
+      "position": {
+        "x": 390,
+        "y": 340
+      },
+      "params": {
+        "resource_id": "decision_stack_layer6n_target_bound"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls",
+      "spec": "resource.game_control_profile",
+      "title": "Layer6N semantic controls",
+      "position": {
+        "x": 990,
+        "y": 300
+      },
+      "params": {
+        "resource_id": "game_controls_layer6n_target_bound"
+      },
+      "enabled": true,
+      "note": "Semantic mapping only; no physical-input authority.",
+      "ui": {}
+    },
+    {
+      "id": "decision_stack",
+      "spec": "orchestrator.contextual_decision_profile_stack",
+      "title": "Select exact target candidate",
+      "position": {
+        "x": 500,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "Arbitrate same-class targets",
+      "position": {
+        "x": 740,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "admission",
+      "spec": "orchestrator.intent_dispatch_admission",
+      "title": "Materialize bound semantic request",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "require_latest_priority_revalidation": true,
+        "max_source_frame_age_ms": 0,
+        "max_issue_source_frame_age_ms": 0,
+        "max_revalidated_source_frame_age_ms": 0,
+        "max_scene_observation_age_ms": 0,
+        "max_target_revalidation_delta_px": 4
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "attack",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "Execute admitted attack on bound target",
+      "position": {
+        "x": 1240,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action_mode": "admitted_request",
+        "semantic_action": "attack",
+        "verification_path": "hp",
+        "verification_operator": "lt",
+        "verification_expected": 100,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 1500,
+        "required_newer_scene": true,
+        "press_ms": 30,
+        "post_action_verify_attempts": 2,
+        "post_action_verify_interval_ms": 0,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 250,
+          "heartbeat_timeout_ms": 600,
+          "progress_timeout_ms": 1000,
+          "task_deadline_ms": 1500
+        }
+      },
+      "enabled": true,
+      "note": "Semantic action and target-aware verification come from the admitted request; authored values are fallback shape only.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {
+        "x": 1500,
+        "y": 0
+      },
+      "params": {
+        "message": "Layer6N target-bound semantic action verified"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Failed",
+      "position": {
+        "x": 1500,
+        "y": 160
+      },
+      "params": {
+        "message": "Layer6N target-bound semantic action failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "Layer6N Explicit Dry-run OutputTransport",
+      "position": {
+        "x": 220,
+        "y": 520
+      },
+      "params": {
+        "resource_id": "output_transport_layer6n"
+      },
+      "enabled": true,
+      "note": "Explicit current OutputTransport authority.",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_stack",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "decision_stack",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failure",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_stack_arbiter",
+      "kind": "exec",
+      "src_node": "decision_stack",
+      "src_port": "success",
+      "dst_node": "arbiter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_stack_failure",
+      "kind": "exec",
+      "src_node": "decision_stack",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_selected",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "selected",
+      "dst_node": "admission",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_kept",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "kept_active",
+      "dst_node": "admission",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_none",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "no_candidate",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_failure",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_semantic",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "semantic_admitted",
+      "dst_node": "attack",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_rejected",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "rejected",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_failure",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_attack_success",
+      "kind": "exec",
+      "src_node": "attack",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_attack_failure",
+      "kind": "exec",
+      "src_node": "attack",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_attack_cancelled",
+      "kind": "exec",
+      "src_node": "attack",
+      "src_port": "cancelled",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_attack_timeout",
+      "kind": "exec",
+      "src_node": "attack",
+      "src_port": "timeout",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_stack",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "decision_stack",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_stack",
+      "kind": "resource",
+      "src_node": "stack_resource",
+      "src_port": "decision_profile_stack",
+      "dst_node": "decision_stack",
+      "dst_port": "decision_profile_stack",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "candidates",
+      "dst_node": "arbiter",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_fresh",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_arbiter",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "arbiter",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "admission",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_revision",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "arbitration_revision",
+      "dst_node": "admission",
+      "dst_port": "arbitration_revision",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_admission",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "admission",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_revalidation",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "revalidation_context",
+      "dst_node": "admission",
+      "dst_port": "decision_profile_revalidation_context",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_semantic_request",
+      "kind": "data",
+      "src_node": "admission",
+      "src_port": "semantic_action_request",
+      "dst_node": "attack",
+      "dst_port": "semantic_action_request",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "attack",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "attack",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "behavior_layer6n_target_bound",
+      "resource_type": "behavior_profile",
+      "name": "Layer6N target-bound attack behavior",
+      "value": {
+        "schema_version": "behavior_profile_v0_1",
+        "profile_id": "behavior:layer6n_target_bound_attack",
+        "display_name": "Layer6N exact target attack",
+        "scope": {},
+        "default_candidate_ttl_ms": 900,
+        "candidate_rules": [
+          {
+            "rule_id": "attack_each_visible_enemy",
+            "for_each": {
+              "path": "entities",
+              "as": "entity",
+              "where": [
+                {
+                  "path": "entity.role",
+                  "operator": "eq",
+                  "value": "enemy"
+                },
+                {
+                  "path": "entity.visible",
+                  "operator": "truthy"
+                }
+              ]
+            },
+            "candidate": {
+              "intent_kind": "semantic.attack",
+              "semantic_kind": "combat",
+              "priority": {
+                "$scene": "entity.intent_priority"
+              },
+              "utility": 0,
+              "confidence": {
+                "$scene": "entity.confidence"
+              },
+              "payload": {
+                "semantic_action": "attack",
+                "verification": {
+                  "scope": "bound_target",
+                  "path": "hp",
+                  "operator": "lt_before",
+                  "expected": null,
+                  "required_fresh": true
+                }
+              }
+            }
+          },
+          {
+            "rule_id": "interrupt_on_visible_danger",
+            "for_each": {
+              "path": "entities",
+              "as": "entity",
+              "where": [
+                {
+                  "path": "entity.role",
+                  "operator": "eq",
+                  "value": "danger"
+                },
+                {
+                  "path": "entity.visible",
+                  "operator": "truthy"
+                }
+              ]
+            },
+            "candidate": {
+              "intent_kind": "safety.evade",
+              "semantic_kind": "safety",
+              "priority": {
+                "$scene": "entity.intent_priority"
+              },
+              "utility": 0,
+              "confidence": {
+                "$scene": "entity.confidence"
+              },
+              "payload": {
+                "interrupt_reason": "visible_danger"
+              }
+            }
+          }
+        ]
+      },
+      "note": "Decision-only saved policy. Target binding is derived from current SceneState entity identity; visible danger can preempt the attack through the same DecisionProfileStack."
+    },
+    {
+      "id": "decision_stack_layer6n_target_bound",
+      "resource_type": "decision_profile_stack",
+      "name": "Layer6N target-bound decision stack",
+      "value": {
+        "schema_version": "decision_profile_stack_v0_1",
+        "stack_id": "decision_profile_stack:layer6n_target_bound",
+        "display_name": "Layer6N target-bound stack",
+        "scope": {},
+        "selection_mode": "most_specific_per_kind",
+        "profile_bindings": [
+          {
+            "binding_id": "behavior:layer6n_target_bound",
+            "profile_kind": "behavior_profile",
+            "profile_resource_id": "behavior_layer6n_target_bound",
+            "scope": {},
+            "priority": 10,
+            "enabled": true
+          }
+        ]
+      },
+      "note": "Selects saved BehaviorProfile only; owns no execution authority."
+    },
+    {
+      "id": "game_controls_layer6n_target_bound",
+      "resource_type": "game_control_profile",
+      "name": "Layer6N attack semantic mapping",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "controls:layer6n_target_bound",
+        "display_name": "Layer6N target-bound test controls",
+        "bindings": [
+          {
+            "semantic_action": "attack",
+            "device_type": "keyboard",
+            "binding": "j",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "combat",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": "No permission; only semantic-to-physical mapping."
+    },
+    {
+      "id": "output_transport_layer6n",
+      "resource_type": "output_transport",
+      "name": "Layer6N Explicit Dry-run OutputTransport",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:layer6n_dry_run",
+        "backend_id": "dry_run",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Historical fixture migrated to explicit dry-run OutputTransport."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": {},
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "purpose": "layer6n_saved_blueprint_target_bound_semantic_action_product_slice",
+    "primary_state_delta": "normal_saved_behavior_profile_declares_entity_bound_semantic_action_and_bound_target_verification_through_standard_compiler_unique_runner",
+    "product_path": "Saved Blueprint v2 -> standard compiler -> RuntimePlan -> unique Runner",
+    "real_input_default": false,
+    "benchmark_specific_runtime_branch": false,
+    "second_runner": false,
+    "layer6n_dynamic_target_lifecycle": "same_saved_blueprint_revalidates_move_disappear_replace_and_higher_priority_interrupt_before_issue"
+  }
+}

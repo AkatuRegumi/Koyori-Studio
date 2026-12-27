@@ -1,0 +1,341 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "G5 Evidence Gate UI — DXGI GPU Read-only",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 360000,
+    "max_steps": 24000,
+    "description": "UI-driven read-only evidence sampling with a monotonic 305-second normal-completion gate. Keep Input Live Test disabled: real capture is authorized by the CaptureTransport resource. Any capture/SceneState/wait failure remains an unhandled failure terminal."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start UI Evidence Run",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "Use normal Run with Input Live Test OFF. CaptureTransport still performs real read-only GPU capture.",
+      "ui": {}
+    },
+    {
+      "id": "gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Bounded Evidence Sampling",
+      "position": {
+        "x": 230,
+        "y": 0
+      },
+      "params": {
+        "max_cycles": 10000,
+        "max_dispatches": 0,
+        "max_elapsed_ms": 305000
+      },
+      "enabled": true,
+      "note": "Normal completion is governed by monotonic elapsed time; max_cycles is only a fail-safe ceiling.",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "GPU Observer SceneState (DXGI)",
+      "position": {
+        "x": 500,
+        "y": 0
+      },
+      "params": {
+        "source_id": "g5_evidence_gate_dxgi_scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:g5_evidence_dxgi_output",
+        "observer_profile_id": "observer_profile:g5_evidence_gate_gpu",
+        "perception_profile": {}
+      },
+      "enabled": true,
+      "note": "Consumes the declarative ObserverProfile resource. Capture backend remains a resource selection.",
+      "ui": {}
+    },
+    {
+      "id": "wait",
+      "spec": "core.wait",
+      "title": "Evidence Sample Interval",
+      "position": {
+        "x": 790,
+        "y": 0
+      },
+      "params": {
+        "seconds": 0.08
+      },
+      "enabled": true,
+      "note": "80 ms product sampling remains unchanged; the gate closes by monotonic elapsed time, not assumed cycle duration.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Evidence Run Complete",
+      "position": {
+        "x": 1040,
+        "y": -70
+      },
+      "params": {
+        "message": "G5 Evidence Gate DXGI UI 305-second time-bounded sampling completed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_source_resource",
+      "spec": "resource.capture_source",
+      "title": "CaptureSource Resource",
+      "position": {
+        "x": 250,
+        "y": 230
+      },
+      "params": {
+        "resource_id": "capture_source_g5_evidence_dxgi",
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "Formal saved CaptureSource resource.",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "DXGI CaptureTransport Resource",
+      "position": {
+        "x": 500,
+        "y": 230
+      },
+      "params": {
+        "resource_id": "capture_transport_g5_evidence_dxgi"
+      },
+      "enabled": true,
+      "note": "Only this resource selects WGC or DXGI.",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_gate",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_scene",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "continue",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_done",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "completed",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_wait",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_gate",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_transport",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "capture_source_g5_evidence_dxgi",
+      "resource_type": "capture_source",
+      "name": "G5 Evidence Gate DXGI CaptureSource",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:g5_evidence_dxgi_output",
+        "source_kind": "virtual_desktop",
+        "window_binding_id": "",
+        "coordinate_space": "screen",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": "Move the browser probe onto the selected output before starting the UI run."
+    },
+    {
+      "id": "capture_transport_g5_evidence_dxgi",
+      "resource_type": "capture_transport",
+      "name": "G5 Evidence Gate DXGI GPU CaptureTransport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:g5_evidence_dxgi_gpu",
+        "provider_id": "native_dxgi_gpu_surface",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "native_dxgi_gpu_surface_profile_v0_1",
+          "host_executable": "native/capture_host_dxgi_gpu/bin/Release/automation_capture_host_dxgi_gpu.exe",
+          "output_index": 0,
+          "first_frame_timeout_ms": 5000,
+          "max_frame_wait_ms": 750,
+          "command_timeout_ms": 7000,
+          "surface_ttl_ms": 5000,
+          "max_host_surfaces": 4,
+          "require_gpu_only": true
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": "Edit output_index in the resource Inspector only when the probe is on another display."
+    },
+    {
+      "id": "observer_profile:g5_evidence_gate_gpu",
+      "resource_type": "observer_profile",
+      "name": "G5 Evidence Gate backend-neutral GPU ObserverProfile",
+      "value": {
+        "schema_version": "unified_perception_profile_v0_2",
+        "source_id": "g5_evidence_gate_dxgi",
+        "coordinate_space": "screen",
+        "frame_max_age_ms": 2000,
+        "event_ttl_ms": 2000,
+        "state_ttl_ms": 2000,
+        "target_loss_tolerance_frames": 0,
+        "minimum_confidence": 0.0,
+        "observation_mode": "observer_scene",
+        "observers": [
+          {
+            "observer_id": "g5_evidence_target_gpu",
+            "observer_type": "rgb_color_region",
+            "enabled": true,
+            "params": {
+              "target_rgb": [
+                34,
+                211,
+                238
+              ],
+              "tolerance": 10,
+              "min_pixels": 1000
+            },
+            "output": {
+              "kind": "entity_position",
+              "entity_role": "target",
+              "entity_id": "g5_evidence_target"
+            }
+          },
+          {
+            "observer_id": "g5_evidence_coverage_gpu",
+            "observer_type": "rgb_region_coverage",
+            "enabled": true,
+            "params": {
+              "target_rgb": [
+                34,
+                211,
+                238
+              ],
+              "tolerance": 10,
+              "sample_region": {
+                "x": 0,
+                "y": 0,
+                "width": 16384,
+                "height": 16384
+              }
+            },
+            "output": {
+              "kind": "scalar_measurement",
+              "scene_path": "measurements.g5_evidence_coverage",
+              "measurement_unit": "ratio"
+            }
+          }
+        ],
+        "diagnostics": {
+          "telemetry": {
+            "enabled": true,
+            "schema_version": "perception_telemetry_profile_v0_1",
+            "sample_every_n_cycles": 5,
+            "warmup_cycle_count": 10,
+            "raw_cycle_record_limit": 256,
+            "rolling_window_size": 1024,
+            "max_runtime_events": 256,
+            "max_per_observer_records_per_cycle": 4,
+            "include_per_observer_spans": true,
+            "include_bus_spans": true,
+            "include_evidence_counts": true,
+            "minimum_samples_for_p95": 100,
+            "minimum_samples_for_p99": 500,
+            "percentile_method": "nearest_rank"
+          }
+        },
+        "profile_id": "observer_profile:g5_evidence_gate_gpu"
+      },
+      "enabled": true,
+      "note": "Observer list is identical to the WGC blueprint; only source coordinates differ."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "g5_evidence_gate_ui_readonly",
+    "evidence_only_asset": true,
+    "capture_backend": "dxgi",
+    "resource_node_path": true,
+    "observer_profile_resource": true,
+    "whole_frame_cpu_readback": false,
+    "real_input": false,
+    "runner_hotpath_changed": false,
+    "page_title_match": "Automation Studio G5 Evidence Gate",
+    "expected_scalar_readback_bytes_per_cycle": 72,
+    "operator_stop_supported": true
+  }
+}

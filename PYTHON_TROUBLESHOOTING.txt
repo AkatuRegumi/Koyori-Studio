@@ -1,0 +1,21 @@
+Automation Studio V4.9.1.2 Python launcher notes
+
+If scripts say Python was not found, try these in cmd:
+
+  py -3 --version
+  python --version
+  .venv\Scripts\python.exe --version
+
+Preferred order used by the scripts:
+  1. .venv\Scripts\python.exe
+  2. py -3
+  3. python
+
+If none works, install Python 3.10+ from python.org and enable:
+  - py launcher
+  - Add Python to PATH
+
+Use:
+  setup_clean_keep_open.bat
+then:
+  run_all_debug_to_log.bat

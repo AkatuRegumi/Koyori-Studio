@@ -1,0 +1,624 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "折光哨站 · 纯像素视角与避险",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "max_steps": 2000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始像素演练",
+      "position": {
+        "x": 0.0,
+        "y": 300.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "有界观察循环",
+      "position": {
+        "x": 320.0,
+        "y": 300.0
+      },
+      "params": {
+        "max_cycles": 144,
+        "max_dispatches": 144,
+        "max_elapsed_ms": 60000
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "observe",
+      "spec": "orchestrator.scene_state_source",
+      "title": "本帧像素观测",
+      "position": {
+        "x": 690.0,
+        "y": 300.0
+      },
+      "params": {
+        "required_fresh": true,
+        "require_strictly_newer_on_reentry": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "camera",
+      "spec": "control.camera_navigation_step",
+      "title": "相机对齐与走位",
+      "position": {
+        "x": 1080.0,
+        "y": 300.0
+      },
+      "params": {
+        "gain_x": 0.8,
+        "gain_y": 0.8,
+        "deadzone_px": 12,
+        "max_step_px": 160,
+        "far_area": 0.0035,
+        "near_area": 0.008
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "turn",
+      "spec": "input.mouse_move_relative",
+      "title": "调整偏航与俯仰",
+      "position": {
+        "x": 1520.0,
+        "y": 0.0
+      },
+      "params": {
+        "steps": 4,
+        "step_interval_ms": 8
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "advance",
+      "spec": "input.key_press",
+      "title": "推进",
+      "position": {
+        "x": 1520.0,
+        "y": 300.0
+      },
+      "params": {
+        "key": "w",
+        "duration": 0.135
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "retreat",
+      "spec": "input.key_press",
+      "title": "后撤",
+      "position": {
+        "x": 1520.0,
+        "y": 600.0
+      },
+      "params": {
+        "key": "s",
+        "duration": 0.135
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "strafe_left",
+      "spec": "input.key_press",
+      "title": "左移",
+      "position": {
+        "x": 1520.0,
+        "y": 900.0
+      },
+      "params": {
+        "key": "a",
+        "duration": 0.135
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "strafe_right",
+      "spec": "input.key_press",
+      "title": "右移",
+      "position": {
+        "x": 1520.0,
+        "y": 1200.0
+      },
+      "params": {
+        "key": "d",
+        "duration": 0.135
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "jump",
+      "spec": "input.key_press",
+      "title": "跳跃",
+      "position": {
+        "x": 1520.0,
+        "y": 1500.0
+      },
+      "params": {
+        "key": "space",
+        "duration": 0.08
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "engage",
+      "spec": "input.key_press",
+      "title": "攻击",
+      "position": {
+        "x": 1520.0,
+        "y": 1800.0
+      },
+      "params": {
+        "key": "j",
+        "duration": 0.105
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "hold",
+      "spec": "core.wait",
+      "title": "等待距离证据",
+      "position": {
+        "x": 1520.0,
+        "y": 2100.0
+      },
+      "params": {
+        "seconds": 0.04
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "演练周期结束",
+      "position": {
+        "x": 690.0,
+        "y": 10.0
+      },
+      "params": {
+        "message": "PERSPECTIVE_DEMO_BUDGET_COMPLETE"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "停止并核对观测或输入",
+      "position": {
+        "x": 1950.0,
+        "y": 860.0
+      },
+      "params": {
+        "reason": "PERSPECTIVE_DEMO_STEP_FAILED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e2",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "continue",
+      "dst_node": "observe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e3",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "success",
+      "dst_node": "camera",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e4",
+      "kind": "data",
+      "src_node": "observe",
+      "src_port": "scene_state",
+      "dst_node": "camera",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e5",
+      "kind": "data",
+      "src_node": "camera",
+      "src_port": "dx",
+      "dst_node": "turn",
+      "dst_port": "dx",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e6",
+      "kind": "data",
+      "src_node": "camera",
+      "src_port": "dy",
+      "dst_node": "turn",
+      "dst_port": "dy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e7",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "completed",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e8",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e9",
+      "kind": "exec",
+      "src_node": "observe",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e10",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e11",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "turn",
+      "dst_node": "turn",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e12",
+      "kind": "exec",
+      "src_node": "turn",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e13",
+      "kind": "exec",
+      "src_node": "turn",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e14",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "advance",
+      "dst_node": "advance",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e15",
+      "kind": "exec",
+      "src_node": "advance",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e16",
+      "kind": "exec",
+      "src_node": "advance",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e17",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "retreat",
+      "dst_node": "retreat",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e18",
+      "kind": "exec",
+      "src_node": "retreat",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e19",
+      "kind": "exec",
+      "src_node": "retreat",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e20",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "strafe_left",
+      "dst_node": "strafe_left",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e21",
+      "kind": "exec",
+      "src_node": "strafe_left",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e22",
+      "kind": "exec",
+      "src_node": "strafe_left",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e23",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "strafe_right",
+      "dst_node": "strafe_right",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e24",
+      "kind": "exec",
+      "src_node": "strafe_right",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e25",
+      "kind": "exec",
+      "src_node": "strafe_right",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e26",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "jump",
+      "dst_node": "jump",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e27",
+      "kind": "exec",
+      "src_node": "jump",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e28",
+      "kind": "exec",
+      "src_node": "jump",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e29",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "engage",
+      "dst_node": "engage",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e30",
+      "kind": "exec",
+      "src_node": "engage",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e31",
+      "kind": "exec",
+      "src_node": "engage",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e32",
+      "kind": "exec",
+      "src_node": "camera",
+      "src_port": "hold",
+      "dst_node": "hold",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e33",
+      "kind": "exec",
+      "src_node": "hold",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e34",
+      "kind": "exec",
+      "src_node": "hold",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "description": "需要当前视口的场景观察源。默认演练不向桌面派发输入。"
+  },
+  "project_editing_identity_schema": "automation_studio_project_editing_identity_v1",
+  "project_editing_identity_schema_version": 1,
+  "project_editing_identity": {
+    "project_uid": "f6a39cf6be61428eb789b1aefa716d50",
+    "project_schema_version": 1
+  }
+}

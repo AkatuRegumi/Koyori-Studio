@@ -1,0 +1,194 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.7 Target Space Convert Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ActionTarget(capture) -> target.convert_space -> target.debug_log -> move demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_target",
+      "spec": "target.point",
+      "title": "截图内点",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "x": 50,
+        "y": 60,
+        "coordinate_space": "capture",
+        "source_label": "capture_point"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "convert_to_screen",
+      "spec": "target.convert_space",
+      "title": "转换到屏幕",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "to_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_target",
+      "spec": "target.debug_log",
+      "title": "目标调试",
+      "position": {
+        "x": 880,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "move_target",
+      "spec": "input.move_to_target",
+      "title": "移动到转换目标",
+      "position": {
+        "x": 1180,
+        "y": 0
+      },
+      "params": {
+        "duration": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1480,
+        "y": 0
+      },
+      "params": {
+        "message": "target space convert demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_target",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "capture_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_convert",
+      "kind": "exec",
+      "src_node": "capture_target",
+      "src_port": "success",
+      "dst_node": "convert_to_screen",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_convert",
+      "kind": "data",
+      "src_node": "capture_target",
+      "src_port": "target",
+      "dst_node": "convert_to_screen",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_convert_debug",
+      "kind": "exec",
+      "src_node": "convert_to_screen",
+      "src_port": "success",
+      "dst_node": "debug_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_convert_data_debug",
+      "kind": "data",
+      "src_node": "convert_to_screen",
+      "src_port": "target",
+      "dst_node": "debug_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_move",
+      "kind": "exec",
+      "src_node": "debug_target",
+      "src_port": "success",
+      "dst_node": "move_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_data_move",
+      "kind": "data",
+      "src_node": "debug_target",
+      "src_port": "target",
+      "dst_node": "move_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_done",
+      "kind": "exec",
+      "src_node": "move_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

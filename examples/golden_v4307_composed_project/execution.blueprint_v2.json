@@ -1,0 +1,164 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Golden Execution Definition",
+  "entry_node": "record_decision",
+  "settings": {},
+  "nodes": [
+    {
+      "id": "record_decision",
+      "spec": "variable.set",
+      "title": "Accept decision",
+      "position": {
+        "x": -280.0,
+        "y": -110.0
+      },
+      "params": {
+        "name": "golden_execution_decision",
+        "value": "fallback_execution",
+        "value_type": "string"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolve_target",
+      "spec": "target.from_resource_point",
+      "title": "Resolve approved point resource",
+      "position": {
+        "x": 265.0,
+        "y": 180.0
+      },
+      "params": {
+        "offset_x": 0,
+        "offset_y": 0,
+        "fallback_x": 0,
+        "fallback_y": 0,
+        "fallback_coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "execution_record_to_target",
+      "kind": "exec",
+      "src_node": "record_decision",
+      "src_port": "success",
+      "dst_node": "resolve_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {},
+  "blueprint_interface": {
+    "contract": "canonical_blueprint_interface_v0_1",
+    "version": 1,
+    "interface_id": "golden_execution_interface",
+    "definition_document_id": "definition.golden.execution",
+    "revision_or_hash": "sha256:golden-execution-v1",
+    "description": "",
+    "ports": [
+      {
+        "interface_port_id": "start",
+        "display_name": "Start",
+        "direction": "input",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "decision",
+        "display_name": "Decision",
+        "direction": "input",
+        "edge_kind": "data",
+        "port_type": "string",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "point",
+        "display_name": "Point",
+        "direction": "input",
+        "edge_kind": "resource",
+        "port_type": "point",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "completed",
+        "display_name": "Completed",
+        "direction": "output",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "action_target",
+        "display_name": "Action Target",
+        "direction": "output",
+        "edge_kind": "data",
+        "port_type": "action_target",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      }
+    ],
+    "bindings": [
+      {
+        "interface_port_id": "start",
+        "internal_node_id": "record_decision",
+        "internal_port_id": "exec_in",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "decision",
+        "internal_node_id": "record_decision",
+        "internal_port_id": "value",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "point",
+        "internal_node_id": "resolve_target",
+        "internal_port_id": "point",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "completed",
+        "internal_node_id": "resolve_target",
+        "internal_port_id": "success",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "action_target",
+        "internal_node_id": "resolve_target",
+        "internal_port_id": "target",
+        "binding_mode": "exact_endpoint"
+      }
+    ]
+  }
+}

@@ -1,0 +1,571 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.316 P1A Canonical Bound-target Real Closure",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 15000,
+    "description": "Real input remains off unless the canonical application request is explicitly operator-approved."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe real bound browser window",
+      "position": {
+        "x": 250,
+        "y": 0
+      },
+      "params": {
+        "source_id": "p1a_browser_visual_scene",
+        "required_fresh": true,
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "p1a_browser_bound_target",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 2000,
+          "event_ttl_ms": 2000,
+          "state_ttl_ms": 2000,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.5,
+          "observers": [
+            {
+              "observer_id": "pre_red_coverage",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  210,
+                  60,
+                  74
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 80,
+                  "y": 80,
+                  "width": 420,
+                  "height": 260
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.pre_state_red_coverage",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "post_blue_coverage",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  32,
+                  92,
+                  255
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 80,
+                  "y": 80,
+                  "width": 420,
+                  "height": 260
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.post_state_blue_coverage",
+                "measurement_unit": "ratio"
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          }
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "p1a_bound_target_resolution",
+          "required_coordinate_space": "window_client",
+          "max_evidence_age_ms": 2000,
+          "minimum_confidence": 0.5,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "p1a_bound_target_fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "pre_red_coverage": 10,
+            "post_blue_coverage": 10
+          },
+          "observer_type_priorities": {
+            "rgb_region_coverage": 0
+          },
+          "position_merge_distance_px": 8.0,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        },
+        "capture_source_id": "capture_source:p1a_browser_target_client"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls",
+      "spec": "resource.game_control_profile",
+      "title": "PageDown control mapping",
+      "position": {
+        "x": 250,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "game_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "input_policy",
+      "spec": "resource.input_execution_policy",
+      "title": "One approved real key press",
+      "position": {
+        "x": 250,
+        "y": 380
+      },
+      "params": {
+        "resource_id": "input_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding",
+      "spec": "resource.window_binding",
+      "title": "Exact P1A browser target",
+      "position": {
+        "x": 250,
+        "y": 500
+      },
+      "params": {
+        "resource_id": "window_binding"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "verified",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "PageDown and verify newer blue frame",
+      "position": {
+        "x": 620,
+        "y": 0
+      },
+      "params": {
+        "semantic_action": "interact",
+        "verification_path": "measurements.post_state_blue_coverage.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.35,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 8000,
+        "required_newer_scene": true,
+        "press_ms": 60,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 120,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 4000,
+          "task_deadline_ms": 10000
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "P1A verified",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "params": {
+        "message": "P1A bound target real closure verified"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "P1A failed",
+      "position": {
+        "x": 1020,
+        "y": 150
+      },
+      "params": {
+        "message": "P1A bound target real closure failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled",
+      "spec": "core.log",
+      "title": "P1A cancelled",
+      "position": {
+        "x": 1020,
+        "y": 300
+      },
+      "params": {
+        "message": "P1A bound target real closure cancelled"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "timed_out",
+      "spec": "core.log",
+      "title": "P1A timed out",
+      "position": {
+        "x": 1020,
+        "y": 450
+      },
+      "params": {
+        "message": "P1A bound target real closure timed out"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "MSS window transport",
+      "position": {
+        "x": 90,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "capture_transport_p1a"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "Bound foreground output",
+      "position": {
+        "x": 410,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "output_transport_p1a"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_verified",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "verified",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failed",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_verified_done",
+      "kind": "exec",
+      "src_node": "verified",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_verified_failed",
+      "kind": "exec",
+      "src_node": "verified",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_verified_cancelled",
+      "kind": "exec",
+      "src_node": "verified",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_verified_timeout",
+      "kind": "exec",
+      "src_node": "verified",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "verified",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_policy",
+      "kind": "resource",
+      "src_node": "input_policy",
+      "src_port": "input_execution_policy",
+      "dst_node": "verified",
+      "dst_port": "input_execution_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "verified",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_transport",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene_source",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "verified",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "game_controls",
+      "resource_type": "game_control_profile",
+      "name": "P1A PageDown control",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "p1a_browser_pagedown",
+        "display_name": "P1A Browser PageDown",
+        "bindings": [
+          {
+            "semantic_action": "interact",
+            "device_type": "keyboard",
+            "binding": "pagedown",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": "Mapping only; grants no input permission."
+    },
+    {
+      "id": "input_policy",
+      "resource_type": "input_execution_policy",
+      "name": "P1A one-dispatch foreground input",
+      "value": {
+        "schema": "input_execution_policy_resource_v0_1",
+        "policy_id": "p1a_browser_one_pagedown",
+        "mode": "bounded_foreground_real",
+        "window_binding_id": "window_binding:p1a_browser_target",
+        "allowed_actions": [
+          "interact"
+        ],
+        "max_dispatches": 1,
+        "max_total_duration_ms": 10000,
+        "max_press_ms": 120,
+        "require_foreground_activation": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": "Requires one-time operator authorization at run start."
+    },
+    {
+      "id": "window_binding",
+      "resource_type": "window_binding",
+      "name": "P1A browser target window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:p1a_browser_target",
+        "title_match": {
+          "mode": "contains",
+          "value": "Automation Studio P1A Bound Target"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "Runtime HWND is resolved and pinned; no silent rebind."
+    },
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "P1A browser target client ROI",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:p1a_browser_target_client",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:p1a_browser_target",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.18,
+          "width": 1.0,
+          "height": 0.78
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Crops browser chrome while preserving the page body."
+    },
+    {
+      "id": "capture_transport_p1a",
+      "resource_type": "capture_transport",
+      "name": "P1A explicit MSS window transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:p1a_mss_window",
+        "provider_id": "mss_window_client",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Backend-neutral capture transport authority."
+    },
+    {
+      "id": "output_transport_p1a",
+      "resource_type": "output_transport",
+      "name": "P1A explicit bound foreground output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:p1a_bound_foreground",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Technical output channel; policy remains authorization and budget only."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": {},
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "purpose": "post_u_p1a_canonical_bound_target_real_closure",
+    "primary_state_delta": "normal_saved_blueprint_exact_bound_window_real_capture_one_authorized_key_newer_frame_verification_cleanup",
+    "product_path": "Saved Blueprint v2 -> standard compiler -> Canonical Application Run Service -> Canonical Product Run Service -> unique Runner",
+    "real_input_default": false,
+    "operator_presence_required": true,
+    "target_asset": "examples/p1a_bound_target_browser_scroll_v4316.html",
+    "hidden_target_api": false,
+    "next_real_gate": "P1B supervised broad-desktop I/O admission"
+  }
+}

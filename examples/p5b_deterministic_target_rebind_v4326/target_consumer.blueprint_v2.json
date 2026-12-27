@@ -1,0 +1,217 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P5B Target Consumer Capability",
+  "entry_node": "consume",
+  "settings": {
+    "real_input": false
+  },
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "document_id": "definition.p5b.target_consumer"
+  },
+  "nodes": [
+    {
+      "id": "consume",
+      "spec": "desktop.consume_target_binding",
+      "title": "Consume prepared target",
+      "position": {
+        "x": 120,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [],
+  "resources": [],
+  "blueprint_interface": {
+    "contract": "canonical_blueprint_interface_v0_1",
+    "version": 1,
+    "interface_id": "capability.desktop_target.consume.interface",
+    "definition_document_id": "definition.p5b.target_consumer",
+    "revision_or_hash": "sha256:p5b-target-consumer-interface-v1",
+    "description": "Consume an exact binding in a downstream project and emit typed target-loss/recovery facts when invalidated.",
+    "ports": [
+      {
+        "interface_port_id": "start",
+        "display_name": "Start",
+        "direction": "input",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "binding",
+        "display_name": "Binding",
+        "direction": "input",
+        "edge_kind": "data",
+        "port_type": "resolved_target_binding",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "ready_receipt",
+        "display_name": "Ready Receipt",
+        "direction": "input",
+        "edge_kind": "data",
+        "port_type": "target_ready_receipt",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "health",
+        "display_name": "Health",
+        "direction": "input",
+        "edge_kind": "data",
+        "port_type": "target_health_snapshot",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "consumed",
+        "display_name": "Consumed",
+        "direction": "output",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "consumption_receipt",
+        "display_name": "Consumption Receipt",
+        "direction": "output",
+        "edge_kind": "data",
+        "port_type": "target_consumption_receipt",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "unavailable_signal",
+        "display_name": "Unavailable Signal",
+        "direction": "output",
+        "edge_kind": "data",
+        "port_type": "target_unavailable_signal",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "recovery_request",
+        "display_name": "Recovery Request",
+        "direction": "output",
+        "edge_kind": "data",
+        "port_type": "recovery_request",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      }
+    ],
+    "bindings": [
+      {
+        "interface_port_id": "start",
+        "internal_node_id": "consume",
+        "internal_port_id": "exec_in",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "binding",
+        "internal_node_id": "consume",
+        "internal_port_id": "resolved_binding",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "ready_receipt",
+        "internal_node_id": "consume",
+        "internal_port_id": "ready_receipt",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "health",
+        "internal_node_id": "consume",
+        "internal_port_id": "health_snapshot",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "consumed",
+        "internal_node_id": "consume",
+        "internal_port_id": "success",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "consumption_receipt",
+        "internal_node_id": "consume",
+        "internal_port_id": "consumption_receipt",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "unavailable_signal",
+        "internal_node_id": "consume",
+        "internal_port_id": "target_unavailable_signal",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "recovery_request",
+        "internal_node_id": "consume",
+        "internal_port_id": "recovery_request",
+        "binding_mode": "exact_endpoint"
+      }
+    ]
+  },
+  "project_capability_exports": [
+    {
+      "contract": "project_capability_export_v0_1",
+      "version": 1,
+      "capability_id": "capability.desktop_target.consume",
+      "interface_id": "capability.desktop_target.consume.interface",
+      "interface_revision_or_hash": "sha256:p5b-target-consumer-interface-v1",
+      "capability_revision_or_hash": "sha256:p5b-target-consumer-capability-v1",
+      "display_name": "P5B Target Consumer Capability",
+      "description": "Consume an exact binding in a downstream project and emit typed target-loss/recovery facts when invalidated.",
+      "lifecycle_model": "static_inline_v0_1",
+      "enabled": true,
+      "port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "binding": "as.contract.data.resolved_target_binding.v1",
+        "ready_receipt": "as.contract.data.target_ready_receipt.v1",
+        "health": "as.contract.data.target_health_snapshot.v1",
+        "consumed": "as.contract.exec.exec.v1",
+        "consumption_receipt": "as.contract.data.target_consumption_receipt.v1",
+        "unavailable_signal": "as.contract.data.target_unavailable_signal.v1",
+        "recovery_request": "as.contract.data.recovery_request.v1"
+      },
+      "metadata": {
+        "p5_phase": "P5B",
+        "no_shell": true,
+        "no_input": true,
+        "single_runner": true
+      }
+    }
+  ]
+}

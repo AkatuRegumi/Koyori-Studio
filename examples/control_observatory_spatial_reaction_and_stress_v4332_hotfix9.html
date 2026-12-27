@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Automation Studio Spatial Reaction Observatory</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter, "Segoe UI", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: rgb(150, 35, 45); color: white; }
+  body { user-select: none; }
+  #field { position: fixed; inset: 0; background: rgb(150, 35, 45); }
+  #target {
+    display: none;
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 220px;
+    height: 140px;
+    border-radius: 18px;
+    background: rgb(32, 92, 255);
+    box-shadow: 0 0 0 7px rgba(255,255,255,.14), 0 18px 56px rgba(0,0,0,.38);
+    place-items: center;
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: .04em;
+  }
+  #panel {
+    position: fixed;
+    left: 24px;
+    top: 24px;
+    width: min(560px, calc(100vw - 48px));
+    background: rgba(7,10,16,.92);
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 18px;
+    padding: 18px;
+    z-index: 5;
+  }
+  h1 { margin: 0 0 7px; font-size: 22px; }
+  p { margin: 6px 0 14px; color: #cbd4e5; line-height: 1.45; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 12px;
+    background: rgba(255,255,255,.12);
+    color: white;
+    padding: 12px 14px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  #status { display: block; margin-top: 12px; color: #dbe6ff; }
+  #hud {
+    display: none;
+    position: fixed;
+    left: 14px;
+    top: 14px;
+    z-index: 3;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: rgba(5,8,14,.72);
+    border: 1px solid rgba(255,255,255,.12);
+    color: #dbe6ff;
+    font-size: 13px;
+    pointer-events: none;
+  }
+  #countdown {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    place-items: center;
+    font-size: min(16vw, 160px);
+    font-weight: 900;
+    color: rgba(255,255,255,.9);
+    pointer-events: none;
+  }
+  #report {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgb(0, 224, 255);
+    color: #03131a;
+    place-items: center;
+    z-index: 10;
+  }
+  #reportCard {
+    width: min(860px, 90vw);
+    max-height: 88vh;
+    overflow: auto;
+    background: rgba(255,255,255,.92);
+    border-radius: 22px;
+    padding: 26px;
+    box-shadow: 0 25px 90px rgba(0,0,0,.28);
+  }
+  #summary { line-height: 1.55; }
+  #report button { color: #03131a; background: rgba(3,19,26,.08); border-color: rgba(3,19,26,.22); margin-right: 8px; }
+  pre { max-height: 300px; overflow: auto; background: #07101a; color: #dfeaff; padding: 12px; border-radius: 12px; font-size: 12px; user-select: text; }
+  @media (max-width: 640px) { .modes { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="field"><div id="target">CLICK</div></div>
+<section id="panel">
+  <h1>Spatial Reaction Observatory</h1>
+  <p>Choose one mode, then switch to Automation Studio during the 8 second countdown. The page exposes no DOM control API to Automation Studio; the product path sees pixels and emits real mouse input.</p>
+  <div class="modes">
+    <button id="random50">Random Spatial Accuracy · 50 hits</button>
+    <button id="stress60">Continuous Spatial Stress · 60 seconds</button>
+  </div>
+  <span id="status">Idle</span>
+</section>
+<div id="hud"></div>
+<div id="countdown"></div>
+<div id="report"><div id="reportCard">
+  <h1>SPATIAL BENCHMARK COMPLETE</h1>
+  <div id="summary"></div>
+  <button id="copy">Copy report JSON</button>
+  <button id="download">Download JSON</button>
+  <pre id="json"></pre>
+</div></div>
+<script>
+(() => {
+  'use strict';
+
+  const TARGET_RGB = [32, 92, 255];
+  const COMPLETE_RGB = [0, 224, 255];
+  const state = {
+    schema: 'automation_studio_spatial_reaction_ground_truth_v0_1',
+    seed: 433209,
+    mode: '',
+    started_epoch_ms: 0,
+    first_target_epoch_ms: 0,
+    finished_epoch_ms: 0,
+    configured_duration_ms: null,
+    configured_hits: null,
+    false_starts: 0,
+    misses: 0,
+    targets_spawned: 0,
+    hits: 0,
+    rounds: [],
+    viewport: {},
+    target_rgb: TARGET_RGB,
+    completion_rgb: COMPLETE_RGB,
+  };
+
+  let seed = state.seed >>> 0;
+  let phase = 'idle';
+  let active = false;
+  let targetId = 0;
+  let spawnEpoch = 0;
+  let runDeadlinePerf = 0;
+  let completionTimer = null;
+  let nextTimer = null;
+  let previousCenter = null;
+  let currentPlacement = null;
+  const $ = id => document.getElementById(id);
+
+  function rand() {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  }
+
+  function percentile(values, q) {
+    if (!values.length) return null;
+    const a = [...values].sort((x, y) => x - y);
+    const i = Math.min(a.length - 1, Math.max(0, Math.ceil(q * a.length) - 1));
+    return Math.round(a[i] * 100) / 100;
+  }
+
+  function distance(a, b) {
+    if (!a || !b) return null;
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function targetSize() {
+    return state.mode === 'stress60' ? { width: 150, height: 96 } : { width: 220, height: 140 };
+  }
+
+  function clamp(value, lo, hi) {
+    return Math.max(lo, Math.min(hi, value));
+  }
+
+  function classifyPlacement(center, width, height) {
+    const nx = center.x / Math.max(1, width);
+    const ny = center.y / Math.max(1, height);
+    const xEdge = nx < 0.18 || nx > 0.82;
+    const yEdge = ny < 0.18 || ny > 0.82;
+    if (xEdge && yEdge) return 'corner';
+    if (xEdge || yEdge) return 'edge';
+    return 'interior';
+  }
+
+  function fixedPlacement(index, w, h, tw, th, margin) {
+    const maxLeft = Math.max(margin, w - tw - margin);
+    const maxTop = Math.max(margin, h - th - margin);
+    const cx = Math.round((w - tw) / 2);
+    const cy = Math.round((h - th) / 2);
+    const placements = [
+      { left: cx, top: cy, kind: 'center' },
+      { left: margin, top: margin, kind: 'corner_tl' },
+      { left: maxLeft, top: margin, kind: 'corner_tr' },
+      { left: margin, top: maxTop, kind: 'corner_bl' },
+      { left: maxLeft, top: maxTop, kind: 'corner_br' },
+      { left: cx, top: margin, kind: 'edge_top' },
+      { left: maxLeft, top: cy, kind: 'edge_right' },
+      { left: cx, top: maxTop, kind: 'edge_bottom' },
+      { left: margin, top: cy, kind: 'edge_left' },
+    ];
+    return placements[index] || null;
+  }
+
+  function choosePlacement() {
+    const size = targetSize();
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const margin = state.mode === 'stress60' ? 12 : 18;
+    const maxLeft = Math.max(margin, w - size.width - margin);
+    const maxTop = Math.max(margin, h - size.height - margin);
+
+    let candidate = null;
+    if (state.mode === 'random50' && targetId < 9) {
+      candidate = fixedPlacement(targetId - 1, w, h, size.width, size.height, margin);
+    }
+
+    const minimumDistance = state.mode === 'stress60' ? 180 : 240;
+    for (let attempt = 0; !candidate && attempt < 60; attempt += 1) {
+      const left = Math.round(margin + rand() * Math.max(0, maxLeft - margin));
+      const top = Math.round(margin + rand() * Math.max(0, maxTop - margin));
+      const center = { x: left + size.width / 2, y: top + size.height / 2 };
+      if (!previousCenter || distance(previousCenter, center) >= minimumDistance || attempt >= 50) {
+        candidate = { left, top, kind: classifyPlacement(center, w, h) };
+      }
+    }
+
+    candidate.left = clamp(candidate.left, margin, maxLeft);
+    candidate.top = clamp(candidate.top, margin, maxTop);
+    candidate.width = size.width;
+    candidate.height = size.height;
+    candidate.center = {
+      x: candidate.left + size.width / 2,
+      y: candidate.top + size.height / 2,
+    };
+    candidate.distance_from_previous_px = distance(previousCenter, candidate.center);
+    return candidate;
+  }
+
+  function updateHud() {
+    if (state.mode === 'random50') {
+      $('hud').textContent = `Spatial accuracy · ${state.hits}/50 · misses ${state.misses} · false starts ${state.false_starts}`;
+    } else {
+      const remain = runDeadlinePerf ? Math.max(0, runDeadlinePerf - performance.now()) : 60000;
+      $('hud').textContent = `Stress · ${(remain / 1000).toFixed(1)}s · hits ${state.hits} · misses ${state.misses} · false starts ${state.false_starts}`;
+    }
+  }
+
+  function applyPlacement(p) {
+    const target = $('target');
+    target.style.left = `${p.left}px`;
+    target.style.top = `${p.top}px`;
+    target.style.width = `${p.width}px`;
+    target.style.height = `${p.height}px`;
+    target.textContent = state.mode === 'stress60' ? '' : `${state.hits + 1}`;
+  }
+
+  function spawnTarget() {
+    if (phase !== 'running') return;
+    if (state.mode === 'stress60' && performance.now() >= runDeadlinePerf) {
+      complete();
+      return;
+    }
+    targetId += 1;
+    currentPlacement = choosePlacement();
+    previousCenter = currentPlacement.center;
+    applyPlacement(currentPlacement);
+    active = true;
+    spawnEpoch = Date.now();
+    state.targets_spawned += 1;
+    if (!state.first_target_epoch_ms) state.first_target_epoch_ms = spawnEpoch;
+    $('target').style.display = 'grid';
+    updateHud();
+  }
+
+  function scheduleRandomTarget() {
+    active = false;
+    $('target').style.display = 'none';
+    const delay = 500 + Math.round(rand() * 900);
+    nextTimer = setTimeout(spawnTarget, delay);
+  }
+
+  function scheduleStressTarget() {
+    active = false;
+    $('target').style.display = 'none';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        spawnTarget();
+      });
+    });
+  }
+
+  function scheduleNextTarget() {
+    if (state.mode === 'stress60') scheduleStressTarget();
+    else scheduleRandomTarget();
+  }
+
+  function buildSummary() {
+    const hitRows = state.rounds.filter(row => row.hit);
+    const latencies = hitRows.map(row => row.latency_ms);
+    const displacements = state.rounds
+      .map(row => row.distance_from_previous_px)
+      .filter(value => Number.isFinite(value));
+    const kinds = state.rounds.reduce((acc, row) => {
+      acc[row.position_kind] = (acc[row.position_kind] || 0) + 1;
+      return acc;
+    }, {});
+    const duration = Math.max(1, state.finished_epoch_ms - state.first_target_epoch_ms);
+    return {
+      hits: state.hits,
+      misses: state.misses,
+      false_starts: state.false_starts,
+      targets_spawned: state.targets_spawned,
+      duration_ms: duration,
+      clicks_per_second: Math.round((state.hits / duration * 1000) * 1000) / 1000,
+      mean_ms: latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length * 100) / 100 : null,
+      p50_ms: percentile(latencies, .50),
+      p95_ms: percentile(latencies, .95),
+      p99_ms: percentile(latencies, .99),
+      max_ms: latencies.length ? Math.max(...latencies) : null,
+      unique_positions: new Set(state.rounds.filter(row => row.hit).map(row => `${row.target_left},${row.target_top}`)).size,
+      minimum_target_displacement_px: displacements.length ? Math.round(Math.min(...displacements) * 100) / 100 : null,
+      edge_target_count: Object.entries(kinds).filter(([key]) => key.startsWith('edge_') || key === 'edge').reduce((sum, [, value]) => sum + value, 0),
+      corner_target_count: Object.entries(kinds).filter(([key]) => key.startsWith('corner_') || key === 'corner').reduce((sum, [, value]) => sum + value, 0),
+      position_kind_counts: kinds,
+    };
+  }
+
+  function complete() {
+    if (phase === 'complete') return;
+    phase = 'complete';
+    active = false;
+    clearTimeout(nextTimer);
+    clearTimeout(completionTimer);
+    state.finished_epoch_ms = Date.now();
+    $('target').style.display = 'none';
+    $('hud').style.display = 'none';
+    $('countdown').style.display = 'none';
+    $('report').style.display = 'grid';
+    state.summary = buildSummary();
+    const json = JSON.stringify(state, null, 2);
+    $('json').textContent = json;
+    const goal = state.mode === 'random50' ? '/50' : '';
+    $('summary').innerHTML = `<p>Mode <b>${state.mode}</b> · hits <b>${state.summary.hits}${goal}</b> · misses <b>${state.summary.misses}</b> · false starts <b>${state.summary.false_starts}</b><br>p50 <b>${state.summary.p50_ms} ms</b> · p95 <b>${state.summary.p95_ms} ms</b> · max <b>${state.summary.max_ms} ms</b> · throughput <b>${state.summary.clicks_per_second}/s</b></p>`;
+    window.__CONTROL_OBSERVATORY_REPORT__ = JSON.parse(json);
+  }
+
+  function beginRunning() {
+    phase = 'running';
+    state.started_epoch_ms = Date.now();
+    state.viewport = {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      device_pixel_ratio: window.devicePixelRatio,
+    };
+    $('countdown').style.display = 'none';
+    $('hud').style.display = 'block';
+    if (state.mode === 'stress60') {
+      runDeadlinePerf = performance.now() + 60000;
+      completionTimer = setTimeout(complete, 60050);
+      scheduleStressTarget();
+    } else {
+      scheduleRandomTarget();
+    }
+    updateHud();
+  }
+
+  function start(mode) {
+    if (phase !== 'idle') return;
+    state.mode = mode;
+    state.configured_duration_ms = mode === 'stress60' ? 60000 : null;
+    state.configured_hits = mode === 'random50' ? 50 : null;
+    phase = 'countdown';
+    $('random50').disabled = true;
+    $('stress60').disabled = true;
+    $('status').textContent = mode === 'stress60' ? '60 second stress selected' : '50-hit spatial accuracy selected';
+    $('panel').style.display = 'none';
+    $('countdown').style.display = 'grid';
+    let remaining = 8;
+    $('countdown').textContent = remaining;
+    const countdownTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(countdownTimer);
+        beginRunning();
+      } else {
+        $('countdown').textContent = remaining;
+      }
+    }, 1000);
+  }
+
+  $('field').addEventListener('mousedown', event => {
+    if (phase !== 'running') return;
+    const epoch = Date.now();
+    if (!active) {
+      state.false_starts += 1;
+      updateHud();
+      return;
+    }
+
+    const rect = $('target').getBoundingClientRect();
+    const hit = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    const row = {
+      target_id: targetId,
+      target_spawn_epoch_ms: spawnEpoch,
+      click_epoch_ms: epoch,
+      latency_ms: epoch - spawnEpoch,
+      click_x: event.screenX,
+      click_y: event.screenY,
+      client_x: event.clientX,
+      client_y: event.clientY,
+      target_left: Math.round(rect.left),
+      target_top: Math.round(rect.top),
+      target_width: Math.round(rect.width),
+      target_height: Math.round(rect.height),
+      target_center_x: Math.round(rect.left + rect.width / 2),
+      target_center_y: Math.round(rect.top + rect.height / 2),
+      position_kind: currentPlacement.kind,
+      distance_from_previous_px: currentPlacement.distance_from_previous_px == null ? null : Math.round(currentPlacement.distance_from_previous_px * 100) / 100,
+      hit,
+    };
+    state.rounds.push(row);
+
+    if (!hit) {
+      state.misses += 1;
+      updateHud();
+      return;
+    }
+
+    active = false;
+    state.hits += 1;
+    if (state.mode === 'random50' && state.hits >= 50) {
+      complete();
+    } else if (state.mode === 'stress60' && performance.now() >= runDeadlinePerf) {
+      complete();
+    } else {
+      scheduleNextTarget();
+    }
+  }, true);
+
+  $('random50').addEventListener('click', () => start('random50'));
+  $('stress60').addEventListener('click', () => start('stress60'));
+
+  async function copyReport() {
+    const text = JSON.stringify(state, null, 2);
+    try { await navigator.clipboard.writeText(text); }
+    catch { prompt('Copy JSON', text); }
+  }
+
+  $('copy').addEventListener('click', copyReport);
+  $('download').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `spatial_reaction_${state.mode}_${Date.now()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+})();
+</script>
+</body>
+</html>

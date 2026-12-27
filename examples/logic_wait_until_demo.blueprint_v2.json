@@ -1,0 +1,138 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.0 Logic WaitUntil Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "WaitUntil success and timeout demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_true",
+      "spec": "logic.wait_until",
+      "title": "等待：True",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "mock_condition": true,
+        "timeout_ms": 0,
+        "interval_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_success",
+      "spec": "core.log",
+      "title": "日志：等待成功",
+      "position": {
+        "x": 560,
+        "y": -80
+      },
+      "params": {
+        "message": "wait_until success path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_false",
+      "spec": "logic.wait_until",
+      "title": "等待：False 超时",
+      "position": {
+        "x": 560,
+        "y": 120
+      },
+      "params": {
+        "mock_condition": false,
+        "timeout_ms": 0,
+        "interval_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_timeout",
+      "spec": "core.log",
+      "title": "日志：等待超时",
+      "position": {
+        "x": 900,
+        "y": 120
+      },
+      "params": {
+        "message": "wait_until timeout path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_wait_true",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "wait_true",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_true_success",
+      "kind": "exec",
+      "src_node": "wait_true",
+      "src_port": "success",
+      "dst_node": "log_success",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_log_success_wait_false",
+      "kind": "exec",
+      "src_node": "log_success",
+      "src_port": "success",
+      "dst_node": "wait_false",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_false_timeout",
+      "kind": "exec",
+      "src_node": "wait_false",
+      "src_port": "timeout",
+      "dst_node": "log_timeout",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

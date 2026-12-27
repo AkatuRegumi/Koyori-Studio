@@ -1,0 +1,118 @@
+{
+  "contract": "declared_small_historical_regression_resources_v1",
+  "source": "Tracked project launchers (Git LF bytes) and deterministic fake-backend marker; no real model weights or run artifacts.",
+  "files": {
+    "scripts/run_al2_ambient_realization_bridge_focused_keep_open.bat": {
+      "sha256": "a7ac03a26cb4f36f87c1624565df081fd90c1ed97dccdcb0295681b92c1f30ff",
+      "size": 2268
+    },
+    "scripts/run_ambient_learning_graduation_exam_keep_open.bat": {
+      "sha256": "d1ee9e4963366abd168837f97b737960587a71db96d474e396c5f8f9f43dc05a",
+      "size": 2367
+    },
+    "scripts/run_ambient_learning_graduation_resume_latest_after_grounding_keep_open.bat": {
+      "sha256": "3eeb3f9cf23e15c29c6cef42140dcda1cbf925d59508aa7b68fcd8f32c3c215b",
+      "size": 646
+    },
+    "scripts/run_ambient_learning_graduation_resume_latest_progress_keep_open.bat": {
+      "sha256": "5826bc9fb71ae95ed6de0c040a2930637b28df0d11f57ac734bb13ef181d3913",
+      "size": 668
+    },
+    "scripts/run_demonstration_realization_graduation_exam_keep_open.bat": {
+      "sha256": "9372206244ee50f8440cbf15ff2432073dbe63c5473d1df9f766e0e68d3f5141",
+      "size": 2065
+    },
+    "scripts/run_g4_native_dxgi_gpu_surface_keep_open.bat": {
+      "sha256": "f12a771145b8feda3de82aa41ccb1b2a3e6a4298e8ae67bfc94e909a0c721005",
+      "size": 1027
+    },
+    "scripts/run_g5_backend_neutral_gpu_observer_keep_open.bat": {
+      "sha256": "b69bf5b1ef7ad9462682977f3f0d7ac8d52a0aec15462ea5914cc7f555f87381",
+      "size": 1183
+    },
+    "scripts/run_hd2_real_human_demonstration_smoke_keep_open.bat": {
+      "sha256": "e77fea41f0ed3e8d7e0a52763323692b8c25a6601a463f8f48121966a51ad07d",
+      "size": 1409
+    },
+    "scripts/run_hd5_real_visual_anchor_evidence_smoke_keep_open.bat": {
+      "sha256": "baa2212e8762f4c4042cf342bfe1e2f09effe5b2a289c893939c4cf484e5054c",
+      "size": 1844
+    },
+    "scripts/run_hd8r_real_multi_episode_recurrence_validation_keep_open.bat": {
+      "sha256": "d9fccf668293a900b0df4144bd14a1a9521dbf86222b8207085ac6fc10fd2981",
+      "size": 2894
+    },
+    "scripts/run_hd9a_stable_recurrence_core_evidence_keep_open.bat": {
+      "sha256": "d562872fe4db5988201cce0f5870d6e9ead30bb8051c86daae9f64b0459994d7",
+      "size": 2984
+    },
+    "scripts/run_hd9b_supervised_semantic_grounding_evidence_keep_open.bat": {
+      "sha256": "a994cd56747a3fdb7caada6fa76f2744da0d04cfd99e6184c17a31299014b394",
+      "size": 3202
+    },
+    "scripts/run_human_demonstration_learning_chapter_graduation_exam_keep_open.bat": {
+      "sha256": "2e8b0cf49144e2d806245ef4c764f4af41a3f70f0cf19c9da2df073c5499eeaf",
+      "size": 1843
+    },
+    "scripts/run_koyori_desktop_shell_human_demonstration_graduation_control_suite_focused_keep_open.bat": {
+      "size": 2083,
+      "sha256": "d222b5fd98e73a82d9e131d8a626d1982c48f1e4aa1b12d50a111fead05bf4ba"
+    },
+    "scripts/run_phase14a_self_authoring_ui_readiness_workbench_keep_open.bat": {
+      "sha256": "bd03e08a66eb275c9ca88ffe46720cafee5c5f79d34ec3649c351517c2c519ae",
+      "size": 1558
+    },
+    "scripts/run_phase14b_goal_authoring_ui_product_workflow_keep_open.bat": {
+      "sha256": "1287951d7fb43fd730ff3f899cef2c3752a1ce865a12867e6b8b841c957212db",
+      "size": 1694
+    },
+    "scripts/run_phase14e_normal_ui_self_learning_product_gate_keep_open.bat": {
+      "sha256": "ae0ac4514eace8199f1ec794a8cadab75570e47462cd20b77215baafcdad7a7e",
+      "size": 6127
+    },
+    "scripts/run_phase16e_resident_generalized_multi_stage_goal_keep_open.bat": {
+      "sha256": "c3381dccd31792733732d68d3ab550ca057453886d1e9378e4deca5817f53d49",
+      "size": 2894
+    },
+    "scripts/run_phase18b_live_local_advisor_keep_open.bat": {
+      "sha256": "eb4eae0e8443ce11bdc884323cf1493837c183fe6588a960a8a2da4e7d2fbfaa",
+      "size": 4997
+    },
+    "scripts/run_product_foreground_activation_real_validation_keep_open.bat": {
+      "sha256": "e6d7840b3831b1a044b579ba8cf0ffe3db0f087ea950f8a16f5376e4041df094",
+      "size": 1673
+    },
+    "scripts/run_product_window_target_binding_wb6_focused_keep_open.bat": {
+      "sha256": "16f166f8272d45d64e4d71da4306e04c60c082f65da555cc98dfaac2724e26f7",
+      "size": 2942
+    },
+    "scripts/run_product_window_target_binding_wb7_real_product_validation_keep_open.bat": {
+      "sha256": "291b7ff458cae31360f5f435d8a1656c6ab6158305a3f9bf8b9e35dc79b1b4a9",
+      "size": 3416
+    },
+    "scripts/run_r5d_resident_native_gpu_active_transition_keep_open.bat": {
+      "sha256": "7d689866a9a33a2681c59ba5025c7da8edf34c71c1ff071b260b050dd54ae38a",
+      "size": 1551
+    },
+    "scripts/run_semantic_observation_product_binding_focused_keep_open.bat": {
+      "sha256": "2a9f877bf14aed5e181e9ce262cde98897027ec6c18c9d44274de506e893434f",
+      "size": 1720
+    },
+    "scripts/run_v4340_lwx6_learning_workflow_section_closure_keep_open.bat": {
+      "sha256": "61742262de0b9b9dab385f577ef51b99bda60aca7f2af278a86f35ea1b20bfcf",
+      "size": 8866
+    },
+    "scripts/run_visual_target_click_product_closure_candidate_keep_open.bat": {
+      "sha256": "b63080f7d08a6f4826d24533ef5540f2c476e8dcb9e64911420e96090496f31c",
+      "size": 5963
+    },
+    "scripts/verify_phase14e_normal_ui_self_learning_product_gate_keep_open.bat": {
+      "sha256": "194f7386c307df6a26130c20912ff341527963ddb4c50ac5862fd6a256e225c0",
+      "size": 1077
+    },
+    "examples/models/layer6a_fake_yolo.pt": {
+      "sha256": "79ee1e1213c0859be51f0c82569f56e66a02579b5fd76539c7099ff3bd611c60",
+      "size": 45
+    }
+  }
+}

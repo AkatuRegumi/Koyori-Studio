@@ -1,0 +1,115 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Visual Target Click Product Closure",
+  "entry_node": "start",
+  "settings": {},
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": -360.0,
+        "y": 0.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "start_to_visual_gate",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "visual_target_click_closure_instance",
+      "dst_port": "in_exec_gate_copy_exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "product_gate": "visual_target_click_product_closure_v0_1",
+    "normal_saved_blueprint": true,
+    "external_target_only": true,
+    "no_purpose_specific_runtime": true
+  },
+  "subblueprints": [
+    {
+      "id": "visual_target_click_closure",
+      "path": "modules/visual_target_click_closure.blueprint_v2.json",
+      "alias": "Visual Target Click Closure",
+      "enabled": true,
+      "note": "V4.314-D canonical instance authoring"
+    }
+  ],
+  "subblueprint_instances": [
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "visual_target_click_closure_instance",
+      "definition_ref": "visual_target_click_closure",
+      "resolved_definition_document_id": "definition.extracted.visual_target_click_closure",
+      "pinned_interface_revision_or_hash": "sha256:3a473e9f326451d385c7c75b35277fc5af707aace2a3b69378c44aa03fd18c00",
+      "pinned_interface_snapshot": {
+        "contract": "canonical_blueprint_interface_v0_1",
+        "version": 1,
+        "interface_id": "visual_target_click_closure_interface",
+        "definition_document_id": "definition.extracted.visual_target_click_closure",
+        "revision_or_hash": "sha256:3a473e9f326451d385c7c75b35277fc5af707aace2a3b69378c44aa03fd18c00",
+        "description": "Explicitly extracted canonical child. Boundary ports are derived from the original saved Blueprint v2 edges.",
+        "ports": [
+          {
+            "interface_port_id": "in_exec_gate_copy_exec_in",
+            "display_name": "有界目标点击循环 副本 · 执行",
+            "direction": "input",
+            "edge_kind": "exec",
+            "port_type": "exec",
+            "required": false,
+            "multiple": false,
+            "default": null,
+            "binding_policy": "exact_one_to_one",
+            "description": "Automatically derived from the explicit selected-graph boundary."
+          }
+        ],
+        "bindings": [
+          {
+            "interface_port_id": "in_exec_gate_copy_exec_in",
+            "internal_node_id": "gate_copy",
+            "internal_port_id": "exec_in",
+            "binding_mode": "exact_endpoint"
+          }
+        ]
+      },
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": 930.0,
+        "y": 440.0
+      },
+      "inline_detail_offset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "semantic_role_metadata": {
+        "display_name": "Visual Target Click Closure",
+        "semantic_role": "subblueprint",
+        "definition_name": "Visual Target Click Closure"
+      }
+    }
+  ],
+  "project_editing_identity_schema": "automation_studio_project_editing_identity_v1",
+  "project_editing_identity_schema_version": 1,
+  "project_editing_identity": {
+    "project_uid": "22222222222222222222222222222222",
+    "project_schema_version": 1
+  }
+}

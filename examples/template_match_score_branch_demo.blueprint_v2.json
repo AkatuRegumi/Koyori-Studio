@@ -1,0 +1,241 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.5 TemplateMatch Score Branch Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "TemplateMatch v2 score output -> logic.compare -> branch demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_button",
+      "spec": "resource.template_image",
+      "title": "模板：按钮",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/template_button.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_match",
+      "spec": "vision.template_match",
+      "title": "TemplateMatch v2",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 0.96,
+        "mock_x": 500,
+        "mock_y": 280,
+        "mock_width": 100,
+        "mock_height": 60
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "compare_score",
+      "spec": "logic.compare",
+      "title": "score >= 0.90",
+      "position": {
+        "x": 660,
+        "y": 0
+      },
+      "params": {
+        "left": "0",
+        "operator": ">=",
+        "right": "0.90",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "branch",
+      "spec": "logic.branch",
+      "title": "分数分支",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_true",
+      "spec": "core.log",
+      "title": "日志：高分",
+      "position": {
+        "x": 1260,
+        "y": -80
+      },
+      "params": {
+        "message": "template match score branch true"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_false",
+      "spec": "core.log",
+      "title": "日志：低分",
+      "position": {
+        "x": 1260,
+        "y": 120
+      },
+      "params": {
+        "message": "template match score branch false"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：识别失败",
+      "position": {
+        "x": 660,
+        "y": 180
+      },
+      "params": {
+        "message": "template match score branch probe failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_match",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "template_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_match",
+      "kind": "resource",
+      "src_node": "template_button",
+      "src_port": "template",
+      "dst_node": "template_match",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_compare",
+      "kind": "exec",
+      "src_node": "template_match",
+      "src_port": "success",
+      "dst_node": "compare_score",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_fail",
+      "kind": "exec",
+      "src_node": "template_match",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_score_compare",
+      "kind": "data",
+      "src_node": "template_match",
+      "src_port": "score",
+      "dst_node": "compare_score",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_branch",
+      "kind": "exec",
+      "src_node": "compare_score",
+      "src_port": "success",
+      "dst_node": "branch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_bool",
+      "kind": "data",
+      "src_node": "compare_score",
+      "src_port": "result",
+      "dst_node": "branch",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_true",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "true",
+      "dst_node": "log_true",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_false",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "false",
+      "dst_node": "log_false",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

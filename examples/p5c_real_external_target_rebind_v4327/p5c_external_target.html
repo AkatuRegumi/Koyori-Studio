@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Automation Studio P5C External Target</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; }
+    html, body { width: 100%; height: 100%; margin: 0; background: #07111f; }
+    body { display: grid; place-items: center; overflow: hidden; }
+    .panel {
+      width: min(920px, calc(100vw - 80px));
+      min-height: 420px;
+      border: 2px solid #41d6ff;
+      border-radius: 28px;
+      background: radial-gradient(circle at 30% 10%, #14385a 0%, #0b1d32 45%, #07111f 100%);
+      box-shadow: 0 0 60px rgba(65, 214, 255, .22);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 44px;
+      box-sizing: border-box;
+    }
+    .badge { font: 700 14px/1.2 ui-monospace, monospace; letter-spacing: .12em; color: #82e8ff; }
+    h1 { margin: 18px 0 10px; font-size: clamp(34px, 6vw, 72px); color: #eaf9ff; }
+    p { max-width: 720px; margin: 8px auto; color: #a9c6d9; font-size: 20px; line-height: 1.6; }
+    .generation { color: #77f2b4; font-weight: 800; }
+    .lost .panel { border-color: #ff4b91; box-shadow: 0 0 70px rgba(255,75,145,.35); }
+    .lost .badge, .lost .generation { color: #ff77aa; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <div>
+      <div class="badge" id="badge">APPROVED EXTERNAL TARGET</div>
+      <h1 id="headline">Preparing target…</h1>
+      <p id="detail">This visible local page exposes only normal browser-window facts. It has no IPC, network callback or hidden success API.</p>
+      <p>Generation: <span class="generation" id="generation">?</span></p>
+    </div>
+  </main>
+  <!-- AUTOMATION_STUDIO_P5C_RUNTIME_IDENTITY -->
+  <script>
+    const query = new URLSearchParams(location.search);
+    const runtimeIdentity = window.__AUTOMATION_STUDIO_P5C_RUNTIME_IDENTITY__ || {};
+    const generation = Number(runtimeIdentity.generation || query.get('generation') || '1');
+    const token = String(runtimeIdentity.token || query.get('token') || 'untagged')
+      .replace(/[^a-zA-Z0-9_-]/g, '');
+    const title = `Automation Studio P5C External Target ${token} G${generation}`;
+    document.title = title;
+    document.getElementById('headline').textContent = `Target ready · G${generation}`;
+    document.getElementById('generation').textContent = String(generation);
+    if (generation === 1) {
+      window.setTimeout(() => {
+        document.body.classList.add('lost');
+        document.title = `Automation Studio P5C External Target ${token} LOST`;
+        document.getElementById('badge').textContent = 'TARGET GENERATION INVALIDATED';
+        document.getElementById('headline').textContent = 'Target unavailable';
+        document.getElementById('detail').textContent = 'The exact G1 window identity is no longer valid. Desktop Operator must prepare a newer binding.';
+      }, 5000);
+    }
+  </script>
+</body>
+</html>

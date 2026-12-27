@@ -1,0 +1,208 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "G3 Native WGC GPU Color Observer Read-only Product",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 30000,
+    "description": "Saved Blueprint -> standard compiler -> unique Runner -> Native WGC GPU Surface -> generic GPU color and coverage observers -> DetectionEvent -> SceneState; scalar/bbox readback only, no input."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {"x": 0, "y": 0},
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Native WGC GPU CaptureTransport",
+      "position": {"x": 0, "y": 180},
+      "params": {"resource_id": "capture_transport_g3_native_wgc_gpu"},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "GPU Color/Coverage SceneState",
+      "position": {"x": 240, "y": 0},
+      "params": {
+        "source_id": "g3_native_wgc_gpu_scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:g3_native_wgc_gpu_window",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "g3_native_wgc_gpu_color_surface",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 5000,
+          "event_ttl_ms": 5000,
+          "state_ttl_ms": 5000,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.0,
+          "observation_mode": "observer_scene",
+          "observers": [
+            {
+              "observer_id": "cyan_entity_gpu",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [34, 211, 238],
+                "tolerance": 20,
+                "min_pixels": 300
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "entity",
+                "entity_id": "cyan_target"
+              }
+            },
+            {
+              "observer_id": "cyan_coverage_gpu",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [34, 211, 238],
+                "tolerance": 20,
+                "sample_region": {"x": 0, "y": 0, "width": 4096, "height": 4096}
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.cyan_coverage",
+                "measurement_unit": "ratio"
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": true,
+              "schema_version": "perception_telemetry_profile_v0_1",
+              "sample_every_n_cycles": 1,
+              "warmup_cycle_count": 0,
+              "raw_cycle_record_limit": 8,
+              "rolling_window_size": 16,
+              "max_runtime_events": 0,
+              "max_per_observer_records_per_cycle": 8,
+              "include_per_observer_spans": true,
+              "include_bus_spans": true,
+              "include_evidence_counts": true,
+              "minimum_samples_for_p95": 2,
+              "minimum_samples_for_p99": 4,
+              "percentile_method": "nearest_rank"
+            }
+          }
+        }
+      },
+      "enabled": true,
+      "note": "Both observers execute inside the native host against the leased GPU texture. Only a fixed 36-byte reduction record is read back per observer.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "GPU Observation Complete",
+      "position": {"x": 500, "y": -40},
+      "params": {"message": "G3 native GPU color and coverage observations reached canonical SceneState"},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "GPU Observation Failed",
+      "position": {"x": 500, "y": 80},
+      "params": {"message": "G3 native GPU color observer failed closed"},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {"id": "e_start_scene", "kind": "exec", "src_node": "start", "src_port": "success", "dst_node": "scene", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_scene_done", "kind": "exec", "src_node": "scene", "src_port": "success", "dst_node": "done", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_scene_failed", "kind": "exec", "src_node": "scene", "src_port": "failure", "dst_node": "failed", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "r_capture", "kind": "resource", "src_node": "capture_transport", "src_port": "capture_transport", "dst_node": "scene", "dst_port": "capture_transport", "enabled": true, "label": "", "note": ""}
+  ],
+  "resources": [
+    {
+      "id": "window_binding_g3",
+      "resource_type": "window_binding",
+      "name": "G3 native GPU color toy window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:g3_native_wgc_gpu",
+        "title_match": {"mode": "contains", "value": "Automation Studio G3 Native WGC GPU Color Observer Toy"},
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_source_g3",
+      "resource_type": "capture_source",
+      "name": "G3 full window client GPU surface",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:g3_native_wgc_gpu_window",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:g3_native_wgc_gpu",
+        "coordinate_space": "window_client",
+        "roi": {"unit": "normalized", "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0},
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_transport_g3_native_wgc_gpu",
+      "resource_type": "capture_transport",
+      "name": "Native WGC GPU color observer transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:g3_native_wgc_gpu_color_observer",
+        "provider_id": "native_wgc_gpu_surface",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "native_wgc_gpu_surface_profile_v0_1",
+          "host_executable": "native/capture_host_wgc_gpu/bin/Release/automation_capture_host_wgc_gpu.exe",
+          "first_frame_timeout_ms": 5000,
+          "max_frame_wait_ms": 750,
+          "command_timeout_ms": 6500,
+          "surface_ttl_ms": 5000,
+          "cursor_capture": false,
+          "draw_border": false,
+          "max_host_surfaces": 4,
+          "require_gpu_only": true
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "g3_native_wgc_gpu_color_observer",
+    "whole_frame_cpu_readback": false,
+    "gpu_observer": true,
+    "scalar_reduction_readback_bytes_per_observer": 36,
+    "real_input": false,
+    "runner_hotpath_changed": false
+  }
+}

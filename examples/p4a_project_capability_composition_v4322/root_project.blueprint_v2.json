@@ -1,0 +1,250 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P4A Typed Project Capability Composition",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "p4a_typed_capability_composition": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": -800,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "alpha",
+      "spec": "data.literal",
+      "title": "Alpha input",
+      "position": {
+        "x": -570,
+        "y": 0
+      },
+      "params": {
+        "value": "alpha"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "beta",
+      "spec": "data.literal",
+      "title": "Beta input",
+      "position": {
+        "x": 170,
+        "y": 0
+      },
+      "params": {
+        "value": "beta"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {
+        "x": 780,
+        "y": 0
+      },
+      "params": {
+        "message": "P4A capability composition completed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_alpha",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "alpha",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_alpha_primary_exec",
+      "kind": "exec",
+      "src_node": "alpha",
+      "src_port": "success",
+      "dst_node": "echo_primary",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_alpha_primary_data",
+      "kind": "data",
+      "src_node": "alpha",
+      "src_port": "value",
+      "dst_node": "echo_primary",
+      "dst_port": "text",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_primary_beta_exec",
+      "kind": "exec",
+      "src_node": "echo_primary",
+      "src_port": "completed",
+      "dst_node": "beta",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_beta_secondary_exec",
+      "kind": "exec",
+      "src_node": "beta",
+      "src_port": "success",
+      "dst_node": "echo_secondary",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_beta_secondary_data",
+      "kind": "data",
+      "src_node": "beta",
+      "src_port": "value",
+      "dst_node": "echo_secondary",
+      "dst_port": "text",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_secondary_done_exec",
+      "kind": "exec",
+      "src_node": "echo_secondary",
+      "src_port": "completed",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "root_document_id": "project.p4a.root"
+  },
+  "subblueprints": [
+    {
+      "id": "text_echo_definition",
+      "path": "text_echo.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    }
+  ],
+  "subblueprint_instances": [
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "echo_primary",
+      "definition_ref": "text_echo_definition",
+      "resolved_definition_document_id": "definition.p4a.text_echo",
+      "pinned_interface_revision_or_hash": "sha256:p4a-text-echo-interface-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": -80,
+        "y": -150
+      },
+      "inline_detail_offset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "semantic_role_metadata": {
+        "role": "capability",
+        "import_id": "import.text_echo.primary"
+      }
+    },
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "echo_secondary",
+      "definition_ref": "text_echo_definition",
+      "resolved_definition_document_id": "definition.p4a.text_echo",
+      "pinned_interface_revision_or_hash": "sha256:p4a-text-echo-interface-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": 420,
+        "y": 150
+      },
+      "inline_detail_offset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "semantic_role_metadata": {
+        "role": "capability",
+        "import_id": "import.text_echo.secondary"
+      }
+    }
+  ],
+  "project_capability_imports": [
+    {
+      "contract": "project_capability_import_v0_1",
+      "version": 1,
+      "import_id": "import.text_echo.primary",
+      "capability_id": "capability.text_echo",
+      "instance_id": "echo_primary",
+      "pinned_capability_revision_or_hash": "sha256:p4a-text-echo-capability-v1",
+      "enabled": true,
+      "expected_port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "text": "as.contract.data.string.v1",
+        "completed": "as.contract.exec.exec.v1",
+        "result": "as.contract.data.string.v1"
+      },
+      "metadata": {
+        "call_site": "primary"
+      }
+    },
+    {
+      "contract": "project_capability_import_v0_1",
+      "version": 1,
+      "import_id": "import.text_echo.secondary",
+      "capability_id": "capability.text_echo",
+      "instance_id": "echo_secondary",
+      "pinned_capability_revision_or_hash": "sha256:p4a-text-echo-capability-v1",
+      "enabled": true,
+      "expected_port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "text": "as.contract.data.string.v1",
+        "completed": "as.contract.exec.exec.v1",
+        "result": "as.contract.data.string.v1"
+      },
+      "metadata": {
+        "call_site": "secondary"
+      }
+    }
+  ]
+}

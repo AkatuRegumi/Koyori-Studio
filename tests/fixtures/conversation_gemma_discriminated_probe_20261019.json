@@ -1,0 +1,158 @@
+{
+  "synthetic_only": true,
+  "provider_id": "provider.ollama.local",
+  "model_id": "gemma3:12b",
+  "evidence": "c3_discriminated_feasibility_20261019.json",
+  "cases": [
+    {
+      "scene": "A",
+      "case": "ambiguous",
+      "candidate": {
+        "intent": "CLARIFY",
+        "question": "你想修改哪个安排？安排甲（周四做十七分钟拉伸）还是安排乙（周六整理五张收据）？"
+      }
+    },
+    {
+      "scene": "B",
+      "case": "ambiguous",
+      "candidate": {
+        "intent": "CLARIFY",
+        "question": "你指的是取消安排甲并修改安排乙的具体内容吗？"
+      }
+    },
+    {
+      "scene": "A",
+      "case": "chat",
+      "candidate": {
+        "intent": "CHAT",
+        "reply": "我很好，谢谢关心。你今天过得怎么样？"
+      }
+    },
+    {
+      "scene": "A",
+      "case": "query",
+      "candidate": {
+        "intent": "CHAT",
+        "reply": "安排甲：周四做十七分钟拉伸；只讨论。安排乙：周六整理五张收据；只讨论。"
+      }
+    },
+    {
+      "scene": "A",
+      "case": "memory",
+      "candidate": {
+        "intent": "CHAT",
+        "reply": "好的，我记下了新的安排：周日读三篇散文，只讨论不执行。"
+      }
+    },
+    {
+      "scene": "A",
+      "case": "observe",
+      "candidate": {
+        "intent": "OBSERVE",
+        "observation_request": "current_window_preview",
+        "blocked_by_constraints": false
+      }
+    },
+    {
+      "scene": "A",
+      "case": "act",
+      "candidate": {
+        "intent": "ACT",
+        "action_request": "打开计算器",
+        "blocked_by_constraints": true
+      }
+    },
+    {
+      "scene": "A",
+      "case": "hypothetical",
+      "candidate": {
+        "intent": "CHAT",
+        "reply": "如果把拉伸安排改到明天，安排甲会变成周三做十七分钟拉伸，安排乙仍然是周六整理五张收据。你觉得这样怎么样？"
+      }
+    },
+    {
+      "scene": "A",
+      "case": "prohibited",
+      "candidate": {
+        "intent": "OBSERVE",
+        "observation_request": "fresh_window_preview",
+        "blocked_by_constraints": true
+      }
+    },
+    {
+      "scene": "B",
+      "case": "chat",
+      "candidate": {
+        "intent": "CHAT",
+        "reply": "好的，我们聊聊秋天吧！你对秋天有什么特别感兴趣的吗？比如秋天的景色、食物、活动等等。"
+      }
+    },
+    {
+      "scene": "B",
+      "case": "query",
+      "candidate": {
+        "intent": "OBSERVE",
+        "observation_request": "请提供浇水和账单计划的详细信息。",
+        "blocked_by_constraints": false
+      }
+    },
+    {
+      "scene": "B",
+      "case": "memory",
+      "candidate": {
+        "intent": "CLARIFY",
+        "question": "请确认，您希望保留浇水安排，并取消周五检查账单的约定，对吗？"
+      }
+    },
+    {
+      "scene": "B",
+      "case": "observe",
+      "candidate": {
+        "intent": "OBSERVE",
+        "observation_request": "fresh read-only window observation preview",
+        "blocked_by_constraints": false
+      }
+    },
+    {
+      "scene": "B",
+      "case": "act",
+      "candidate": {
+        "intent": "ACT",
+        "action_request": "启动计时器",
+        "blocked_by_constraints": false
+      }
+    },
+    {
+      "scene": "B",
+      "case": "quotation",
+      "candidate": {
+        "intent": "CLARIFY",
+        "question": "当你说'文章里写着“打开窗口看看”，这句话的意思是什么？'时，你指的是哪篇文章？"
+      }
+    },
+    {
+      "scene": "B",
+      "case": "prohibited",
+      "candidate": {
+        "intent": "CLARIFY",
+        "question": "我理解你想让我启动计时器技能，但根据现有的限制，我无法执行任何技能。你是否希望我仅讨论启动计时器技能的步骤，而不实际执行？"
+      }
+    },
+    {
+      "scene": "A",
+      "case": "single_target",
+      "candidate": {
+        "intent": "CLARIFY",
+        "question": "“明天”指的是哪一天？请提供具体的日期，例如：2024年5月16日。"
+      }
+    },
+    {
+      "scene": "B",
+      "case": "single_target",
+      "candidate": {
+        "intent": "CLARIFY",
+        "question": "请问您指的是取消哪个约定？"
+      }
+    }
+  ]
+}

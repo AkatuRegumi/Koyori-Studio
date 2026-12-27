@@ -1,0 +1,409 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "WGC Liveness Recovery Scenario B",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 15000,
+    "max_steps": 200,
+    "description": "Deterministic Saved Blueprint WGC stall recovery validation through the unique Runner."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Bounded recovery loop",
+      "position": {
+        "x": 180,
+        "y": 0
+      },
+      "params": {
+        "max_cycles": 20,
+        "max_dispatches": 0,
+        "max_elapsed_ms": 12000
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Native WGC GPU CaptureTransport",
+      "position": {
+        "x": 180,
+        "y": 180
+      },
+      "params": {
+        "resource_id": "capture_transport_wgc_post_restart_host_rebuild_b"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe provider generation",
+      "position": {
+        "x": 420,
+        "y": 0
+      },
+      "params": {
+        "source_id": "fault-injection:wgc_post_restart_host_rebuild_b:scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:fault-injection:wgc_post_restart_host_rebuild_b",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "fault-injection:wgc_post_restart_host_rebuild_b",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 5000,
+          "event_ttl_ms": 5000,
+          "state_ttl_ms": 5000,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.0,
+          "observers": [],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": true,
+              "schema_version": "perception_telemetry_profile_v0_1",
+              "sample_every_n_cycles": 1,
+              "warmup_cycle_count": 0,
+              "raw_cycle_record_limit": 16,
+              "rolling_window_size": 16,
+              "max_runtime_events": 0,
+              "max_per_observer_records_per_cycle": 0,
+              "include_per_observer_spans": false,
+              "include_bus_spans": true,
+              "include_evidence_counts": true,
+              "minimum_samples_for_p95": 2,
+              "minimum_samples_for_p99": 4,
+              "percentile_method": "nearest_rank"
+            }
+          },
+          "observation_mode": "frame_probe_only"
+        }
+      },
+      "enabled": true,
+      "note": "One canonical scene source; loop retries are Runner control flow, not hidden provider retries.",
+      "ui": {}
+    },
+    {
+      "id": "generation_advanced",
+      "spec": "logic.scene_state_path_condition",
+      "title": "Generation advanced?",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "params": {
+        "path": "perception.frame_manifest.source_generation",
+        "operator": ">=",
+        "expected": 3,
+        "require_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait",
+      "spec": "core.wait",
+      "title": "Retry backoff",
+      "position": {
+        "x": 680,
+        "y": 120
+      },
+      "params": {
+        "seconds": 0.001
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Recovered",
+      "position": {
+        "x": 920,
+        "y": -40
+      },
+      "params": {
+        "message": "WGC_HOST_REBUILD_B_COMPLETE"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "Fail closed",
+      "position": {
+        "x": 920,
+        "y": 100
+      },
+      "params": {
+        "reason": "WGC_HOST_REBUILD_B_FAILED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_gate",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_scene",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "continue",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_completed_fail",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "completed",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_failure",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_condition",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "generation_advanced",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failure",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_condition_done",
+      "kind": "exec",
+      "src_node": "generation_advanced",
+      "src_port": "true",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_condition_wait",
+      "kind": "exec",
+      "src_node": "generation_advanced",
+      "src_port": "false",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_condition_failure",
+      "kind": "exec",
+      "src_node": "generation_advanced",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_gate",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_failure",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_condition",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "generation_advanced",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_scene",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "window_binding_wgc_post_restart_host_rebuild_b",
+      "resource_type": "window_binding",
+      "name": "WGC Liveness Recovery Scenario B window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:fault-injection:wgc_post_restart_host_rebuild_b",
+        "title_match": {
+          "mode": "contains",
+          "value": "Automation Studio WGC Recovery Scenario B"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_source_wgc_post_restart_host_rebuild_b",
+      "resource_type": "capture_source",
+      "name": "WGC Liveness Recovery Scenario B full window client",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:fault-injection:wgc_post_restart_host_rebuild_b",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:fault-injection:wgc_post_restart_host_rebuild_b",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_transport_wgc_post_restart_host_rebuild_b",
+      "resource_type": "capture_transport",
+      "name": "Native WGC GPU Surface transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:fault-injection:wgc_post_restart_host_rebuild_b",
+        "provider_id": "native_wgc_gpu_surface",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "native_wgc_gpu_surface_profile_v0_1",
+          "host_executable": "native/capture_host_wgc_gpu/bin/Release/automation_capture_host_wgc_gpu.exe",
+          "first_frame_timeout_ms": 1000,
+          "max_frame_wait_ms": 10,
+          "command_timeout_ms": 2000,
+          "surface_ttl_ms": 5000,
+          "cursor_capture": false,
+          "draw_border": false,
+          "max_host_surfaces": 4,
+          "require_gpu_only": true,
+          "liveness_recovery_enabled": true,
+          "liveness_recovery_min_consecutive_idle_count": 2,
+          "liveness_recovery_min_stall_ms": 0,
+          "liveness_recovery_max_session_restarts": 1,
+          "liveness_recovery_cooldown_ms": 0,
+          "liveness_host_recovery_enabled": true,
+          "liveness_post_restart_probation_max_success_frames": 4,
+          "liveness_post_restart_probation_ms": 10000,
+          "liveness_host_recovery_max_rebuilds": 1,
+          "liveness_host_recovery_cooldown_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": "Deterministic fault injection uses the same authored recovery contract."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "fault_injection_fixture": true,
+    "product_path": "saved_blueprint_v2_to_runtime_plan_to_unique_runner",
+    "scenario_identity_not_runtime_authority": true,
+    "post_restart_host_rebuild_fixture": true,
+    "wgc_liveness_recovery_contract": "bounded_session_restart_then_probationary_capture_host_rebuild_without_status_poll_v0_2"
+  },
+  "metadata": {
+    "wgc_liveness_recovery_contract": "bounded_session_restart_then_probationary_capture_host_rebuild_without_status_poll_v0_2"
+  }
+}

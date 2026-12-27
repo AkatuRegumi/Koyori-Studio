@@ -1,0 +1,317 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.9.4 Active ConditionGroup Evaluation Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ConditionGroup actively evaluates attached predicate graphs; case_1 miss continues to case_2 hit.",
+    "strict_port_rule": "External case bool bindings never fallback to expression=True when the predicate output is missing or false.",
+    "active_condition_group_eval_v1": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_1",
+      "spec": "resource.template_image",
+      "title": "模板1：不存在",
+      "position": {
+        "x": 0,
+        "y": -220
+      },
+      "params": {
+        "path": "assets/missing_case_1.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match_1",
+      "spec": "vision.template_match",
+      "title": "条件1找图：不命中",
+      "position": {
+        "x": 300,
+        "y": -220
+      },
+      "params": {
+        "mock_hit": false,
+        "mock_score": 0.1,
+        "mock_x": 100,
+        "mock_y": 100,
+        "threshold": 0.85
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "predicate_1",
+      "spec": "condition.from_recognition",
+      "title": "条件1：识别转条件",
+      "position": {
+        "x": 640,
+        "y": -220
+      },
+      "params": {
+        "min_score": 0.85,
+        "emit_action_target": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_2",
+      "spec": "resource.template_image",
+      "title": "模板2：命中",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/hit_case_2.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match_2",
+      "spec": "vision.template_match",
+      "title": "条件2找图：命中",
+      "position": {
+        "x": 300,
+        "y": 180
+      },
+      "params": {
+        "mock_hit": true,
+        "mock_score": 0.96,
+        "mock_x": 520,
+        "mock_y": 320,
+        "mock_width": 40,
+        "mock_height": 30,
+        "threshold": 0.85
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "predicate_2",
+      "spec": "condition.from_recognition",
+      "title": "条件2：识别转条件",
+      "position": {
+        "x": 640,
+        "y": 180
+      },
+      "params": {
+        "min_score": 0.85,
+        "emit_action_target": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_group",
+      "spec": "logic.condition_group",
+      "title": "条件组：主动评估",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "case_1_enabled": true,
+        "case_1_name": "missing_first",
+        "case_1_type": "expression",
+        "case_1_expression": "True",
+        "case_1_priority": 99,
+        "case_2_enabled": true,
+        "case_2_name": "hit_second",
+        "case_2_type": "expression",
+        "case_2_expression": "True",
+        "case_2_priority": 98,
+        "case_3_enabled": false,
+        "case_4_enabled": false,
+        "case_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_case1",
+      "spec": "core.log",
+      "title": "日志：错误走到Case1",
+      "position": {
+        "x": 1320,
+        "y": -160
+      },
+      "params": {
+        "message": "active condition wrong case1"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_case2",
+      "spec": "core.log",
+      "title": "日志：正确走Case2",
+      "position": {
+        "x": 1320,
+        "y": 80
+      },
+      "params": {
+        "message": "active condition case2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_none",
+      "spec": "core.log",
+      "title": "日志：无命中",
+      "position": {
+        "x": 1320,
+        "y": 280
+      },
+      "params": {
+        "message": "active condition none"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_group",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "condition_group",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_1_match",
+      "kind": "resource",
+      "src_node": "template_1",
+      "src_port": "template",
+      "dst_node": "match_1",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_1_predicate",
+      "kind": "data",
+      "src_node": "match_1",
+      "src_port": "result",
+      "dst_node": "predicate_1",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_1_group",
+      "kind": "data",
+      "src_node": "predicate_1",
+      "src_port": "result",
+      "dst_node": "condition_group",
+      "dst_port": "case_1_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_2_match",
+      "kind": "resource",
+      "src_node": "template_2",
+      "src_port": "template",
+      "dst_node": "match_2",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_2_predicate",
+      "kind": "data",
+      "src_node": "match_2",
+      "src_port": "result",
+      "dst_node": "predicate_2",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_2_group",
+      "kind": "data",
+      "src_node": "predicate_2",
+      "src_port": "result",
+      "dst_node": "condition_group",
+      "dst_port": "case_2_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_case1",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_1",
+      "dst_node": "log_case1",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_case2",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_2",
+      "dst_node": "log_case2",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_none",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "none_matched",
+      "dst_node": "log_none",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

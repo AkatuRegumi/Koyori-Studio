@@ -1,0 +1,69 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P4C Capability Service Registry Product Closure",
+  "entry_node": "start",
+  "settings": {"real_input": false, "p4c_capability_service_registry": true, "run_timeout_ms": 5000},
+  "nodes": [
+    {"id": "start", "spec": "core.start", "title": "Start", "position": {"x": -800, "y": 0}, "params": {}, "enabled": true, "note": "", "ui": {}},
+    {"id": "input", "spec": "data.literal", "title": "Typed service input", "position": {"x": -560, "y": 0}, "params": {"value": "service-chain"}, "enabled": true, "note": "", "ui": {}},
+    {"id": "done", "spec": "core.log", "title": "Done", "position": {"x": 760, "y": 0}, "params": {"message": "P4C typed capability service chain completed"}, "enabled": true, "note": "", "ui": {}}
+  ],
+  "edges": [
+    {"id": "e_start_input", "kind": "exec", "src_node": "start", "src_port": "success", "dst_node": "input", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""},
+    {"id": "e_input_primary_exec", "kind": "exec", "src_node": "input", "src_port": "success", "dst_node": "echo_primary", "dst_port": "start", "enabled": true, "label": "", "note": ""},
+    {"id": "e_input_primary_data", "kind": "data", "src_node": "input", "src_port": "value", "dst_node": "echo_primary", "dst_port": "text", "enabled": true, "label": "", "note": ""},
+    {"id": "e_primary_secondary_exec", "kind": "exec", "src_node": "echo_primary", "src_port": "completed", "dst_node": "echo_secondary", "dst_port": "start", "enabled": true, "label": "", "note": ""},
+    {"id": "e_primary_secondary_data", "kind": "data", "src_node": "echo_primary", "src_port": "result", "dst_node": "echo_secondary", "dst_port": "text", "enabled": true, "label": "", "note": ""},
+    {"id": "e_secondary_done", "kind": "exec", "src_node": "echo_secondary", "src_port": "completed", "dst_node": "done", "dst_port": "exec_in", "enabled": true, "label": "", "note": ""}
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {"root_document_id": "project.p4c.root"},
+  "subblueprints": [
+    {"id": "typed_echo_definition", "path": "typed_echo.blueprint_v2.json", "alias": "", "enabled": true, "note": ""}
+  ],
+  "subblueprint_instances": [
+    {
+      "contract": "canonical_subblueprint_instance_v0_1", "version": 1,
+      "instance_id": "echo_primary", "definition_ref": "typed_echo_definition",
+      "resolved_definition_document_id": "definition.p4c.typed_echo",
+      "pinned_interface_revision_or_hash": "sha256:p4c-typed-echo-interface-v1",
+      "parameter_overrides": {}, "resource_overrides": {}, "enabled": true,
+      "position": {"x": -120, "y": -120}, "inline_detail_offset": {"x": 0.0, "y": 0.0},
+      "semantic_role_metadata": {"role": "capability_service", "import_id": "import.typed_echo.primary"}
+    },
+    {
+      "contract": "canonical_subblueprint_instance_v0_1", "version": 1,
+      "instance_id": "echo_secondary", "definition_ref": "typed_echo_definition",
+      "resolved_definition_document_id": "definition.p4c.typed_echo",
+      "pinned_interface_revision_or_hash": "sha256:p4c-typed-echo-interface-v1",
+      "parameter_overrides": {}, "resource_overrides": {}, "enabled": true,
+      "position": {"x": 360, "y": 120}, "inline_detail_offset": {"x": 0.0, "y": 0.0},
+      "semantic_role_metadata": {"role": "capability_service", "import_id": "import.typed_echo.secondary"}
+    }
+  ],
+  "project_capability_imports": [
+    {
+      "contract": "project_capability_import_v0_1", "version": 1,
+      "import_id": "import.typed_echo.primary", "capability_id": "capability.typed_echo",
+      "instance_id": "echo_primary", "pinned_capability_revision_or_hash": "sha256:p4c-typed-echo-capability-v1",
+      "invocation_timeout_ms": 1000, "cancel_propagation": true,
+      "local_state_policy": "invocation_local_v0_1", "result_policy": "typed_terminal_result_v0_1",
+      "cleanup_policy": "terminal_once_cleanup_v0_1", "enabled": true,
+      "expected_port_contracts": {"start": "as.contract.exec.exec.v1", "text": "as.contract.data.string.v1", "completed": "as.contract.exec.exec.v1", "result": "as.contract.data.string.v1"},
+      "metadata": {"call_site": "primary_service_binding"}
+    },
+    {
+      "contract": "project_capability_import_v0_1", "version": 1,
+      "import_id": "import.typed_echo.secondary", "capability_id": "capability.typed_echo",
+      "instance_id": "echo_secondary", "pinned_capability_revision_or_hash": "sha256:p4c-typed-echo-capability-v1",
+      "invocation_timeout_ms": 1000, "cancel_propagation": true,
+      "local_state_policy": "invocation_local_v0_1", "result_policy": "typed_terminal_result_v0_1",
+      "cleanup_policy": "terminal_once_cleanup_v0_1", "enabled": true,
+      "expected_port_contracts": {"start": "as.contract.exec.exec.v1", "text": "as.contract.data.string.v1", "completed": "as.contract.exec.exec.v1", "result": "as.contract.data.string.v1"},
+      "metadata": {"call_site": "secondary_service_binding"}
+    }
+  ]
+}

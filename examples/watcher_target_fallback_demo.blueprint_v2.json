@@ -1,0 +1,202 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.3 Watcher Target Fallback Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Watcher miss -> target.from_watcher_event fallback_to_recognition_result -> debug log."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_miss",
+      "spec": "watcher.color_match",
+      "title": "Watcher 未命中",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "fallback_color_watcher",
+        "mock_hit": false,
+        "mock_score": 0.2,
+        "mock_x": 160,
+        "mock_y": 90,
+        "color": "#FF0000",
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_event",
+      "spec": "target.from_watcher_event",
+      "title": "Watcher 备用目标",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "fallback_color_watcher",
+        "require_event": true,
+        "fallback_to_recognition_result": true,
+        "offset_x": 5,
+        "offset_y": 5,
+        "coordinate_space": "source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_target",
+      "spec": "target.debug_log",
+      "title": "目标调试",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "params": {
+        "message": "watcher target fallback demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_unexpected",
+      "spec": "core.log",
+      "title": "日志：意外命中",
+      "position": {
+        "x": 680,
+        "y": -160
+      },
+      "params": {
+        "message": "watcher target fallback unexpectedly hit"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_miss",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_unexpected",
+      "kind": "exec",
+      "src_node": "watch_miss",
+      "src_port": "success",
+      "dst_node": "log_unexpected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_target",
+      "kind": "exec",
+      "src_node": "watch_miss",
+      "src_port": "failure",
+      "dst_node": "target_from_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_target",
+      "kind": "data",
+      "src_node": "watch_miss",
+      "src_port": "result",
+      "dst_node": "target_from_event",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_debug",
+      "kind": "exec",
+      "src_node": "target_from_event",
+      "src_port": "success",
+      "dst_node": "debug_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_unexpected_fail",
+      "kind": "exec",
+      "src_node": "target_from_event",
+      "src_port": "failure",
+      "dst_node": "log_unexpected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_debug",
+      "kind": "data",
+      "src_node": "target_from_event",
+      "src_port": "target",
+      "dst_node": "debug_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_done",
+      "kind": "exec",
+      "src_node": "debug_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

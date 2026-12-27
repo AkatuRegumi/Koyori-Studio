@@ -1,0 +1,42 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+echo Automation Studio V4.332 Hotfix3 - Strategy Memory Revision Zero Terminal Commit
+echo ===================================================================================
+echo This launcher verifies that a normal Saved Blueprint with an empty host-owned StrategyMemory
+echo preserves revision 0 through staging and terminal CAS commit to revision 1. It also verifies
+echo later-run abort, nonzero revisions, invalid revision refusal and product-finalizer attribution.
+echo No real input, shell command, Blueprint mutation, fixture service bundle or second Runner is used.
+
+if not exist ".venv\Scripts\python.exe" (
+  echo [ERROR] Project virtual environment not found. Run setup_environment_keep_open.bat first.
+  pause
+  exit /b 1
+)
+
+".venv\Scripts\python.exe" -m automation_studio.strategy_memory_revision_zero_terminal_commit_hotfix3_v4332
+if errorlevel 1 (
+  echo [ERROR] V4.332 Hotfix3 focused report failed
+  pause
+  exit /b 1
+)
+
+set QT_QPA_PLATFORM=offscreen
+".venv\Scripts\python.exe" -m pytest -q ^
+  tests/test_v4332_hotfix3_strategy_memory_revision_zero_terminal_commit.py ^
+  tests/test_v4328_p6a_verified_strategy_memory_foundation.py ^
+  tests/test_v4329_p6b_verified_strategy_optimization_product_closure.py ^
+  tests/test_v4332_post_p_blocking_source_defect_closure.py ^
+  tests/test_v4332_hotfix1_post_p_compile_boundary_and_diagnostics_compatibility.py ^
+  tests/test_v4332_hotfix2_canonical_child_definition_entryless_authoring.py ^
+  tests/test_v4332_release_contract.py
+if errorlevel 1 (
+  echo [ERROR] V4.332 Hotfix3 focused validation failed
+  pause
+  exit /b 1
+)
+
+echo [OK] V4.332 Hotfix3 strategy-memory revision-zero terminal commit passed
+pause
+endlocal

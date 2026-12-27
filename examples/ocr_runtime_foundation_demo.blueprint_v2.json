@@ -1,0 +1,180 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.36.2 OCR Host Backend Adapter / UI Preview Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Explicit OCR region and capture source compile to ocr_read. V4.36.2 resolves only available real host adapters, supports manual UI preview, and keeps Runtime OCR default-off/read-only.",
+    "ocr_runtime_foundation": true,
+    "event_ttl_ms": 1000,
+    "ocr_host_backend_adapter": true,
+    "ocr_ui_preview": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "ocr_region",
+      "spec": "resource.region",
+      "title": "OCR 区域",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "params": {
+        "x": 100,
+        "y": 100,
+        "width": 320,
+        "height": 80,
+        "space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "ocr_read",
+      "spec": "vision.ocr_read",
+      "title": "OCR 文字识别",
+      "position": {
+        "x": 380,
+        "y": 0
+      },
+      "params": {
+        "backend_id": "auto",
+        "languages": "eng",
+        "match_mode": "contains",
+        "expected_text": "Automation",
+        "case_sensitive": false,
+        "min_confidence": 0.5,
+        "max_chars": 4096,
+        "coordinate_space": "screen",
+        "mock_ok": true,
+        "mock_text": "Automation Studio OCR",
+        "mock_confidence": 0.98,
+        "backend_timeout_ms": 10000,
+        "tesseract_psm": 6
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_match",
+      "spec": "core.log",
+      "title": "日志：文本命中",
+      "position": {
+        "x": 820,
+        "y": -80
+      },
+      "params": {
+        "message": "OCR text condition matched"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_no_match",
+      "spec": "core.log",
+      "title": "日志：未命中/后端失败",
+      "position": {
+        "x": 820,
+        "y": 120
+      },
+      "params": {
+        "message": "OCR text condition not matched or backend failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_ocr",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "ocr_read",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_region_ocr",
+      "kind": "resource",
+      "src_node": "ocr_region",
+      "src_port": "region",
+      "dst_node": "ocr_read",
+      "dst_port": "region",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_ocr",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "ocr_read",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_ocr_success",
+      "kind": "exec",
+      "src_node": "ocr_read",
+      "src_port": "success",
+      "dst_node": "log_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_ocr_failure",
+      "kind": "exec",
+      "src_node": "ocr_read",
+      "src_port": "failure",
+      "dst_node": "log_no_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

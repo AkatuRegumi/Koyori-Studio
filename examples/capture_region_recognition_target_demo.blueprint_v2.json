@@ -1,0 +1,295 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.7 Capture Region Recognition Target Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "region-space recognition -> target.from_recognition -> target.convert_space -> click demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "region_ui",
+      "spec": "resource.region",
+      "title": "识别区域",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "x": 100,
+        "y": 200,
+        "width": 300,
+        "height": 160,
+        "space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 360
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_match_region",
+      "spec": "vision.color_match",
+      "title": "区域内颜色判断",
+      "position": {
+        "x": 330,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.8,
+        "mock_hit": true,
+        "mock_score": 0.95,
+        "mock_x": 20,
+        "mock_y": 30,
+        "color": "#33AAFF",
+        "tolerance": 16,
+        "coordinate_space": "region"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_region",
+      "spec": "target.from_recognition",
+      "title": "区域识别转目标",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "convert_to_screen",
+      "spec": "target.convert_space",
+      "title": "转换到屏幕坐标",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "params": {
+        "to_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "点击屏幕目标",
+      "position": {
+        "x": 1380,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1680,
+        "y": 0
+      },
+      "params": {
+        "message": "capture region recognition target demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 700,
+        "y": 180
+      },
+      "params": {
+        "message": "capture region recognition target demo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_color",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "color_match_region",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_region_color",
+      "kind": "resource",
+      "src_node": "region_ui",
+      "src_port": "region",
+      "dst_node": "color_match_region",
+      "dst_port": "region",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_color",
+      "kind": "resource",
+      "src_node": "capture_screen",
+      "src_port": "capture_source",
+      "dst_node": "color_match_region",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_target",
+      "kind": "exec",
+      "src_node": "color_match_region",
+      "src_port": "success",
+      "dst_node": "target_from_region",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_fail",
+      "kind": "exec",
+      "src_node": "color_match_region",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_result_target",
+      "kind": "data",
+      "src_node": "color_match_region",
+      "src_port": "result",
+      "dst_node": "target_from_region",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_convert",
+      "kind": "exec",
+      "src_node": "target_from_region",
+      "src_port": "success",
+      "dst_node": "convert_to_screen",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_region",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_convert",
+      "kind": "data",
+      "src_node": "target_from_region",
+      "src_port": "target",
+      "dst_node": "convert_to_screen",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_convert_click",
+      "kind": "exec",
+      "src_node": "convert_to_screen",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_convert_data_click",
+      "kind": "data",
+      "src_node": "convert_to_screen",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

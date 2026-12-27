@@ -1,0 +1,264 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.23.0 Headless ColorMatch Miss Safety Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Headless color_match miss is deliberately routed into target.from_recognition to prove require_match=True prevents stale ActionTarget/input reuse."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_point",
+      "spec": "resource.color_point_set",
+      "title": "颜色点资源 Miss",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "params": {
+        "space": "screen",
+        "points": [
+          {
+            "name": "sample",
+            "x": 370,
+            "y": 213,
+            "color": "#203040",
+            "tolerance": 4,
+            "enabled": true
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_match",
+      "spec": "vision.color_match",
+      "title": "Headless 颜色点 Miss",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.99,
+        "mock_x": 370,
+        "mock_y": 213,
+        "color": "#F0AA5A",
+        "tolerance": 4,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_color",
+      "spec": "target.from_recognition",
+      "title": "Miss 转目标安全门",
+      "position": {
+        "x": 720,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "offset_x": 0,
+        "offset_y": 0,
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "不应执行点击",
+      "position": {
+        "x": 1080,
+        "y": -120
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_safe",
+      "spec": "core.log",
+      "title": "日志：安全失败路径",
+      "position": {
+        "x": 1080,
+        "y": 120
+      },
+      "params": {
+        "message": "headless color_match miss safety: no input executed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_unsafe",
+      "spec": "core.log",
+      "title": "日志：不应到达",
+      "position": {
+        "x": 1380,
+        "y": -120
+      },
+      "params": {
+        "message": "UNSAFE: color miss generated a click target"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_color",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "color_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_color",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "color_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_point_color",
+      "kind": "resource",
+      "src_node": "color_point",
+      "src_port": "color_points",
+      "dst_node": "color_match",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_success_target",
+      "kind": "exec",
+      "src_node": "color_match",
+      "src_port": "success",
+      "dst_node": "target_from_color",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_failure_target",
+      "kind": "exec",
+      "src_node": "color_match",
+      "src_port": "failure",
+      "dst_node": "target_from_color",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_color_result_target",
+      "kind": "data",
+      "src_node": "color_match",
+      "src_port": "result",
+      "dst_node": "target_from_color",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_color",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_safe",
+      "kind": "exec",
+      "src_node": "target_from_color",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_color",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_unsafe",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_unsafe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

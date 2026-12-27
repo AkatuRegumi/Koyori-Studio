@@ -1,0 +1,325 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.26.3 Watcher MultiColor Headless Safety Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Watcher multi-color headless safety: miss/stale/scope-mismatched events must not create ActionTarget or execute input dry-run."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "colors",
+      "spec": "resource.color_point_set",
+      "title": "Watcher 多点颜色 Safety",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "params": {
+        "space": "screen",
+        "points": [
+          {
+            "name": "anchor",
+            "x": 370,
+            "y": 213,
+            "color": "#203040"
+          },
+          {
+            "name": "guard_a",
+            "x": 384,
+            "y": 226,
+            "color": "#67D39E"
+          },
+          {
+            "name": "guard_b",
+            "x": 356,
+            "y": 202,
+            "color": "#2F80ED"
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_multi_color",
+      "spec": "watcher.multi_color_match",
+      "title": "Watcher 多点颜色 Safety",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "multi_color_headless_watcher",
+        "threshold": 0.99,
+        "tolerance": 4,
+        "match_mode": "all",
+        "coordinate_space": "screen",
+        "timeout": 0.0,
+        "interval": 0.0,
+        "stable_hits": 1
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_poll",
+      "spec": "monitor.poll_once",
+      "title": "Monitor 单次轮询",
+      "position": {
+        "x": 760,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "multi_color_headless_monitor"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_watcher",
+      "spec": "target.from_watcher_event",
+      "title": "Watcher 多点颜色转目标安全门",
+      "position": {
+        "x": 1120,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "multi_color_headless_watcher",
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_event": true,
+        "offset_x": 0,
+        "offset_y": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "安全反例中不应点击",
+      "position": {
+        "x": 1500,
+        "y": -100
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：成功",
+      "position": {
+        "x": 1840,
+        "y": -100
+      },
+      "params": {
+        "message": "watcher multi-color headless action target dry-run ok"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_safe",
+      "spec": "core.log",
+      "title": "日志：安全拒绝",
+      "position": {
+        "x": 1500,
+        "y": 160
+      },
+      "params": {
+        "message": "watcher multi-color miss/stale/scope safety: no action target or input"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_multi_color",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_watch",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "watch_multi_color",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_colors_watch",
+      "kind": "resource",
+      "src_node": "colors",
+      "src_port": "color_points",
+      "dst_node": "watch_multi_color",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_poll_success",
+      "kind": "exec",
+      "src_node": "watch_multi_color",
+      "src_port": "success",
+      "dst_node": "monitor_poll",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_poll_failure",
+      "kind": "exec",
+      "src_node": "watch_multi_color",
+      "src_port": "failure",
+      "dst_node": "monitor_poll",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_result_poll",
+      "kind": "data",
+      "src_node": "watch_multi_color",
+      "src_port": "result",
+      "dst_node": "monitor_poll",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_target_event",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "event",
+      "dst_node": "target_from_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_target_no_event",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "no_event",
+      "dst_node": "target_from_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_result_target",
+      "kind": "data",
+      "src_node": "monitor_poll",
+      "src_port": "result",
+      "dst_node": "target_from_watcher",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_safe",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_watcher",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

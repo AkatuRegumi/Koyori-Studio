@@ -1,0 +1,199 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.1 Timer Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Timer start/read/check demo using RuntimeContext.timer_store."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "timer_start",
+      "spec": "timer.start",
+      "title": "启动计时器",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "name": "main_timer"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_short",
+      "spec": "core.wait",
+      "title": "短等待",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "seconds": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "timer_read",
+      "spec": "timer.read",
+      "title": "读取计时器",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "params": {
+        "name": "main_timer"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "timer_check",
+      "spec": "timer.check",
+      "title": "判断耗时>=0",
+      "position": {
+        "x": 1160,
+        "y": 0
+      },
+      "params": {
+        "name": "main_timer",
+        "operator": ">=",
+        "threshold_ms": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_true",
+      "spec": "core.log",
+      "title": "日志：计时通过",
+      "position": {
+        "x": 1460,
+        "y": -80
+      },
+      "params": {
+        "message": "timer demo true path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_false",
+      "spec": "core.log",
+      "title": "日志：计时失败",
+      "position": {
+        "x": 1460,
+        "y": 120
+      },
+      "params": {
+        "message": "timer demo false path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_timer",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "timer_start",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_timer_wait",
+      "kind": "exec",
+      "src_node": "timer_start",
+      "src_port": "success",
+      "dst_node": "wait_short",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_read",
+      "kind": "exec",
+      "src_node": "wait_short",
+      "src_port": "success",
+      "dst_node": "timer_read",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_read_check",
+      "kind": "exec",
+      "src_node": "timer_read",
+      "src_port": "success",
+      "dst_node": "timer_check",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_read_elapsed_check",
+      "kind": "data",
+      "src_node": "timer_read",
+      "src_port": "elapsed_ms",
+      "dst_node": "timer_check",
+      "dst_port": "elapsed_ms",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_check_true",
+      "kind": "exec",
+      "src_node": "timer_check",
+      "src_port": "true",
+      "dst_node": "log_true",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_check_false",
+      "kind": "exec",
+      "src_node": "timer_check",
+      "src_port": "false",
+      "dst_node": "log_false",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

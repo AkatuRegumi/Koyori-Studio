@@ -1,0 +1,1981 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Control Observatory - GameControlProfile Mapping",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 320,
+    "dry_run": false,
+    "real_input": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_01",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Shared authoritative game scene source",
+      "position": {
+        "x": 220,
+        "y": 0
+      },
+      "params": {
+        "source_id": "control_observatory_game_scene",
+        "required_fresh": true,
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "control_observatory_game_window",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 1800,
+          "event_ttl_ms": 1800,
+          "state_ttl_ms": 1800,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.35,
+          "observers": [
+            {
+              "observer_id": "game_action_move_up",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  220,
+                  58,
+                  58
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_move_up",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_move_down",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  0,
+                  184,
+                  184
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_move_down",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_move_left",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  166,
+                  28
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_move_left",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_move_right",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  151,
+                  103,
+                  255
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_move_right",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_attack",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  47,
+                  116
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_attack",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_interact",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  38,
+                  202,
+                  96
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_interact",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_dodge",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  42,
+                  137,
+                  255
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_dodge",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_open_inventory",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  225,
+                  205,
+                  42
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_open_inventory",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_open_menu",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  154,
+                  160,
+                  174
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_open_menu",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "game_action_use_potion",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  0,
+                  218,
+                  255
+                ],
+                "tolerance": 10,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.game_use_potion",
+                "measurement_unit": "ratio"
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": true,
+              "schema_version": "perception_telemetry_profile_v0_1",
+              "sample_every_n_cycles": 1,
+              "warmup_cycle_count": 0,
+              "raw_cycle_record_limit": 64,
+              "rolling_window_size": 256,
+              "max_runtime_events": 0,
+              "max_per_observer_records_per_cycle": 64,
+              "include_per_observer_spans": true,
+              "include_bus_spans": true,
+              "include_evidence_counts": true,
+              "minimum_samples_for_p95": 20,
+              "minimum_samples_for_p99": 100,
+              "percentile_method": "nearest_rank"
+            }
+          }
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "control_observatory_game_resolution",
+          "required_coordinate_space": "window_client",
+          "max_evidence_age_ms": 1800,
+          "minimum_confidence": 0.35,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "control_observatory_game_fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "game_action_move_up": 20,
+            "game_action_move_down": 20,
+            "game_action_move_left": 20,
+            "game_action_move_right": 20,
+            "game_action_attack": 20,
+            "game_action_interact": 20,
+            "game_action_dodge": 20,
+            "game_action_open_inventory": 20,
+            "game_action_open_menu": 20,
+            "game_action_use_potion": 20
+          },
+          "observer_type_priorities": {
+            "rgb_region_coverage": 0
+          },
+          "position_merge_distance_px": 8.0,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        },
+        "capture_source_id": "capture_source:control_observatory_game_window"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_01_move_up",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "move_up → W",
+      "position": {
+        "x": 420,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "move_up",
+        "verification_path": "measurements.game_move_up.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_02_move_down",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "move_down → S",
+      "position": {
+        "x": 640,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "move_down",
+        "verification_path": "measurements.game_move_down.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_03_move_left",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "move_left → A",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "move_left",
+        "verification_path": "measurements.game_move_left.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_04_move_right",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "move_right → D",
+      "position": {
+        "x": 1080,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "move_right",
+        "verification_path": "measurements.game_move_right.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_05_attack",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "attack → K",
+      "position": {
+        "x": 1300,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "attack",
+        "verification_path": "measurements.game_attack.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_06_interact",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "interact → E",
+      "position": {
+        "x": 1520,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "interact",
+        "verification_path": "measurements.game_interact.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_07_dodge",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "dodge → SPACE",
+      "position": {
+        "x": 1740,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "dodge",
+        "verification_path": "measurements.game_dodge.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_08_open_inventory",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "open_inventory → I",
+      "position": {
+        "x": 1960,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "open_inventory",
+        "verification_path": "measurements.game_open_inventory.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_09_open_menu",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "open_menu → M",
+      "position": {
+        "x": 2180,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "open_menu",
+        "verification_path": "measurements.game_open_menu.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "action_10_use_potion",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "use_potion → H",
+      "position": {
+        "x": 2400,
+        "y": 0
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action": "use_potion",
+        "verification_path": "measurements.game_use_potion.value",
+        "verification_operator": "gte",
+        "verification_expected": 0.4,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 70,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 80,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 1000,
+          "heartbeat_timeout_ms": 2500,
+          "progress_timeout_ms": 3500,
+          "task_deadline_ms": 6500
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "All mappings verified",
+      "position": {
+        "x": 2620,
+        "y": 0
+      },
+      "params": {
+        "message": "GameControlProfile mapping observatory verified all ten semantic actions"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Mapping failed",
+      "position": {
+        "x": 2620,
+        "y": 180
+      },
+      "params": {
+        "message": "GameControlProfile mapping observatory failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled",
+      "spec": "core.log",
+      "title": "Mapping cancelled",
+      "position": {
+        "x": 2620,
+        "y": 300
+      },
+      "params": {
+        "message": "GameControlProfile mapping observatory cancelled"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "timed_out",
+      "spec": "core.log",
+      "title": "Mapping timed out",
+      "position": {
+        "x": 2620,
+        "y": 420
+      },
+      "params": {
+        "message": "GameControlProfile mapping observatory timed out"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls",
+      "spec": "resource.game_control_profile",
+      "title": "Game controls",
+      "position": {
+        "x": 0,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "game_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "supervised_policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "Supervised input policy",
+      "position": {
+        "x": 0,
+        "y": 360
+      },
+      "params": {
+        "resource_id": "supervised_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding",
+      "spec": "resource.window_binding",
+      "title": "Window binding",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "params": {
+        "resource_id": "window_binding"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Capture transport",
+      "position": {
+        "x": 0,
+        "y": 560
+      },
+      "params": {
+        "resource_id": "capture_transport_game"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "Output transport",
+      "position": {
+        "x": 0,
+        "y": 660
+      },
+      "params": {
+        "resource_id": "output_transport_game"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene_01",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_1_action",
+      "kind": "exec",
+      "src_node": "scene_01",
+      "src_port": "success",
+      "dst_node": "action_01_move_up",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_1_fail",
+      "kind": "exec",
+      "src_node": "scene_01",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_1_fail",
+      "kind": "exec",
+      "src_node": "action_01_move_up",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_1_cancel",
+      "kind": "exec",
+      "src_node": "action_01_move_up",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_1_timeout",
+      "kind": "exec",
+      "src_node": "action_01_move_up",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_1",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_01_move_up",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_1",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_01_move_up",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_1",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_01_move_up",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_1",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_01_move_up",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_1",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene_01",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_2_fail",
+      "kind": "exec",
+      "src_node": "action_02_move_down",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_2_cancel",
+      "kind": "exec",
+      "src_node": "action_02_move_down",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_2_timeout",
+      "kind": "exec",
+      "src_node": "action_02_move_down",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_2",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_02_move_down",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_2",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_02_move_down",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_2",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_02_move_down",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_2",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_02_move_down",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_3_fail",
+      "kind": "exec",
+      "src_node": "action_03_move_left",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_3_cancel",
+      "kind": "exec",
+      "src_node": "action_03_move_left",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_3_timeout",
+      "kind": "exec",
+      "src_node": "action_03_move_left",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_3",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_03_move_left",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_3",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_03_move_left",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_3",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_03_move_left",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_3",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_03_move_left",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_4_fail",
+      "kind": "exec",
+      "src_node": "action_04_move_right",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_4_cancel",
+      "kind": "exec",
+      "src_node": "action_04_move_right",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_4_timeout",
+      "kind": "exec",
+      "src_node": "action_04_move_right",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_4",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_04_move_right",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_4",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_04_move_right",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_4",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_04_move_right",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_4",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_04_move_right",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_5_fail",
+      "kind": "exec",
+      "src_node": "action_05_attack",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_5_cancel",
+      "kind": "exec",
+      "src_node": "action_05_attack",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_5_timeout",
+      "kind": "exec",
+      "src_node": "action_05_attack",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_5",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_05_attack",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_5",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_05_attack",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_5",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_05_attack",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_5",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_05_attack",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_6_fail",
+      "kind": "exec",
+      "src_node": "action_06_interact",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_6_cancel",
+      "kind": "exec",
+      "src_node": "action_06_interact",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_6_timeout",
+      "kind": "exec",
+      "src_node": "action_06_interact",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_6",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_06_interact",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_6",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_06_interact",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_6",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_06_interact",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_6",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_06_interact",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_7_fail",
+      "kind": "exec",
+      "src_node": "action_07_dodge",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_7_cancel",
+      "kind": "exec",
+      "src_node": "action_07_dodge",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_7_timeout",
+      "kind": "exec",
+      "src_node": "action_07_dodge",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_7",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_07_dodge",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_7",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_07_dodge",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_7",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_07_dodge",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_7",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_07_dodge",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_8_fail",
+      "kind": "exec",
+      "src_node": "action_08_open_inventory",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_8_cancel",
+      "kind": "exec",
+      "src_node": "action_08_open_inventory",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_8_timeout",
+      "kind": "exec",
+      "src_node": "action_08_open_inventory",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_8",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_08_open_inventory",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_8",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_08_open_inventory",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_8",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_08_open_inventory",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_8",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_08_open_inventory",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_9_fail",
+      "kind": "exec",
+      "src_node": "action_09_open_menu",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_9_cancel",
+      "kind": "exec",
+      "src_node": "action_09_open_menu",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_9_timeout",
+      "kind": "exec",
+      "src_node": "action_09_open_menu",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_9",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_09_open_menu",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_9",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_09_open_menu",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_9",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_09_open_menu",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_9",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_09_open_menu",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_10_fail",
+      "kind": "exec",
+      "src_node": "action_10_use_potion",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_10_cancel",
+      "kind": "exec",
+      "src_node": "action_10_use_potion",
+      "src_port": "cancelled",
+      "dst_node": "cancelled",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_10_timeout",
+      "kind": "exec",
+      "src_node": "action_10_use_potion",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_10",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "action_10_use_potion",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_10",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "action_10_use_potion",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_10",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "action_10_use_potion",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_10",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "action_10_use_potion",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_1_next",
+      "kind": "exec",
+      "src_node": "action_01_move_up",
+      "src_port": "success",
+      "dst_node": "action_02_move_down",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_2_next",
+      "kind": "exec",
+      "src_node": "action_02_move_down",
+      "src_port": "success",
+      "dst_node": "action_03_move_left",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_3_next",
+      "kind": "exec",
+      "src_node": "action_03_move_left",
+      "src_port": "success",
+      "dst_node": "action_04_move_right",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_4_next",
+      "kind": "exec",
+      "src_node": "action_04_move_right",
+      "src_port": "success",
+      "dst_node": "action_05_attack",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_5_next",
+      "kind": "exec",
+      "src_node": "action_05_attack",
+      "src_port": "success",
+      "dst_node": "action_06_interact",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_6_next",
+      "kind": "exec",
+      "src_node": "action_06_interact",
+      "src_port": "success",
+      "dst_node": "action_07_dodge",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_7_next",
+      "kind": "exec",
+      "src_node": "action_07_dodge",
+      "src_port": "success",
+      "dst_node": "action_08_open_inventory",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_8_next",
+      "kind": "exec",
+      "src_node": "action_08_open_inventory",
+      "src_port": "success",
+      "dst_node": "action_09_open_menu",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_9_next",
+      "kind": "exec",
+      "src_node": "action_09_open_menu",
+      "src_port": "success",
+      "dst_node": "action_10_use_potion",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_action_10_next",
+      "kind": "exec",
+      "src_node": "action_10_use_potion",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "game_controls",
+      "resource_type": "game_control_profile",
+      "name": "Control Observatory semantic mappings",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "control_observatory_game_profile",
+        "display_name": "Control Observatory (attack remapped to K)",
+        "bindings": [
+          {
+            "semantic_action": "move_up",
+            "device_type": "keyboard",
+            "binding": "w",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "vertical",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "move_down",
+            "device_type": "keyboard",
+            "binding": "s",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "vertical",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "move_left",
+            "device_type": "keyboard",
+            "binding": "a",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "horizontal",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "move_right",
+            "device_type": "keyboard",
+            "binding": "d",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "horizontal",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "attack",
+            "device_type": "keyboard",
+            "binding": "k",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "interact",
+            "device_type": "keyboard",
+            "binding": "e",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "dodge",
+            "device_type": "keyboard",
+            "binding": "space",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "open_inventory",
+            "device_type": "keyboard",
+            "binding": "i",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "open_menu",
+            "device_type": "keyboard",
+            "binding": "m",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "use_potion",
+            "device_type": "keyboard",
+            "binding": "h",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "supervised_policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "Control Observatory supervised input policy",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "control_observatory_game_supervised",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "window_binding_id": "window_binding:control_observatory_game",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "key_press"
+        ],
+        "allowed_coordinate_spaces": [
+          "screen",
+          "window_client"
+        ],
+        "max_actions": 10,
+        "max_total_duration_ms": 60000,
+        "max_target_age_ms": 1800,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001",
+        "max_actions_per_second": 20,
+        "max_action_burst": 16
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "window_binding",
+      "resource_type": "window_binding",
+      "name": "Control Observatory browser window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:control_observatory_game",
+        "title_match": {
+          "mode": "contains",
+          "value": "Automation Studio Game Control Observatory"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "Control Observatory browser client",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:control_observatory_game_window",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:control_observatory_game",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_transport_game",
+      "resource_type": "capture_transport",
+      "name": "Control Observatory MSS transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:control_observatory_game_mss",
+        "provider_id": "mss_window_client",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "output_transport_game",
+      "resource_type": "output_transport",
+      "name": "Control Observatory bound foreground output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:control_observatory_game_bound",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": [],
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "project_uid": "control-observatory-game-profile-v4332-hotfix9",
+    "description": "Normal Qt product validation of ten semantic actions, exact physical mappings, remapped attack=K, newer-frame verification and terminal cleanup.",
+    "control_observatory_contract": "saved_game_control_profile_semantic_to_physical_mapping_external_pixel_ground_truth_v0_1",
+    "target_asset": "examples/control_observatory_game_profile_v4332_hotfix9.html",
+    "no_dom_or_hidden_target_api": true,
+    "capture_scene_source_cardinality": "single_authoritative_scene_source_shared_by_all_verified_actions",
+    "hotfix9_scene_source_repair": true,
+    "input_authority": "supervised_desktop_io_policy",
+    "bounded_verified_actions_share_run_scoped_supervised_input": true
+  }
+}

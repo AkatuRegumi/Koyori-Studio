@@ -1,0 +1,6 @@
+# Optional isolated training environment dependency contract.
+# Installed only into .venv-training; never into the product .venv.
+torch==2.13.0
+torchvision==0.28.0
+ultralytics==8.4.104
+polars==1.42.1

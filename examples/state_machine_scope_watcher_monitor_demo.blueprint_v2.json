@@ -1,0 +1,486 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.17.3 Scope-gated Watcher Monitor Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "StateMachine active_scope gates local Watcher / Monitor responses without enabling background scheduler or DetectionBus.",
+    "state_machine": {
+      "enabled": true,
+      "initial_state": "menu",
+      "default_scope": "inline",
+      "scopes": [
+        {
+          "id": "menu",
+          "states": [
+            "menu"
+          ],
+          "source_nodes": [
+            "menu_watcher"
+          ]
+        },
+        {
+          "id": "battle",
+          "states": [
+            "battle"
+          ],
+          "source_nodes": [
+            "battle_watcher",
+            "battle_monitor"
+          ]
+        },
+        {
+          "id": "global",
+          "states": [],
+          "source_nodes": [
+            "global_watcher"
+          ]
+        }
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "enter_menu",
+      "spec": "state.set",
+      "title": "进入 menu",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "state_id": "menu",
+        "scope": "menu"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "to_battle",
+      "spec": "state.transition",
+      "title": "切到 battle",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "from_state": "menu",
+        "to_state": "battle",
+        "scope": "battle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "assert_battle",
+      "spec": "state.assert",
+      "title": "确认 battle",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "params": {
+        "expected_state": "battle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "menu_watcher",
+      "spec": "watcher.template_match",
+      "title": "menu watcher 应被拒绝",
+      "position": {
+        "x": 1160,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "menu_watcher",
+        "mock_hit": true,
+        "mock_score": 0.93,
+        "mock_x": 100,
+        "mock_y": 120,
+        "threshold": 0.85,
+        "coordinate_space": "screen",
+        "scope": "menu",
+        "scope_policy": "active_scope_or_global"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_menu_scope_rejected",
+      "spec": "core.log",
+      "title": "日志：menu 拒绝正常",
+      "position": {
+        "x": 1460,
+        "y": 150
+      },
+      "params": {
+        "message": "menu watcher rejected by scope_mismatch"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "global_watcher",
+      "spec": "watcher.color_match",
+      "title": "global watcher 通过",
+      "position": {
+        "x": 1760,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "global_watcher",
+        "mock_hit": true,
+        "mock_score": 0.94,
+        "mock_x": 240,
+        "mock_y": 160,
+        "color": "#33AAFF",
+        "tolerance": 16,
+        "coordinate_space": "screen",
+        "scope": "global",
+        "scope_policy": "active_scope_or_global"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "battle_watcher",
+      "spec": "watcher.template_match",
+      "title": "battle watcher 通过",
+      "position": {
+        "x": 2060,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "battle_watcher",
+        "mock_hit": true,
+        "mock_score": 0.97,
+        "mock_x": 500,
+        "mock_y": 300,
+        "mock_width": 120,
+        "mock_height": 60,
+        "threshold": 0.85,
+        "coordinate_space": "screen",
+        "scope": "battle",
+        "scope_policy": "active_scope_or_global"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "battle_monitor",
+      "spec": "monitor.wait_event",
+      "title": "battle monitor 等待",
+      "position": {
+        "x": 2360,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "battle_monitor",
+        "timeout_ms": 0,
+        "interval_ms": 0,
+        "scope_policy": "active_scope_or_global"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_watcher",
+      "spec": "target.from_watcher_event",
+      "title": "Watcher 转目标",
+      "position": {
+        "x": 2660,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "battle_watcher",
+        "coordinate_space": "source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "点击 battle 目标",
+      "position": {
+        "x": 2960,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 3260,
+        "y": 0
+      },
+      "params": {
+        "message": "scope gated watcher monitor demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 2360,
+        "y": 220
+      },
+      "params": {
+        "message": "scope gated watcher monitor demo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_menu",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "enter_menu",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_menu_battle",
+      "kind": "exec",
+      "src_node": "enter_menu",
+      "src_port": "success",
+      "dst_node": "to_battle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_battle_assert",
+      "kind": "exec",
+      "src_node": "to_battle",
+      "src_port": "success",
+      "dst_node": "assert_battle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_assert_menu_watcher",
+      "kind": "exec",
+      "src_node": "assert_battle",
+      "src_port": "success",
+      "dst_node": "menu_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_menu_rejected",
+      "kind": "exec",
+      "src_node": "menu_watcher",
+      "src_port": "failure",
+      "dst_node": "log_menu_scope_rejected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_menu_unexpected",
+      "kind": "exec",
+      "src_node": "menu_watcher",
+      "src_port": "success",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_reject_global",
+      "kind": "exec",
+      "src_node": "log_menu_scope_rejected",
+      "src_port": "success",
+      "dst_node": "global_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_global_battle",
+      "kind": "exec",
+      "src_node": "global_watcher",
+      "src_port": "success",
+      "dst_node": "battle_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_global_fail",
+      "kind": "exec",
+      "src_node": "global_watcher",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_battle_monitor",
+      "kind": "exec",
+      "src_node": "battle_watcher",
+      "src_port": "success",
+      "dst_node": "battle_monitor",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_battle_fail",
+      "kind": "exec",
+      "src_node": "battle_watcher",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_battle_result_monitor",
+      "kind": "data",
+      "src_node": "battle_watcher",
+      "src_port": "result",
+      "dst_node": "battle_monitor",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_target",
+      "kind": "exec",
+      "src_node": "battle_monitor",
+      "src_port": "event",
+      "dst_node": "target_from_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_timeout",
+      "kind": "exec",
+      "src_node": "battle_monitor",
+      "src_port": "timeout",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_result_target",
+      "kind": "data",
+      "src_node": "battle_monitor",
+      "src_port": "result",
+      "dst_node": "target_from_watcher",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_watcher",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

@@ -1,0 +1,1030 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Layer 6M Tier A Reflex Skeleton External Reactive Latency Benchmark",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 80000,
+    "dry_run": false,
+    "real_input": true,
+    "supervised_broad_desktop": true,
+    "run_timeout_ms": 120000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe external benchmark stimulus from ordinary pixels",
+      "position": {
+        "x": 250,
+        "y": 0
+      },
+      "params": {
+        "source_id": "layer6m_tier_a_reflex_skeleton_scene",
+        "required_fresh": true,
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "layer6m_tier_a_reflex_skeleton_perception",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 800,
+          "event_ttl_ms": 800,
+          "state_ttl_ms": 800,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.5,
+          "observers": [
+            {
+              "observer_id": "layer6m_danger_color",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  40,
+                  40
+                ],
+                "tolerance": 12,
+                "min_pixels": 500
+              },
+              "output": {
+                "kind": "presence_flag",
+                "scene_path": "facts.danger",
+                "present_value": true
+              }
+            },
+            {
+              "observer_id": "layer6m_benchmark_complete",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  40,
+                  255,
+                  120
+                ],
+                "tolerance": 12,
+                "min_pixels": 1000
+              },
+              "output": {
+                "kind": "presence_flag",
+                "scene_path": "facts.benchmark_complete",
+                "present_value": true
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          }
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "layer6m_tier_a_reflex_skeleton_resolution",
+          "required_coordinate_space": "window_client",
+          "max_evidence_age_ms": 800,
+          "minimum_confidence": 0.5,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "layer6m_tier_a_reflex_skeleton_fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "layer6m_danger_color": 30,
+            "layer6m_benchmark_complete": 50
+          },
+          "observer_type_priorities": {
+            "rgb_color_region": 0
+          },
+          "position_merge_distance_px": 8.0,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        },
+        "capture_source_id": "capture_source:layer6m_external_benchmark"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls",
+      "spec": "resource.game_control_profile",
+      "title": "P2 A/D semantic controls",
+      "position": {
+        "x": 250,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "game_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "supervised_policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "P2 supervised continuous I/O policy",
+      "position": {
+        "x": 250,
+        "y": 380
+      },
+      "params": {
+        "resource_id": "supervised_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding",
+      "spec": "resource.window_binding",
+      "title": "Exact P2 browser target",
+      "position": {
+        "x": 250,
+        "y": 500
+      },
+      "params": {
+        "resource_id": "window_binding"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "P2 arrived",
+      "position": {
+        "x": 1620,
+        "y": 0
+      },
+      "params": {
+        "message": "Layer 6M Tier A external benchmark completed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "P2 failed",
+      "position": {
+        "x": 1620,
+        "y": 150
+      },
+      "params": {
+        "message": "Layer 6M Tier A failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled",
+      "spec": "core.log",
+      "title": "P2 cancelled",
+      "position": {
+        "x": 1620,
+        "y": 300
+      },
+      "params": {
+        "message": "P2 continuous stateful real MoveTo cancelled"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "timed_out",
+      "spec": "core.log",
+      "title": "P2 timed out",
+      "position": {
+        "x": 1620,
+        "y": 450
+      },
+      "params": {
+        "message": "Layer 6M Tier A timed out"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "P2 MSS window transport",
+      "position": {
+        "x": 90,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "capture_transport_p2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "P2 bound foreground output",
+      "position": {
+        "x": 410,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "output_transport_p2"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "behavior_resource",
+      "spec": "resource.behavior_profile",
+      "title": "Layer6L behavior",
+      "position": {
+        "x": 450,
+        "y": 500
+      },
+      "params": {
+        "resource_id": "behavior_layer6l"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "stack_resource",
+      "spec": "resource.decision_profile_stack",
+      "title": "Layer6L stack",
+      "position": {
+        "x": 450,
+        "y": 740
+      },
+      "params": {
+        "resource_id": "decision_stack_layer6l"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "decision_stack",
+      "spec": "orchestrator.contextual_decision_profile_stack",
+      "title": "Select behavior + route",
+      "position": {
+        "x": 520,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "Arbitrate candidate pool",
+      "position": {
+        "x": 760,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "admission",
+      "spec": "orchestrator.intent_dispatch_admission",
+      "title": "Admit route target or targetless semantic behavior",
+      "position": {
+        "x": 1000,
+        "y": 0
+      },
+      "params": {
+        "require_latest_priority_revalidation": true,
+        "max_source_frame_age_ms": 0.0,
+        "max_issue_source_frame_age_ms": 0.0,
+        "max_revalidated_source_frame_age_ms": 0.0,
+        "max_scene_observation_age_ms": 0.0,
+        "max_target_revalidation_delta_px": 2.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "evade",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "Execute admitted targetless evade",
+      "position": {
+        "x": 1250,
+        "y": 300
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action_mode": "admitted_request",
+        "semantic_action": "open_menu",
+        "verification_path": "ui.menu_open",
+        "verification_operator": "eq",
+        "verification_expected": true,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 5000,
+        "required_newer_scene": true,
+        "press_ms": 60,
+        "post_action_verify_attempts": 4,
+        "post_action_verify_interval_ms": 20
+      },
+      "enabled": true,
+      "note": "Semantic action/verification are admitted request data; node owns only bounded execution budgets.",
+      "ui": {}
+    },
+    {
+      "id": "benchmark_complete",
+      "spec": "logic.scene_state_path_condition",
+      "title": "Visible benchmark complete?",
+      "position": {
+        "x": 480,
+        "y": -180
+      },
+      "params": {
+        "path": "facts.benchmark_complete",
+        "operator": "==",
+        "expected": true,
+        "require_fresh": true
+      },
+      "enabled": true,
+      "note": "Reads ordinary SceneState projected from the visible green completion marker.",
+      "ui": {}
+    },
+    {
+      "id": "poll_wait",
+      "spec": "core.wait",
+      "title": "Bounded latest-frame poll wait",
+      "position": {
+        "x": 760,
+        "y": -260
+      },
+      "params": {
+        "seconds": 0.005
+      },
+      "enabled": true,
+      "note": "Small normal Blueprint wait; not benchmark instrumentation.",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failed",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_transport",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene_source",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_stack_arbiter",
+      "kind": "exec",
+      "src_node": "decision_stack",
+      "src_port": "success",
+      "dst_node": "arbiter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_stack_failed",
+      "kind": "exec",
+      "src_node": "decision_stack",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_admission",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "selected",
+      "dst_node": "admission",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_kept_admission",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "kept_active",
+      "dst_node": "admission",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_no_candidate",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "no_candidate",
+      "dst_node": "poll_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_failure",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_rejected",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "rejected",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_failure",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_stack",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "decision_stack",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_stack",
+      "kind": "resource",
+      "src_node": "stack_resource",
+      "src_port": "decision_profile_stack",
+      "dst_node": "decision_stack",
+      "dst_port": "decision_profile_stack",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "candidates",
+      "dst_node": "arbiter",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_fresh",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_arbiter",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "arbiter",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active_intent",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "admission",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_arbitration_revision",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "arbitration_revision",
+      "dst_node": "admission",
+      "dst_port": "arbitration_revision",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_admission",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "admission",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_revalidation",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "revalidation_context",
+      "dst_node": "admission",
+      "dst_port": "decision_profile_revalidation_context",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_semantic_evade",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "semantic_admitted",
+      "dst_node": "evade",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_evade_success_reobserve",
+      "kind": "exec",
+      "src_node": "evade",
+      "src_port": "success",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_evade_failure",
+      "kind": "exec",
+      "src_node": "evade",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_evade_cancelled",
+      "kind": "exec",
+      "src_node": "evade",
+      "src_port": "cancelled",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_evade_timeout",
+      "kind": "exec",
+      "src_node": "evade",
+      "src_port": "timeout",
+      "dst_node": "timed_out",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_semantic_request_evade",
+      "kind": "data",
+      "src_node": "admission",
+      "src_port": "semantic_action_request",
+      "dst_node": "evade",
+      "dst_port": "semantic_action_request",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_evade",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "evade",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_supervised_policy_evade",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "evade",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_evade",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "evade",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport_evade",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "evade",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_complete_gate",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "benchmark_complete",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_complete_gate",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "benchmark_complete",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_done",
+      "kind": "exec",
+      "src_node": "benchmark_complete",
+      "src_port": "true",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_decision",
+      "kind": "exec",
+      "src_node": "benchmark_complete",
+      "src_port": "false",
+      "dst_node": "decision_stack",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_failed",
+      "kind": "exec",
+      "src_node": "benchmark_complete",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_wait_scene",
+      "kind": "exec",
+      "src_node": "poll_wait",
+      "src_port": "success",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_poll_wait_failed",
+      "kind": "exec",
+      "src_node": "poll_wait",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "game_controls",
+      "resource_type": "game_control_profile",
+      "name": "Layer 6M Tier A dodge control",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "layer6m_tier_a_dodge",
+        "display_name": "Layer 6M Tier A Dodge",
+        "bindings": [
+          {
+            "semantic_action": "dodge",
+            "device_type": "keyboard",
+            "binding": "space",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "defense",
+            "simultaneous_allowed": false,
+            "release_policy": "explicit"
+          }
+        ]
+      },
+      "note": "Semantic mapping only; no input permission."
+    },
+    {
+      "id": "supervised_policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "P2 supervised continuous input budget",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "layer6m_tier_a_reflex_skeleton_input",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "allowed_actions": [
+          "key_down",
+          "key_up",
+          "key_press"
+        ],
+        "allowed_coordinate_spaces": [
+          "screen",
+          "window_client"
+        ],
+        "window_binding_id": "window_binding:layer6m_external_benchmark",
+        "monitor_index": 0,
+        "max_actions": 512,
+        "max_total_duration_ms": 120000,
+        "max_target_age_ms": 800,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": "Run-scoped operator authorization remains mandatory."
+    },
+    {
+      "id": "window_binding",
+      "resource_type": "window_binding",
+      "name": "Layer 6M external benchmark window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:layer6m_external_benchmark",
+        "title_match": {
+          "mode": "contains",
+          "value": "Automation Studio Layer 6M External Reactive Latency Benchmark"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "Runtime HWND is resolved and pinned."
+    },
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "Layer 6M external benchmark full client",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:layer6m_external_benchmark",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:layer6m_external_benchmark",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Crops browser chrome and outer page margins while retaining the centered movement board across common maximized window sizes."
+    },
+    {
+      "id": "capture_transport_p2",
+      "resource_type": "capture_transport",
+      "name": "Layer 6M native WGC GPU surface transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:layer6m_tier_a_reflex_skeleton_wgc_gpu",
+        "provider_id": "native_wgc_gpu_surface",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "native_wgc_gpu_surface_profile_v0_1",
+          "host_executable": "native/capture_host_wgc_gpu/bin/Release/automation_capture_host_wgc_gpu.exe",
+          "first_frame_timeout_ms": 5000,
+          "max_frame_wait_ms": 750,
+          "command_timeout_ms": 6500,
+          "surface_ttl_ms": 5000,
+          "cursor_capture": false,
+          "draw_border": false,
+          "max_host_surfaces": 4,
+          "require_gpu_only": true
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Explicit capture technical channel."
+    },
+    {
+      "id": "output_transport_p2",
+      "resource_type": "output_transport",
+      "name": "Layer 6M bound foreground output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:layer6m_tier_a_reflex_skeleton_bound_foreground",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {
+          "post_action_pause_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Output technical channel; policy remains separate."
+    },
+    {
+      "id": "behavior_layer6l",
+      "resource_type": "behavior_profile",
+      "name": "Layer6L safety behavior",
+      "value": {
+        "schema_version": "behavior_profile_v0_1",
+        "profile_id": "behavior:layer6m_tier_a_reflex",
+        "display_name": "Layer 6M Tier A reflex",
+        "scope": {},
+        "default_candidate_ttl_ms": 900,
+        "candidate_rules": [
+          {
+            "rule_id": "danger",
+            "conditions": [
+              {
+                "path": "facts.danger",
+                "operator": "truthy"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "semantic.evade",
+              "semantic_kind": "safety",
+              "priority": 100,
+              "utility": 0,
+              "payload": {
+                "reason": "danger",
+                "semantic_action": "dodge",
+                "verification": {
+                  "path": "facts.danger",
+                  "operator": "ne",
+                  "expected": true,
+                  "required_fresh": true
+                }
+              },
+              "dedupe_key": "behavior:danger"
+            }
+          }
+        ]
+      },
+      "note": "Decision-only behavior; no controller/input authority."
+    },
+    {
+      "id": "decision_stack_layer6l",
+      "resource_type": "decision_profile_stack",
+      "name": "Layer6L contextual decision stack",
+      "value": {
+        "schema_version": "decision_profile_stack_v0_1",
+        "stack_id": "decision_profile_stack:layer6m_tier_a",
+        "display_name": "Layer 6M Tier A behavior-only stack",
+        "scope": {},
+        "selection_mode": "most_specific_per_kind",
+        "profile_bindings": [
+          {
+            "binding_id": "behavior:layer6m_tier_a",
+            "profile_kind": "behavior_profile",
+            "profile_resource_id": "behavior_layer6l",
+            "scope": {},
+            "priority": 10,
+            "enabled": true
+          }
+        ]
+      },
+      "note": "Selects saved behavior and route policies only."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": {},
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "purpose": "layer6m_external_reactive_latency_benchmark",
+    "primary_state_delta": "external_black_box_qpc_stimulus_to_normal_os_input_measurement_without_runtime_hotpath_instrumentation",
+    "product_path": "Saved Blueprint v2 -> standard compiler -> Canonical Application Run Service -> Canonical Product Run Service -> unique Runner",
+    "benchmark_truth": "external host QPC T0 -> ordinary Koyori product path -> external host WM_KEYDOWN QPC T1",
+    "benchmark_host_dependency_in_runtime": false,
+    "internal_timing_authority": false,
+    "real_input_default": false,
+    "operator_presence_required": true,
+    "layer6m_tier": "Tier A Reflex Skeleton"
+  }
+}

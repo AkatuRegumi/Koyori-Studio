@@ -1,0 +1,11 @@
+{
+  "profile_id": "csp",
+  "label": "CSP 风格",
+  "blank_left_drag": "select",
+  "pan_button": "left",
+  "pan_modifier": "alt",
+  "select_modifier": "none",
+  "wheel_zoom": "always",
+  "zoom_invert": false,
+  "append_select_modifier": "ctrl"
+}

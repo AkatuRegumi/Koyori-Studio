@@ -1,0 +1,226 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.4 MultiTemplate Miss Fallback Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "MultiTemplate miss path still carries candidate summary and can generate a fixed fallback ActionTarget."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match_multi",
+      "spec": "vision.multi_template_match",
+      "title": "多模板未命中",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "selection_mode": "priority_then_score",
+        "templates": [
+          {
+            "name": "missing_a",
+            "path": "assets/missing_a.png",
+            "enabled": true,
+            "priority": 10,
+            "threshold": 0.9,
+            "mock_hit": false,
+            "mock_score": 0.3,
+            "mock_x": 100,
+            "mock_y": 100,
+            "mock_width": 80,
+            "mock_height": 40
+          },
+          {
+            "name": "missing_b",
+            "path": "assets/missing_b.png",
+            "enabled": true,
+            "priority": 20,
+            "threshold": 0.9,
+            "mock_hit": true,
+            "mock_score": 0.4,
+            "mock_x": 160,
+            "mock_y": 120,
+            "mock_width": 80,
+            "mock_height": 40
+          }
+        ],
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_recognition",
+      "spec": "target.from_recognition",
+      "title": "备用目标",
+      "position": {
+        "x": 700,
+        "y": 120
+      },
+      "params": {
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_match": true,
+        "allow_fallback": true,
+        "fallback_x": 88,
+        "fallback_y": 66,
+        "fallback_coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_target",
+      "spec": "target.debug_log",
+      "title": "目标调试",
+      "position": {
+        "x": 1040,
+        "y": 120
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1360,
+        "y": 120
+      },
+      "params": {
+        "message": "multi template miss fallback demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_unexpected",
+      "spec": "core.log",
+      "title": "日志：意外命中",
+      "position": {
+        "x": 700,
+        "y": -120
+      },
+      "params": {
+        "message": "multi template miss fallback unexpectedly hit"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_match",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "match_multi",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_unexpected",
+      "kind": "exec",
+      "src_node": "match_multi",
+      "src_port": "success",
+      "dst_node": "log_unexpected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_fallback",
+      "kind": "exec",
+      "src_node": "match_multi",
+      "src_port": "failure",
+      "dst_node": "target_from_recognition",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_result_target",
+      "kind": "data",
+      "src_node": "match_multi",
+      "src_port": "result",
+      "dst_node": "target_from_recognition",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_debug",
+      "kind": "exec",
+      "src_node": "target_from_recognition",
+      "src_port": "success",
+      "dst_node": "debug_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_unexpected_fail",
+      "kind": "exec",
+      "src_node": "target_from_recognition",
+      "src_port": "failure",
+      "dst_node": "log_unexpected",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_debug",
+      "kind": "data",
+      "src_node": "target_from_recognition",
+      "src_port": "target",
+      "dst_node": "debug_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_debug_done",
+      "kind": "exec",
+      "src_node": "debug_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

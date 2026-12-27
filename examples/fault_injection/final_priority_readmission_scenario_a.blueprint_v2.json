@@ -1,0 +1,1070 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Final Priority Readmission Scenario A",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 300,
+    "dry_run": false,
+    "real_input": true,
+    "run_timeout_ms": 15000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Bounded arbitration loop",
+      "position": {
+        "x": 220,
+        "y": 0
+      },
+      "params": {
+        "max_cycles": 6,
+        "max_dispatches": 2,
+        "max_elapsed_ms": 10000
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "External deterministic SceneState",
+      "position": {
+        "x": 440,
+        "y": 0
+      },
+      "params": {
+        "source_id": "fault-injection:priority_a:scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:fault-injection:priority_a",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "fault-injection:priority_a",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 1800,
+          "event_ttl_ms": 1800,
+          "state_ttl_ms": 1800,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.3,
+          "observers": [],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": true,
+              "schema_version": "perception_telemetry_profile_v0_1",
+              "sample_every_n_cycles": 1,
+              "warmup_cycle_count": 0,
+              "raw_cycle_record_limit": 96,
+              "rolling_window_size": 256,
+              "max_runtime_events": 0,
+              "max_per_observer_records_per_cycle": 96,
+              "include_per_observer_spans": true,
+              "include_bus_spans": true,
+              "include_evidence_counts": true,
+              "minimum_samples_for_p95": 20,
+              "minimum_samples_for_p99": 100,
+              "percentile_method": "nearest_rank"
+            },
+            "intent_arbitration_observatory": {
+              "multi_instance_required": true,
+              "business_semantics_in_blueprint_only": true,
+              "runtime_color_business_branching": false
+            },
+            "gpu_observer_batch": {
+              "enabled": true,
+              "single_surface_sync_lease_required": true,
+              "provider_business_orchestration": false
+            }
+          },
+          "observer_evaluation_mode": "all",
+          "observation_mode": "frame_probe_only"
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "intent-arbitration-observatory-v4332-hotfix9:resolution",
+          "required_coordinate_space": "window_client",
+          "max_evidence_age_ms": 1800,
+          "minimum_confidence": 0.3,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "intent-arbitration-observatory-v4332-hotfix9:fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "normal_targets": 10,
+            "level1_targets": 20,
+            "level2_targets": 30,
+            "level3_targets": 40,
+            "benchmark_complete": 5
+          },
+          "observer_type_priorities": {
+            "rgb_color_region": 10,
+            "rgb_region_coverage": 0
+          },
+          "position_merge_distance_px": 2,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        },
+        "temporal_scene_profile": {
+          "schema_version": "temporal_scene_state_profile_v0_1",
+          "enabled": true,
+          "association_distance_px": 0,
+          "replacement_distance_px": 0,
+          "loss_tolerance_frames": 0,
+          "max_retained_age_ms": 0,
+          "allow_spatial_reassociation": false,
+          "reset_on_source_identity_change": true,
+          "selection_policy": "sticky_confidence_continuity"
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "candidates",
+      "spec": "orchestrator.declarative_candidate_evaluator",
+      "title": "Build one candidate per visible entity",
+      "position": {
+        "x": 880,
+        "y": 0
+      },
+      "params": {
+        "rules": [
+          {
+            "rule_id": "ordinary",
+            "for_each": {
+              "path": "entities",
+              "as": "entity",
+              "where": [
+                {
+                  "path": "entity.source_observer_ids",
+                  "operator": "contains",
+                  "expected": "ordinary_targets"
+                }
+              ]
+            },
+            "candidate": {
+              "intent_kind": "semantic.click_target",
+              "semantic_kind": "ordinary",
+              "priority": 10,
+              "retention_policy": "target_must_be_present"
+            }
+          },
+          {
+            "rule_id": "critical",
+            "for_each": {
+              "path": "entities",
+              "as": "entity",
+              "where": [
+                {
+                  "path": "entity.source_observer_ids",
+                  "operator": "contains",
+                  "expected": "critical_targets"
+                }
+              ]
+            },
+            "candidate": {
+              "intent_kind": "semantic.click_target",
+              "semantic_kind": "critical",
+              "priority": 300,
+              "retention_policy": "target_must_be_present"
+            }
+          }
+        ],
+        "default_candidate_ttl_ms": 2000
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "Deterministic priority/deadline arbitration",
+      "position": {
+        "x": 1100,
+        "y": 0
+      },
+      "params": {
+        "scene_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "admission",
+      "spec": "orchestrator.intent_dispatch_admission",
+      "title": "Re-resolve selected target before dispatch",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "params": {
+        "max_source_frame_age_ms": 0,
+        "max_issue_source_frame_age_ms": 2000,
+        "max_revalidated_source_frame_age_ms": 2000,
+        "max_scene_observation_age_ms": 2000,
+        "max_target_revalidation_delta_px": 2,
+        "require_latest_priority_revalidation": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "Supervised policy",
+      "position": {
+        "x": 1100,
+        "y": 300
+      },
+      "params": {
+        "resource_id": "policy_priority_a"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "mouse_click",
+      "spec": "input.mouse_click",
+      "title": "Click admitted target",
+      "position": {
+        "x": 1540,
+        "y": 0
+      },
+      "params": {
+        "target_mode": "connected_action_target",
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait",
+      "spec": "core.wait",
+      "title": "No-candidate/stale-selection backoff",
+      "position": {
+        "x": 1320,
+        "y": 180
+      },
+      "params": {
+        "seconds": 0.001
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Intent arbitration observatory complete",
+      "position": {
+        "x": 1980,
+        "y": -120
+      },
+      "params": {
+        "message": "PRIORITY_READMISSION_PRIORITY_A_COMPLETE"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "Fail closed",
+      "position": {
+        "x": 1980,
+        "y": 160
+      },
+      "params": {
+        "reason": "PRIORITY_READMISSION_PRIORITY_A_FAILED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "WGC GPU CaptureTransport",
+      "position": {
+        "x": 440,
+        "y": 300
+      },
+      "params": {
+        "resource_id": "capture_transport_priority_a"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "Low-latency OutputTransport",
+      "position": {
+        "x": 1540,
+        "y": 300
+      },
+      "params": {
+        "resource_id": "output_transport_priority_a"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding",
+      "spec": "resource.window_binding",
+      "title": "Bound observatory window",
+      "position": {
+        "x": 660,
+        "y": 300
+      },
+      "params": {
+        "resource_id": "window_binding_priority_a"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "fresh_observation",
+      "spec": "perception.await_fresh_observation",
+      "title": "Await fresh post-action observation",
+      "position": {
+        "x": 1760,
+        "y": 0
+      },
+      "params": {
+        "timeout_ms": 1000,
+        "minimum_delta_ms": 0,
+        "require_same_generation": true,
+        "prefetch_for_next_scene_source": false
+      },
+      "enabled": true,
+      "note": "Generic ActionReceipt-anchored freshness barrier; no reward or business verification.",
+      "ui": {}
+    },
+    {
+      "id": "effect_verification",
+      "spec": "perception.verify_action_effect",
+      "params": {
+        "effect_kind": "target_absent",
+        "timeout_ms": 1000,
+        "require_same_generation": true,
+        "prefetch_for_next_scene_source": false
+      }
+    },
+    {
+      "id": "complete",
+      "spec": "logic.scene_state_path_condition",
+      "title": "Fixture complete?",
+      "position": {
+        "x": 660,
+        "y": -120
+      },
+      "params": {
+        "path": "measurements.fixture_complete.value",
+        "operator": ">=",
+        "expected": 1,
+        "require_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_gate",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_scene",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "continue",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_completed_fail",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "completed",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_failure",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failure",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_candidates_arbiter",
+      "kind": "exec",
+      "src_node": "candidates",
+      "src_port": "success",
+      "dst_node": "arbiter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_candidates_failure",
+      "kind": "exec",
+      "src_node": "candidates",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_selected_admission",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "selected",
+      "dst_node": "admission",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_kept_admission",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "kept_active",
+      "dst_node": "admission",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_none_wait",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "no_candidate",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_failure",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_click",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "admitted",
+      "dst_node": "mouse_click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_rejected_wait",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "rejected",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_failure",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_failure",
+      "kind": "exec",
+      "src_node": "mouse_click",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_cancelled_before_issue_wait",
+      "kind": "exec",
+      "src_node": "mouse_click",
+      "src_port": "cancelled_before_issue",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_gate",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_failure",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_candidates",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "candidates",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_arbiter",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "arbiter",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_admission",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "admission",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates_arbiter",
+      "kind": "data",
+      "src_node": "candidates",
+      "src_port": "candidates",
+      "dst_node": "arbiter",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates_evaluation_admission",
+      "kind": "data",
+      "src_node": "candidates",
+      "src_port": "revalidation_context",
+      "dst_node": "admission",
+      "dst_port": "candidate_revalidation_context",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates_fresh",
+      "kind": "data",
+      "src_node": "candidates",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_arbiter_active_admission",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "admission",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_arbiter_revision_admission",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "arbitration_revision",
+      "dst_node": "admission",
+      "dst_port": "arbitration_revision",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_admission_target_click",
+      "kind": "data",
+      "src_node": "admission",
+      "src_port": "action_target",
+      "dst_node": "mouse_click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_policy_click",
+      "kind": "resource",
+      "src_node": "policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "mouse_click",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_scene",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_click",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "mouse_click",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_barrier",
+      "kind": "exec",
+      "src_node": "mouse_click",
+      "src_port": "success",
+      "dst_node": "fresh_observation",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_barrier_verify",
+      "kind": "exec",
+      "src_node": "fresh_observation",
+      "src_port": "success",
+      "dst_node": "effect_verification",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_barrier_timeout",
+      "kind": "exec",
+      "src_node": "fresh_observation",
+      "src_port": "timeout",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_barrier_failure",
+      "kind": "exec",
+      "src_node": "fresh_observation",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_effect_timeout",
+      "kind": "exec",
+      "src_node": "effect_verification",
+      "src_port": "timeout",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_effect_failure",
+      "kind": "exec",
+      "src_node": "effect_verification",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_click_receipt_barrier",
+      "kind": "data",
+      "src_node": "mouse_click",
+      "src_port": "action_receipt",
+      "dst_node": "fresh_observation",
+      "dst_port": "action_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_click_receipt_effect",
+      "kind": "data",
+      "src_node": "mouse_click",
+      "src_port": "action_receipt",
+      "dst_node": "effect_verification",
+      "dst_port": "action_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_admission_target_effect",
+      "kind": "data",
+      "src_node": "admission",
+      "src_port": "action_target",
+      "dst_node": "effect_verification",
+      "dst_port": "action_target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_barrier_scene_effect",
+      "kind": "data",
+      "src_node": "fresh_observation",
+      "src_port": "scene_state",
+      "dst_node": "effect_verification",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_complete",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "complete",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_done",
+      "kind": "exec",
+      "src_node": "complete",
+      "src_port": "true",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_candidates",
+      "kind": "exec",
+      "src_node": "complete",
+      "src_port": "false",
+      "dst_node": "candidates",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_failure",
+      "kind": "exec",
+      "src_node": "complete",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_complete",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "complete",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_barrier",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "fresh_observation",
+      "dst_port": "reference_scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_effect_verified_gate",
+      "kind": "exec",
+      "src_node": "effect_verification",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "policy_priority_a",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "Final Priority Readmission Scenario A policy",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "policy:fault-injection:priority_a",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "window_binding_id": "window_binding:fault-injection:priority_a",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "mouse_click"
+        ],
+        "allowed_coordinate_spaces": [
+          "window_client"
+        ],
+        "max_actions": 4,
+        "max_total_duration_ms": 15000,
+        "max_target_age_ms": 5000,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001",
+        "max_actions_per_second": 100,
+        "max_action_burst": 4
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_source_priority_a",
+      "resource_type": "capture_source",
+      "name": "Final Priority Readmission Scenario A source",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:fault-injection:priority_a",
+        "source_kind": "window_client",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "resource_revision": "rev-0001",
+        "window_binding_id": "window_binding:fault-injection:priority_a"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "capture_transport_priority_a",
+      "resource_type": "capture_transport",
+      "name": "External provider compile contract",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:fault-injection:priority_a",
+        "provider_id": "native_wgc_gpu_surface",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "native_wgc_gpu_surface_profile_v0_1",
+          "host_executable": "native/capture_host_wgc_gpu/bin/Release/automation_capture_host_wgc_gpu.exe",
+          "first_frame_timeout_ms": 1000,
+          "max_frame_wait_ms": 100,
+          "command_timeout_ms": 2000,
+          "surface_ttl_ms": 5000,
+          "cursor_capture": false,
+          "draw_border": false,
+          "max_host_surfaces": 4,
+          "require_gpu_only": true
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": "External SceneState provider is host-injected for this focused validation."
+    },
+    {
+      "id": "output_transport_priority_a",
+      "resource_type": "output_transport",
+      "name": "Final Priority Readmission Scenario A output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:fault-injection:priority_a",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {
+          "foreground_activation_mode": "if_needed",
+          "foreground_settle_ms": 0,
+          "post_action_pause_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "window_binding_priority_a",
+      "resource_type": "window_binding",
+      "name": "Final Priority Readmission Scenario A window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:fault-injection:priority_a",
+        "title_match": {
+          "mode": "contains",
+          "value": "Automation Studio Priority Readmission Scenario A"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": ""
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": [],
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "fault_injection_fixture": true,
+    "product_path": "saved_blueprint_v2_to_runtime_plan_to_unique_runner",
+    "scenario_identity_not_runtime_authority": true,
+    "latest_priority_readmission": true
+  },
+  "metadata": {
+    "intent_arbitration_closure_contract": "multi_target_batch_observation_pre_dispatch_freshness_and_effect_verification_v0_1",
+    "dispatch_issued_final_admission_contract": "transport_neutral_exact_pre_issue_source_age_deadline_generation_target_guard_v0_1",
+    "cancelled_before_issue_reenters_fresh_observation": true,
+    "dispatch_final_admission_issue_budget_ms": 130,
+    "pure_admission_source_age_budget_ms": 0,
+    "fresh_scene_revalidation_policy_revision": "fresh_scene_revalidation_liveness_v0_1",
+    "active_validation_asset_alias": "INTENT_ARBITRATION_OBSERVATORY_WGC_DISPATCH_ISSUED_FINAL_ADMISSION_V4332_HOTFIX9.blueprint_v2.json",
+    "wgc_liveness_recovery_contract": "bounded_consecutive_timeout_session_restart_without_status_poll_v0_1",
+    "dispatch_latest_priority_revalidation_contract": "saved_declarative_rules_latest_scene_higher_priority_guard_v0_1"
+  }
+}

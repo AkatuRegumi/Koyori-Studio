@@ -1,0 +1,281 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.36.7 YOLO Watcher Monitor Limited Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "V4.36.7 read-only YOLO Watcher / Monitor limited enablement demo.",
+    "event_ttl_ms": 1000,
+    "global_watcher_scheduler_enabled": false
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 260
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "yolo_region",
+      "spec": "resource.region",
+      "title": "YOLO Watcher 区域",
+      "position": {
+        "x": 0,
+        "y": 440
+      },
+      "params": {
+        "x": 100,
+        "y": 100,
+        "width": 640,
+        "height": 360,
+        "space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "yolo_model",
+      "spec": "resource.yolo_model",
+      "title": "YOLO 模型",
+      "position": {
+        "x": 0,
+        "y": 620
+      },
+      "params": {
+        "path": "models/demo.onnx",
+        "backend_id": "host",
+        "device": "auto",
+        "labels": [
+          "target"
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "yolo_watcher",
+      "spec": "watcher.yolo_detect",
+      "title": "Watcher YOLO 目标观察",
+      "position": {
+        "x": 420,
+        "y": 40
+      },
+      "params": {
+        "backend_id": "host",
+        "confidence_threshold": 0.5,
+        "iou_threshold": 0.45,
+        "class_filter": [
+          "target"
+        ],
+        "max_detections": 20,
+        "selection_mode": "best_confidence",
+        "coordinate_space": "screen",
+        "watcher_name": "yolo_detect_watcher",
+        "scope": "",
+        "scope_policy": "explicit_or_any",
+        "stable_hits": 1,
+        "timeout": 0.0,
+        "interval": 0.0,
+        "cooldown": 0.0,
+        "rearm_on_disappear": true,
+        "mock_ok": true,
+        "mock_label": "target",
+        "mock_class_id": 0,
+        "mock_confidence": 0.95,
+        "mock_x": 24,
+        "mock_y": 30,
+        "mock_width": 120,
+        "mock_height": 80
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor",
+      "spec": "monitor.poll_once",
+      "title": "Monitor 单次消费 YOLO Watcher",
+      "position": {
+        "x": 820,
+        "y": 40
+      },
+      "params": {
+        "monitor_name": "yolo_watcher_monitor",
+        "max_age_ms": 1000
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_event",
+      "spec": "core.log",
+      "title": "日志：YOLO Watcher 命中",
+      "position": {
+        "x": 1200,
+        "y": -40
+      },
+      "params": {
+        "message": "YOLO Watcher / Monitor matched"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_no_event",
+      "spec": "core.log",
+      "title": "日志：YOLO Watcher 未命中",
+      "position": {
+        "x": 1200,
+        "y": 180
+      },
+      "params": {
+        "message": "YOLO Watcher / Monitor no event"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_model_yolo_watcher",
+      "kind": "resource",
+      "src_node": "yolo_model",
+      "src_port": "model",
+      "dst_node": "yolo_watcher",
+      "dst_port": "model",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_region_yolo_watcher",
+      "kind": "resource",
+      "src_node": "yolo_region",
+      "src_port": "region",
+      "dst_node": "yolo_watcher",
+      "dst_port": "region",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_yolo_watcher",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "yolo_watcher",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_start_yolo_watcher",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "yolo_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_yolo_watcher_monitor",
+      "kind": "exec",
+      "src_node": "yolo_watcher",
+      "src_port": "success",
+      "dst_node": "monitor",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_yolo_watcher_failure",
+      "kind": "exec",
+      "src_node": "yolo_watcher",
+      "src_port": "failure",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_yolo_watcher_result_monitor",
+      "kind": "data",
+      "src_node": "yolo_watcher",
+      "src_port": "result",
+      "dst_node": "monitor",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_event",
+      "kind": "exec",
+      "src_node": "monitor",
+      "src_port": "event",
+      "dst_node": "log_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_no_event",
+      "kind": "exec",
+      "src_node": "monitor",
+      "src_port": "no_event",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_failure",
+      "kind": "exec",
+      "src_node": "monitor",
+      "src_port": "failure",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

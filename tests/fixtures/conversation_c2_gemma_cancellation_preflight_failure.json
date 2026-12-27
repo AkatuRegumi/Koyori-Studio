@@ -1,0 +1,116 @@
+{
+  "schema": "c2_real_worker_preflight_failure_fixture_v1",
+  "provenance": {
+    "source": "real_resident_single_turn_semantic_diagnostic",
+    "provider_id": "provider.ollama.local",
+    "model_id": "gemma3:12b",
+    "request_id": "ca1.chat.2dea6c34561f40c0a8aac0d668388ca0",
+    "d4_request_id": "d4.model.reasoning.7febac79312510fddb8cc262",
+    "session_sequence": 26,
+    "base_revision": 60,
+    "committed_revision": 61,
+    "result": "REJECTED"
+  },
+  "item_candidate": {
+    "schema": "c2_semantic_candidate_capture_v1",
+    "snapshot": {
+      "base_revision": 60,
+      "items": [
+        {
+          "item_id": "item.0",
+          "version": 1,
+          "status": "MODEL_INTERPRETED",
+          "kind": "CONSTRAINT",
+          "scope": "TOPIC",
+          "topic_id": "topic.0",
+          "target_ref": "target.0"
+        },
+        {
+          "item_id": "item.1",
+          "version": 1,
+          "status": "MODEL_INTERPRETED",
+          "kind": "PLAN",
+          "scope": "TOPIC",
+          "topic_id": "topic.0",
+          "target_ref": "target.1"
+        },
+        {
+          "item_id": "item.2",
+          "version": 1,
+          "status": "MODEL_INTERPRETED",
+          "kind": "PLAN",
+          "scope": "TOPIC",
+          "topic_id": "topic.1",
+          "target_ref": "target.2"
+        },
+        {
+          "item_id": "item.3",
+          "version": 2,
+          "status": "MODEL_INTERPRETED",
+          "kind": "PLAN",
+          "scope": "TOPIC",
+          "topic_id": "topic.2",
+          "target_ref": "target.3"
+        }
+      ],
+      "topics": [
+        {
+          "topic_id": "topic.0",
+          "status": "OPEN",
+          "target_ref": "target.4"
+        },
+        {
+          "topic_id": "topic.1",
+          "status": "OPEN",
+          "target_ref": "target.5"
+        },
+        {
+          "topic_id": "topic.2",
+          "status": "OPEN",
+          "target_ref": "target.6"
+        }
+      ],
+      "active_items": 4,
+      "withdrawn_items": 0
+    },
+    "candidate": {
+      "changes": [
+        {
+          "operation": "WITHDRAW",
+          "target_ref": "target.6"
+        }
+      ]
+    },
+    "raw_candidate_sha256": "71413ee48e27827ffee5e0791d6f5f4ee45e9fd94bed4677df694d5e735b8819",
+    "text_redacted": true
+  },
+  "response_candidate": {
+    "worker_mismatch": "C2_WORKER_CONVERSATION_ACTION_REQUEST_INCONSISTENT",
+    "intent": "CANCELLATION",
+    "action_request_is_string": true,
+    "action_request_chars": 8,
+    "action_request_nonempty": true,
+    "needs_clarification": false,
+    "text_redacted": true
+  },
+  "redaction": "Captured semantic shape and outer mismatch only. Full outer response and private text were not retained; tests supply neutral placeholders for uncaptured text. Reference aliases preserve equality and published-target membership.",
+  "post_fix_readback": {
+    "request_id": "ca1.chat.838e2eabe5ad427f937fef243260cccc",
+    "model_id": "gemma3:12b",
+    "provider_id": "provider.ollama.local",
+    "base_revision": 62,
+    "committed_revision": 63,
+    "status": "APPLIED",
+    "active_items": 3,
+    "withdrawn_items": 1,
+    "same_semantic_candidate_sha256": true,
+    "target_topic_status": "WITHDRAWN",
+    "target_item_status": "WITHDRAWN",
+    "target_item_version": 3,
+    "original_user_sequence": 26,
+    "worker_trace_verified": true,
+    "http_call_count": 1,
+    "execution_authority": false,
+    "input_authority": false
+  }
+}

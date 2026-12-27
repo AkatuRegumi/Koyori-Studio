@@ -1,0 +1,165 @@
+{
+  "schema": "ca1_conversation_trace_v1",
+  "origin": {
+    "turn": 45,
+    "retry": true,
+    "provider_id": "provider.ollama.local",
+    "model_id": "gemma3:12b",
+    "http_call_count": 1,
+    "input_chars": 28430,
+    "prompt_eval_count": 9931,
+    "eval_count": 255,
+    "current_user_matches_worker": true,
+    "summary_matches_worker": true,
+    "summary_repeats_previous_reply": true
+  },
+  "response_candidate": {
+    "intent": "CHAT",
+    "action_request_chars": 0,
+    "action_request_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "action_blocked_by_context": false,
+    "needs_clarification": false,
+    "text_redacted": true
+  },
+  "item_candidate": {
+    "schema": "c2_semantic_candidate_capture_v1",
+    "snapshot": {
+      "base_revision": 107,
+      "items": [
+        {
+          "item_id": "item.0",
+          "version": 1,
+          "status": "MODEL_INTERPRETED",
+          "kind": "CONSTRAINT",
+          "scope": "TOPIC",
+          "topic_id": "topic.0",
+          "target_ref": "target.0"
+        },
+        {
+          "item_id": "item.1",
+          "version": 1,
+          "status": "MODEL_INTERPRETED",
+          "kind": "PLAN",
+          "scope": "TOPIC",
+          "topic_id": "topic.0",
+          "target_ref": "target.1"
+        },
+        {
+          "item_id": "item.2",
+          "version": 1,
+          "status": "MODEL_INTERPRETED",
+          "kind": "PLAN",
+          "scope": "TOPIC",
+          "topic_id": "topic.1",
+          "target_ref": "target.2"
+        },
+        {
+          "item_id": "item.3",
+          "version": 1,
+          "status": "MODEL_INTERPRETED",
+          "kind": "PLAN",
+          "scope": "TOPIC",
+          "topic_id": "topic.2",
+          "target_ref": "target.3"
+        },
+        {
+          "item_id": "item.4",
+          "version": 1,
+          "status": "TENTATIVE",
+          "kind": "CONTEXT",
+          "scope": "TOPIC",
+          "topic_id": "topic.2",
+          "target_ref": "target.4"
+        },
+        {
+          "item_id": "item.5",
+          "version": 1,
+          "status": "MODEL_INTERPRETED",
+          "kind": "CONTEXT",
+          "scope": "TOPIC",
+          "topic_id": "topic.2",
+          "target_ref": "target.5"
+        },
+        {
+          "item_id": "item.6",
+          "version": 2,
+          "status": "MODEL_INTERPRETED",
+          "kind": "PLAN",
+          "scope": "TOPIC",
+          "topic_id": "topic.3",
+          "target_ref": "target.6"
+        },
+        {
+          "item_id": "item.7",
+          "version": 3,
+          "status": "WITHDRAWN",
+          "kind": "INVALID",
+          "scope": "INVALID",
+          "topic_id": "topic.4"
+        },
+        {
+          "item_id": "item.8",
+          "version": 2,
+          "status": "WITHDRAWN",
+          "kind": "INVALID",
+          "scope": "INVALID",
+          "topic_id": "topic.5"
+        },
+        {
+          "item_id": "item.9",
+          "version": 4,
+          "status": "WITHDRAWN",
+          "kind": "INVALID",
+          "scope": "INVALID",
+          "topic_id": "topic.6"
+        },
+        {
+          "item_id": "item.10",
+          "version": 2,
+          "status": "WITHDRAWN",
+          "kind": "INVALID",
+          "scope": "INVALID",
+          "topic_id": "topic.7"
+        }
+      ],
+      "topics": [
+        {
+          "topic_id": "topic.0",
+          "status": "OPEN",
+          "target_ref": "target.7"
+        },
+        {
+          "topic_id": "topic.1",
+          "status": "OPEN",
+          "target_ref": "target.8"
+        },
+        {
+          "topic_id": "topic.2",
+          "status": "OPEN",
+          "target_ref": "target.9"
+        },
+        {
+          "topic_id": "topic.3",
+          "status": "OPEN",
+          "target_ref": "target.10"
+        }
+      ],
+      "active_items": 7,
+      "withdrawn_items": 4
+    },
+    "candidate": {
+      "changes": [
+        {
+          "operation": "REPLACE",
+          "target_ref": "target.6",
+          "content": "REDACTED_CONTENT"
+        },
+        {
+          "operation": "WITHDRAW",
+          "target_ref": "target.10"
+        }
+      ]
+    },
+    "text_redacted": true
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.1 Variable Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Variable set/add/get demo using RuntimeContext.variable_store."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "set_count",
+      "spec": "variable.set",
+      "title": "设置 count=1",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "name": "count",
+        "value": "1",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "add_count",
+      "spec": "variable.add",
+      "title": "count += 2",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "name": "count",
+        "delta": 2.0,
+        "initial": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "get_count",
+      "spec": "variable.get",
+      "title": "读取 count",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "params": {
+        "name": "count",
+        "default": "0",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "compare_count",
+      "spec": "logic.compare",
+      "title": "比较 count == 3",
+      "position": {
+        "x": 1160,
+        "y": 0
+      },
+      "params": {
+        "operator": "==",
+        "right": "3",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "branch",
+      "spec": "logic.branch",
+      "title": "布尔分支",
+      "position": {
+        "x": 1460,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_true",
+      "spec": "core.log",
+      "title": "日志：变量通过",
+      "position": {
+        "x": 1760,
+        "y": -80
+      },
+      "params": {
+        "message": "variable demo true path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_false",
+      "spec": "core.log",
+      "title": "日志：变量失败",
+      "position": {
+        "x": 1760,
+        "y": 120
+      },
+      "params": {
+        "message": "variable demo false path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_set",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "set_count",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_set_add",
+      "kind": "exec",
+      "src_node": "set_count",
+      "src_port": "success",
+      "dst_node": "add_count",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_add_get",
+      "kind": "exec",
+      "src_node": "add_count",
+      "src_port": "success",
+      "dst_node": "get_count",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_get_compare",
+      "kind": "exec",
+      "src_node": "get_count",
+      "src_port": "success",
+      "dst_node": "compare_count",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_get_value_compare",
+      "kind": "data",
+      "src_node": "get_count",
+      "src_port": "value",
+      "dst_node": "compare_count",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_branch",
+      "kind": "exec",
+      "src_node": "compare_count",
+      "src_port": "success",
+      "dst_node": "branch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_bool",
+      "kind": "data",
+      "src_node": "compare_count",
+      "src_port": "result",
+      "dst_node": "branch",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_true",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "true",
+      "dst_node": "log_true",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_false",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "false",
+      "dst_node": "log_false",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

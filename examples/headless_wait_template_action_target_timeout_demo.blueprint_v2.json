@@ -1,0 +1,253 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.21.0 Headless WaitTemplateMatch Timeout Safety Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Headless wait_template_match timeout is deliberately routed into target.from_recognition to prove require_match=True prevents stale ActionTarget/input reuse."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_asset",
+      "spec": "resource.template_image",
+      "title": "等待模板资源",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/headless_wait_template_action_target_template.png",
+        "threshold": 0.85
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 320
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_template_match",
+      "spec": "vision.wait_template_match",
+      "title": "Headless 等待找图 Timeout",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.85,
+        "coordinate_space": "screen",
+        "timeout": 0.2,
+        "interval": 0.1
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_wait",
+      "spec": "target.from_recognition",
+      "title": "Timeout 转目标安全门",
+      "position": {
+        "x": 720,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "offset_x": 0,
+        "offset_y": 0,
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "不应执行点击",
+      "position": {
+        "x": 1080,
+        "y": -120
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_safe",
+      "spec": "core.log",
+      "title": "日志：安全超时路径",
+      "position": {
+        "x": 1080,
+        "y": 120
+      },
+      "params": {
+        "message": "headless wait_template_match timeout safety: no input executed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_unsafe",
+      "spec": "core.log",
+      "title": "日志：不应到达",
+      "position": {
+        "x": 1380,
+        "y": -120
+      },
+      "params": {
+        "message": "UNSAFE: timeout generated a click target"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_wait",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "wait_template_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_wait",
+      "kind": "resource",
+      "src_node": "template_asset",
+      "src_port": "template",
+      "dst_node": "wait_template_match",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_wait",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "wait_template_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_success_target",
+      "kind": "exec",
+      "src_node": "wait_template_match",
+      "src_port": "success",
+      "dst_node": "target_from_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_failure_target",
+      "kind": "exec",
+      "src_node": "wait_template_match",
+      "src_port": "failure",
+      "dst_node": "target_from_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_result_target",
+      "kind": "data",
+      "src_node": "wait_template_match",
+      "src_port": "result",
+      "dst_node": "target_from_wait",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_wait",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_safe",
+      "kind": "exec",
+      "src_node": "target_from_wait",
+      "src_port": "failure",
+      "dst_node": "log_safe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_wait",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_unsafe",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_unsafe",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

@@ -1,0 +1,356 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Golden ProjectModule Instance Projection",
+  "entry_node": "start",
+  "settings": {
+    "description": "C5 golden saved hierarchical product: Perception -> Decision -> Execution -> Verification through one standard compiler and unique Runner.",
+    "golden_composed_project": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": -900.0,
+        "y": 35.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "approved_point",
+      "spec": "resource.point",
+      "title": "Approved point",
+      "position": {
+        "x": 105.0,
+        "y": 510.0
+      },
+      "params": {
+        "x": 320,
+        "y": 240,
+        "coordinate_space": "screen",
+        "name": "golden_point"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Golden completion",
+      "position": {
+        "x": 980.0,
+        "y": -40.0
+      },
+      "params": {
+        "message": "golden hierarchical composition completed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "root_start_perception",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "perception",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "perception_decision_exec",
+      "kind": "exec",
+      "src_node": "perception",
+      "src_port": "completed",
+      "dst_node": "decision",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "perception_decision_data",
+      "kind": "data",
+      "src_node": "perception",
+      "src_port": "observation",
+      "dst_node": "decision",
+      "dst_port": "observation",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "decision_execution_exec",
+      "kind": "exec",
+      "src_node": "decision",
+      "src_port": "completed",
+      "dst_node": "execution",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "decision_execution_data",
+      "kind": "data",
+      "src_node": "decision",
+      "src_port": "decision",
+      "dst_node": "execution",
+      "dst_port": "decision",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "point_execution_resource",
+      "kind": "resource",
+      "src_node": "approved_point",
+      "src_port": "point",
+      "dst_node": "execution",
+      "dst_port": "point",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "execution_verification_exec",
+      "kind": "exec",
+      "src_node": "execution",
+      "src_port": "completed",
+      "dst_node": "verification",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "execution_verification_data",
+      "kind": "data",
+      "src_node": "execution",
+      "src_port": "action_target",
+      "dst_node": "verification",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "verification_done_exec",
+      "kind": "exec",
+      "src_node": "verification",
+      "src_port": "completed",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {},
+  "subblueprints": [
+    {
+      "id": "perception_definition",
+      "path": "perception.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "decision_definition",
+      "path": "decision.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "execution_definition",
+      "path": "execution.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    },
+    {
+      "id": "verification_definition",
+      "path": "verification.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    }
+  ],
+  "subblueprint_instances": [
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "perception",
+      "definition_ref": "perception_definition",
+      "resolved_definition_document_id": "definition.golden.perception",
+      "pinned_interface_revision_or_hash": "sha256:golden-perception-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": -540.0,
+        "y": -210.0
+      },
+      "semantic_role_metadata": {
+        "role": "perception"
+      }
+    },
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "decision",
+      "definition_ref": "decision_definition",
+      "resolved_definition_document_id": "definition.golden.decision",
+      "pinned_interface_revision_or_hash": "sha256:golden-decision-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": -155.0,
+        "y": 155.0
+      },
+      "semantic_role_metadata": {
+        "role": "decision"
+      }
+    },
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "execution",
+      "definition_ref": "execution_definition",
+      "resolved_definition_document_id": "definition.golden.execution",
+      "pinned_interface_revision_or_hash": "sha256:golden-execution-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": 255.0,
+        "y": -175.0
+      },
+      "semantic_role_metadata": {
+        "role": "execution"
+      }
+    },
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "verification",
+      "definition_ref": "verification_definition",
+      "resolved_definition_document_id": "definition.golden.verification",
+      "pinned_interface_revision_or_hash": "sha256:golden-verification-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": 620.0,
+        "y": 210.0
+      },
+      "semantic_role_metadata": {
+        "role": "verification"
+      }
+    }
+  ],
+  "project_module_schema": "automation_studio_project_modules_v2",
+  "project_module_schema_version": 2,
+  "project_modules": [
+    {
+      "module_id": "perception_module",
+      "module_kind": "observers",
+      "display_name": "Perception",
+      "description": "Semantic product-role projection for perception",
+      "editor_label": "Blueprint Editor",
+      "target": {
+        "editor_target": "blueprint_editor",
+        "blueprint_ref": "perception.blueprint_v2.json"
+      },
+      "display_order": 10,
+      "blueprint_instance_id": "perception",
+      "color_token": "observer-cyan",
+      "diagnostic_tags": [
+        "scene",
+        "read_only"
+      ],
+      "resource_categories": [
+        "capture",
+        "observer"
+      ]
+    },
+    {
+      "module_id": "decision_module",
+      "module_kind": "orchestrator",
+      "display_name": "Decision",
+      "description": "Semantic product-role projection for decision",
+      "editor_label": "Blueprint Editor",
+      "target": {
+        "editor_target": "blueprint_editor",
+        "blueprint_ref": "decision.blueprint_v2.json"
+      },
+      "display_order": 20,
+      "blueprint_instance_id": "decision",
+      "color_token": "decision-violet",
+      "diagnostic_tags": [
+        "policy"
+      ],
+      "resource_categories": [
+        "decision_profile"
+      ]
+    },
+    {
+      "module_id": "execution_module",
+      "module_kind": "movement",
+      "display_name": "Execution",
+      "description": "Semantic product-role projection for execution",
+      "editor_label": "Blueprint Editor",
+      "target": {
+        "editor_target": "blueprint_editor",
+        "blueprint_ref": "execution.blueprint_v2.json"
+      },
+      "display_order": 30,
+      "blueprint_instance_id": "execution",
+      "color_token": "execution-orange",
+      "diagnostic_tags": [
+        "controller",
+        "bounded_input"
+      ],
+      "resource_categories": [
+        "control_profile",
+        "point"
+      ]
+    },
+    {
+      "module_id": "verification_module",
+      "module_kind": "run_records",
+      "display_name": "Verification",
+      "description": "Semantic product-role projection for verification",
+      "editor_label": "Blueprint Editor",
+      "target": {
+        "editor_target": "blueprint_editor",
+        "blueprint_ref": "verification.blueprint_v2.json"
+      },
+      "display_order": 40,
+      "blueprint_instance_id": "verification",
+      "color_token": "verification-green",
+      "diagnostic_tags": [
+        "evidence",
+        "receipt"
+      ],
+      "resource_categories": [
+        "evidence"
+      ]
+    }
+  ]
+}

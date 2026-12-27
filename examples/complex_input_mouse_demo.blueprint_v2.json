@@ -1,0 +1,317 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.3 Complex Input Mouse Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Complex ActionTarget-aware mouse input demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_a",
+      "spec": "target.point",
+      "title": "目标A",
+      "position": {
+        "x": 260,
+        "y": -80
+      },
+      "params": {
+        "x": 200,
+        "y": 220,
+        "coordinate_space": "screen",
+        "source_label": "mouse_demo_a"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_b",
+      "spec": "target.point",
+      "title": "目标B",
+      "position": {
+        "x": 260,
+        "y": 120
+      },
+      "params": {
+        "x": 420,
+        "y": 360,
+        "coordinate_space": "screen",
+        "source_label": "mouse_demo_b"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_adv",
+      "spec": "input.click_target_adv",
+      "title": "高级点击",
+      "position": {
+        "x": 600,
+        "y": -120
+      },
+      "params": {
+        "button": "left",
+        "click_count": 1,
+        "interval_ms": 50,
+        "duration_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "double_click",
+      "spec": "input.double_click_target",
+      "title": "双击",
+      "position": {
+        "x": 900,
+        "y": -120
+      },
+      "params": {
+        "button": "left",
+        "interval_ms": 80
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "press_target",
+      "spec": "input.press_target",
+      "title": "长按",
+      "position": {
+        "x": 1200,
+        "y": -120
+      },
+      "params": {
+        "button": "left",
+        "hold_ms": 250
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scroll_target",
+      "spec": "input.scroll_target",
+      "title": "滚轮",
+      "position": {
+        "x": 1500,
+        "y": -120
+      },
+      "params": {
+        "clicks": -3,
+        "duration_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "drag_target",
+      "spec": "input.drag_target",
+      "title": "拖拽",
+      "position": {
+        "x": 1800,
+        "y": -120
+      },
+      "params": {
+        "button": "left",
+        "duration_ms": 300
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 2120,
+        "y": -120
+      },
+      "params": {
+        "message": "complex input mouse demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_a",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "target_a",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_a_b",
+      "kind": "exec",
+      "src_node": "target_a",
+      "src_port": "success",
+      "dst_node": "target_b",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_b_click",
+      "kind": "exec",
+      "src_node": "target_b",
+      "src_port": "success",
+      "dst_node": "click_adv",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_double",
+      "kind": "exec",
+      "src_node": "click_adv",
+      "src_port": "success",
+      "dst_node": "double_click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_double_press",
+      "kind": "exec",
+      "src_node": "double_click",
+      "src_port": "success",
+      "dst_node": "press_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_press_scroll",
+      "kind": "exec",
+      "src_node": "press_target",
+      "src_port": "success",
+      "dst_node": "scroll_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scroll_drag",
+      "kind": "exec",
+      "src_node": "scroll_target",
+      "src_port": "success",
+      "dst_node": "drag_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_drag_done",
+      "kind": "exec",
+      "src_node": "drag_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_a_click",
+      "kind": "data",
+      "src_node": "target_a",
+      "src_port": "target",
+      "dst_node": "click_adv",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_a_double",
+      "kind": "data",
+      "src_node": "target_a",
+      "src_port": "target",
+      "dst_node": "double_click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_a_press",
+      "kind": "data",
+      "src_node": "target_a",
+      "src_port": "target",
+      "dst_node": "press_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_a_scroll",
+      "kind": "data",
+      "src_node": "target_a",
+      "src_port": "target",
+      "dst_node": "scroll_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_a_drag_from",
+      "kind": "data",
+      "src_node": "target_a",
+      "src_port": "target",
+      "dst_node": "drag_target",
+      "dst_port": "from_target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_b_drag_to",
+      "kind": "data",
+      "src_node": "target_b",
+      "src_port": "target",
+      "dst_node": "drag_target",
+      "dst_port": "to_target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

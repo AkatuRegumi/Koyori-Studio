@@ -1,0 +1,113 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Golden Verification Definition",
+  "entry_node": "verify_target",
+  "settings": {},
+  "nodes": [
+    {
+      "id": "verify_target",
+      "spec": "condition.action_target_exists",
+      "title": "Verify resolved target",
+      "position": {
+        "x": 70.0,
+        "y": 325.0
+      },
+      "params": {
+        "require_valid_xy": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {},
+  "blueprint_interface": {
+    "contract": "canonical_blueprint_interface_v0_1",
+    "version": 1,
+    "interface_id": "golden_verification_interface",
+    "definition_document_id": "definition.golden.verification",
+    "revision_or_hash": "sha256:golden-verification-v1",
+    "description": "",
+    "ports": [
+      {
+        "interface_port_id": "start",
+        "display_name": "Start",
+        "direction": "input",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "target",
+        "display_name": "Target",
+        "direction": "input",
+        "edge_kind": "data",
+        "port_type": "action_target",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "completed",
+        "display_name": "Completed",
+        "direction": "output",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "verified",
+        "display_name": "Verified",
+        "direction": "output",
+        "edge_kind": "data",
+        "port_type": "bool",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      }
+    ],
+    "bindings": [
+      {
+        "interface_port_id": "start",
+        "internal_node_id": "verify_target",
+        "internal_port_id": "exec_in",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "target",
+        "internal_node_id": "verify_target",
+        "internal_port_id": "target",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "completed",
+        "internal_node_id": "verify_target",
+        "internal_port_id": "success",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "verified",
+        "internal_node_id": "verify_target",
+        "internal_port_id": "result",
+        "binding_mode": "exact_endpoint"
+      }
+    ]
+  }
+}

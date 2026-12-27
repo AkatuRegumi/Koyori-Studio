@@ -1,0 +1,926 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.251 Generic Controller Productization",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 15000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 100
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "binding_source",
+      "spec": "data.literal",
+      "title": "VerifiedAction Stateful ExecutorBinding",
+      "position": {
+        "x": 180,
+        "y": 200
+      },
+      "params": {
+        "value": [
+          {
+            "binding_id": "binding:open_menu:verified_controller",
+            "intent_kind": "open_menu",
+            "executor_ref": "executor.bounded_verified_action",
+            "executor_kind": "stateful_controller",
+            "task_type": "controller",
+            "enabled": true,
+            "dry_run_only": true,
+            "priority": 100,
+            "payload_defaults": {
+              "controller_profile_id": "controller_profile:verified_action",
+              "controller_kind": "bounded_verified_action",
+              "semantic_action": "open_menu",
+              "atomic_executor_ref": "executor.semantic_action",
+              "press_ms": 60,
+              "verification": {
+                "path": "ui.menu_open",
+                "operator": "eq",
+                "expected": true,
+                "required_fresh": true
+              },
+              "task_supervision_policy": {
+                "enabled": true,
+                "startup_grace_ms": 500,
+                "heartbeat_timeout_ms": 1000,
+                "progress_timeout_ms": 1500,
+                "task_deadline_ms": 3000
+              }
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle_gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Bounded Reactive Cycle Gate",
+      "position": {
+        "x": 360,
+        "y": -140
+      },
+      "params": {
+        "max_cycles": 2,
+        "max_dispatches": 1
+      },
+      "enabled": true,
+      "note": "Blueprint exec back-edges define the loop body.",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Host SceneState Source",
+      "position": {
+        "x": 180,
+        "y": 0
+      },
+      "params": {
+        "source_id": "runtime_scene_state",
+        "required_fresh": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_evaluator",
+      "spec": "orchestrator.scene_condition_evaluator",
+      "title": "场景条件评估",
+      "position": {
+        "x": 400,
+        "y": 100
+      },
+      "params": {
+        "now_ms": 0,
+        "hp_low_threshold": 0.3,
+        "move_priority": 30,
+        "potion_priority": 80,
+        "open_menu_priority": 20,
+        "candidate_ttl_ms": 800
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "意图仲裁",
+      "position": {
+        "x": 640,
+        "y": 100
+      },
+      "params": {
+        "scene_fresh": true,
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_open",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "打开 ActiveGoal",
+      "position": {
+        "x": 880,
+        "y": 100
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "dispatch",
+      "spec": "orchestrator.active_goal_dispatch",
+      "title": "Runner 派发",
+      "position": {
+        "x": 1120,
+        "y": 100
+      },
+      "params": {
+        "executor_bindings": [],
+        "execute": true,
+        "dispatch_via_controller_task": true,
+        "allow_real_input": false,
+        "now_ms": 0,
+        "ttl_ms": 8000,
+        "dispatch_by_binding_kind": true,
+        "runner_managed_inflight": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_close",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "回写 Goal 终态",
+      "position": {
+        "x": 1360,
+        "y": 100
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolved_log",
+      "spec": "core.log",
+      "title": "resolved_log",
+      "position": {
+        "x": 1600,
+        "y": 0
+      },
+      "params": {
+        "message": "open menu goal resolved from saved product Blueprint"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_failed_log",
+      "spec": "core.log",
+      "title": "goal_failed_log",
+      "position": {
+        "x": 1600,
+        "y": 50
+      },
+      "params": {
+        "message": "goal failed from product Blueprint"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled_log",
+      "spec": "core.log",
+      "title": "cancelled_log",
+      "position": {
+        "x": 1600,
+        "y": 100
+      },
+      "params": {
+        "message": "goal cancelled from product Blueprint"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "no_goal_log",
+      "spec": "core.log",
+      "title": "no_goal_log",
+      "position": {
+        "x": 1600,
+        "y": 150
+      },
+      "params": {
+        "message": "menu already open; no repeated semantic action goal"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "unbound_log",
+      "spec": "core.log",
+      "title": "unbound_log",
+      "position": {
+        "x": 1600,
+        "y": 200
+      },
+      "params": {
+        "message": "unbound goal from product Blueprint"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "dispatch_failure_log",
+      "spec": "core.log",
+      "title": "dispatch_failure_log",
+      "position": {
+        "x": 1600,
+        "y": 250
+      },
+      "params": {
+        "message": "dispatch failed closed from product Blueprint"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "chain_failure_log",
+      "spec": "core.log",
+      "title": "chain_failure_log",
+      "position": {
+        "x": 1600,
+        "y": 300
+      },
+      "params": {
+        "message": "product Blueprint chain failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle_complete_log",
+      "spec": "core.log",
+      "title": "cycle_complete_log",
+      "position": {
+        "x": 1600,
+        "y": -120
+      },
+      "params": {
+        "message": "bounded reactive cycle budget completed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "control_profile",
+      "spec": "resource.game_control_profile",
+      "title": "V4.250 GameControlProfile",
+      "position": {
+        "x": 100,
+        "y": 780
+      },
+      "params": {
+        "resource_id": "game_controls"
+      },
+      "enabled": true,
+      "note": "V4.249 product resource binding",
+      "ui": {}
+    },
+    {
+      "id": "verified_controller_profile",
+      "spec": "resource.controller_profile",
+      "title": "BoundedVerifiedAction ControllerProfile",
+      "position": {
+        "x": 930,
+        "y": 430
+      },
+      "params": {
+        "resource_id": "controller_profile:verified_action"
+      },
+      "enabled": true,
+      "note": "Compile-time resource only; no runtime execution.",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "V4.251 Explicit Dry-run OutputTransport",
+      "position": {
+        "x": 520,
+        "y": 520
+      },
+      "params": {
+        "resource_id": "v4251_output_transport"
+      },
+      "enabled": true,
+      "note": "Explicit current OutputTransport authority.",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "binding_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_binding_next",
+      "kind": "exec",
+      "src_node": "binding_source",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cycle_continue",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "continue",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cycle_complete",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "completed",
+      "dst_node": "cycle_complete_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cycle_fail",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "failure",
+      "dst_node": "chain_failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_next",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "condition_evaluator",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_fail",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "chain_failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_ok",
+      "kind": "exec",
+      "src_node": "condition_evaluator",
+      "src_port": "success",
+      "dst_node": "arbiter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_fail",
+      "kind": "exec",
+      "src_node": "condition_evaluator",
+      "src_port": "failure",
+      "dst_node": "chain_failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_selected",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "selected",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_kept",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "kept_active",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_none",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "no_candidate",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_fail",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "failure",
+      "dst_node": "chain_failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_activated",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "activated",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_kept",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "kept_active",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_replaced",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "replaced",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_none",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_open_fail",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "failure",
+      "dst_node": "chain_failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_ok",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "dispatched",
+      "dst_node": "goal_close",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_rejected",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "rejected",
+      "dst_node": "goal_close",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_unbound",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "unbound",
+      "dst_node": "unbound_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_no_goal",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_terminal",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "terminal_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_fail",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "failure",
+      "dst_node": "dispatch_failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_resolved",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "resolved",
+      "dst_node": "resolved_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_failed",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "goal_failed",
+      "dst_node": "goal_failed_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_cancelled",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "cancelled",
+      "dst_node": "cancelled_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_no_goal",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_fail",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "failure",
+      "dst_node": "chain_failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolved_loop",
+      "kind": "exec",
+      "src_node": "resolved_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_no_goal_loop",
+      "kind": "exec",
+      "src_node": "no_goal_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "condition_evaluator",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates",
+      "kind": "data",
+      "src_node": "condition_evaluator",
+      "src_port": "candidates",
+      "dst_node": "arbiter",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_fresh",
+      "kind": "data",
+      "src_node": "condition_evaluator",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active_intent_open",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "goal_open",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active_goal_dispatch",
+      "kind": "data",
+      "src_node": "goal_open",
+      "src_port": "current_active_goal",
+      "dst_node": "dispatch",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_bindings",
+      "kind": "data",
+      "src_node": "binding_source",
+      "src_port": "value",
+      "dst_node": "dispatch",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active_intent_close",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "goal_close",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_current_goal_close",
+      "kind": "data",
+      "src_node": "goal_open",
+      "src_port": "current_active_goal",
+      "dst_node": "goal_close",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_dispatch_feedback",
+      "kind": "data",
+      "src_node": "dispatch",
+      "src_port": "goal_result_feedback",
+      "dst_node": "goal_close",
+      "dst_port": "result_feedback",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_dispatch_allowed",
+      "kind": "data",
+      "src_node": "cycle_gate",
+      "src_port": "dispatch_allowed",
+      "dst_node": "dispatch",
+      "dst_port": "dispatch_allowed",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_budget_exhausted",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "budget_exhausted",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_control_profile",
+      "kind": "resource",
+      "src_node": "control_profile",
+      "src_port": "game_control_profile",
+      "dst_node": "dispatch",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_verified_controller_profile",
+      "kind": "resource",
+      "src_node": "verified_controller_profile",
+      "src_port": "controller_profile",
+      "dst_node": "dispatch",
+      "dst_port": "controller_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_transport",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "dispatch",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "game_controls",
+      "resource_type": "game_control_profile",
+      "name": "V4.250 Backend-neutral Controls",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "v4250_external_bounded_keyboard",
+        "display_name": "V4.250 External Bounded Keyboard",
+        "bindings": [
+          {
+            "semantic_action": "open_menu",
+            "device_type": "keyboard",
+            "binding": "esc",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": "Mapping only; external input requires policy, runtime opt-in and host authorization."
+    },
+    {
+      "id": "controller_profile:verified_action",
+      "resource_type": "controller_profile",
+      "name": "Bounded Verified Action Controller",
+      "value": {
+        "schema_version": "controller_profile_resource_v0_1",
+        "profile_id": "controller_profile:verified_action",
+        "controller_kind": "bounded_verified_action",
+        "executor_ref": "executor.bounded_verified_action",
+        "enabled": true,
+        "max_attempts": 2,
+        "max_duration_ms": 3000,
+        "required_newer_scene": true,
+        "verification": {
+          "path": "ui.menu_open",
+          "operator": "eq",
+          "expected": true,
+          "required_fresh": true
+        }
+      },
+      "note": "No physical key, window, capture backend, authorization, callable or code."
+    },
+    {
+      "id": "v4251_output_transport",
+      "resource_type": "output_transport",
+      "name": "V4.251 Explicit Dry-run OutputTransport",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:v4251_dry_run",
+        "backend_id": "dry_run",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Historical fixture migrated to explicit dry-run OutputTransport."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "purpose": "saved_blueprint_product_path",
+    "qt_required": false,
+    "handbuilt_runtime_plan": false,
+    "description": "Saved GameControlProfile + InputExecutionPolicy + WindowBinding compile to one explicitly authorized, one-dispatch foreground semantic input capability consumed by the unique Runner.",
+    "safety_domain": "external_bounded_input_closure",
+    "real_input_default": false
+  }
+}

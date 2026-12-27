@@ -1,0 +1,15 @@
+{
+  "schema": "execution_command_authority_manifest_v0_1",
+  "contract": "main_cli_runner_authority_reachability_manifest_one_product_run_command_all_direct_runner_historical_commands_non_product_v0_1",
+  "entries": [
+    {
+      "command": "run",
+      "handler": "cmd_run",
+      "classification": "PRODUCT",
+      "product_capability_source": true,
+      "runner_authority_route": "CANONICAL_APPLICATION_SERVICE",
+      "direct_runner_module_dependencies": [],
+      "reason": "normal Saved Blueprint v2 product execution entry; delegates through CanonicalApplicationRunService"
+    }
+  ]
+}

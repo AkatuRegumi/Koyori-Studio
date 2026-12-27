@@ -1,0 +1,385 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "定时方向动作 · Task Flow",
+  "entry_node": "goal",
+  "settings": {
+    "dry_run": true,
+    "real_input": false,
+    "run_timeout_ms": 10000
+  },
+  "nodes": [
+    {
+      "id": "goal",
+      "spec": "task.goal",
+      "title": "角色复位",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {
+        "goal_name": "角色复位",
+        "intent_kind": "custom"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "module",
+      "spec": "task.module_reference",
+      "title": "定时方向保持",
+      "position": {
+        "x": 280,
+        "y": 0
+      },
+      "params": {
+        "intent_kind": "custom",
+        "module_id": "movement",
+        "module_kind": "movement",
+        "behavior": "定时方向保持",
+        "direction": "左上",
+        "hold_ms": 3000,
+        "dry_run_only": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "invoke",
+      "spec": "task.capability_invocation",
+      "title": "执行定时方向动作",
+      "position": {
+        "x": 610,
+        "y": 0
+      },
+      "params": {
+        "execute": true,
+        "allow_real_input": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "方向动作结束",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "params": {
+        "message": "定时方向动作完成，外部效果未观察"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls_ref",
+      "spec": "resource.game_control_profile",
+      "title": "WASD 方向键",
+      "position": {
+        "x": 60,
+        "y": 420
+      },
+      "params": {
+        "resource_id": "controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "policy_ref",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "监督式定时动作",
+      "position": {
+        "x": 310,
+        "y": 420
+      },
+      "params": {
+        "resource_id": "policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_ref",
+      "spec": "resource.output_transport",
+      "title": "绑定前台键盘",
+      "position": {
+        "x": 560,
+        "y": 420
+      },
+      "params": {
+        "resource_id": "output"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "goal-module",
+      "kind": "exec",
+      "src_node": "goal",
+      "src_port": "success",
+      "dst_node": "module",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "module-invoke",
+      "kind": "exec",
+      "src_node": "module",
+      "src_port": "success",
+      "dst_node": "invoke",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "goal-data",
+      "kind": "data",
+      "src_node": "goal",
+      "src_port": "active_goal",
+      "dst_node": "invoke",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "module-binding",
+      "kind": "resource",
+      "src_node": "module",
+      "src_port": "module_reference",
+      "dst_node": "invoke",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "invoke-done",
+      "kind": "exec",
+      "src_node": "invoke",
+      "src_port": "succeeded",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "controls-binding",
+      "kind": "resource",
+      "src_node": "controls_ref",
+      "src_port": "game_control_profile",
+      "dst_node": "invoke",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "policy-binding",
+      "kind": "resource",
+      "src_node": "policy_ref",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "invoke",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "output-binding",
+      "kind": "resource",
+      "src_node": "output_ref",
+      "src_port": "output_transport",
+      "dst_node": "invoke",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "controls",
+      "resource_type": "game_control_profile",
+      "name": "WASD 方向键",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "default_wasd_keyboard",
+        "display_name": "Default WASD Keyboard",
+        "bindings": [
+          {
+            "semantic_action": "move_up",
+            "device_type": "keyboard",
+            "binding": "w",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "vertical_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_down",
+            "device_type": "keyboard",
+            "binding": "s",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "vertical_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_left",
+            "device_type": "keyboard",
+            "binding": "a",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_right",
+            "device_type": "keyboard",
+            "binding": "d",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal_move",
+            "simultaneous_allowed": true,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "attack",
+            "device_type": "keyboard",
+            "binding": "j",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "interact",
+            "device_type": "keyboard",
+            "binding": "e",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "dodge",
+            "device_type": "keyboard",
+            "binding": "space",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "open_inventory",
+            "device_type": "keyboard",
+            "binding": "i",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "open_menu",
+            "device_type": "keyboard",
+            "binding": "esc",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "use_potion",
+            "device_type": "keyboard",
+            "binding": "h",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "监督式定时动作",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "timed_directional_demo",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "virtual_desktop",
+        "window_binding_id": "",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "key_down",
+          "key_up"
+        ],
+        "allowed_coordinate_spaces": [
+          "window_client",
+          "screen"
+        ],
+        "max_actions": 4,
+        "max_total_duration_ms": 30000,
+        "max_target_age_ms": 2500,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001",
+        "max_actions_per_second": 64,
+        "max_action_burst": 8
+      },
+      "note": ""
+    },
+    {
+      "id": "output",
+      "resource_type": "output_transport",
+      "name": "绑定前台键盘",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:timed_directional_demo",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {
+          "foreground_activation_mode": "if_needed",
+          "foreground_settle_ms": 50,
+          "post_action_pause_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

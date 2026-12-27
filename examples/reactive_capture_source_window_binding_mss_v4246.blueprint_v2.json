@@ -1,0 +1,1253 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.246 Generic CaptureSource WindowBinding mss_window_client",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 120000,
+    "description": "Backend-neutral CaptureSource + stable WindowBinding resolved at runtime through WindowService; explicit backend only."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 100
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "rules_source",
+      "spec": "data.literal",
+      "title": "Structurally Non-dispatching Read-only Product Policy",
+      "position": {
+        "x": 0,
+        "y": -120
+      },
+      "params": {
+        "value": []
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "binding_source",
+      "spec": "data.literal",
+      "title": "带监督策略的 ControllerTask 绑定",
+      "position": {
+        "x": 0,
+        "y": -10
+      },
+      "params": {
+        "value": [
+          {
+            "binding_id": "binding:move_to:controller",
+            "intent_kind": "move_to",
+            "executor_ref": "controller.move_to_task",
+            "executor_kind": "stateful_controller",
+            "task_type": "controller",
+            "enabled": true,
+            "dry_run_only": false,
+            "priority": 100,
+            "payload_defaults": {
+              "controller_kind": "move_to",
+              "stop_radius": 28.0,
+              "max_ticks": 1000,
+              "max_duration_ms": 12000,
+              "pulse_ms": 140,
+              "adaptive_pulse_enabled": false,
+              "minimum_progress": 0.25,
+              "stuck_tick_limit": 1000,
+              "task_supervision_policy": {
+                "startup_grace_ms": 1200,
+                "heartbeat_timeout_ms": 3600,
+                "progress_timeout_ms": 2200,
+                "task_deadline_ms": 12000
+              }
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle_gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Explicit Capture Product Cycles",
+      "position": {
+        "x": 180,
+        "y": 100
+      },
+      "params": {
+        "max_cycles": 12,
+        "max_dispatches": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "V4.246 mss_window_client via CaptureSource Resource",
+      "position": {
+        "x": 360,
+        "y": 100
+      },
+      "params": {
+        "source_id": "generic_observer_profile_scene",
+        "required_fresh": true,
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "self_owned_toy_declarative_multi_source_fusion",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 1000,
+          "event_ttl_ms": 1000,
+          "state_ttl_ms": 1000,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.5,
+          "observers": [
+            {
+              "observer_id": "player_color",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  0,
+                  220,
+                  255
+                ],
+                "tolerance": 12,
+                "min_pixels": 100
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "player",
+                "entity_id": "player"
+              }
+            },
+            {
+              "observer_id": "target_color",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  210,
+                  0
+                ],
+                "tolerance": 12,
+                "min_pixels": 100
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "target",
+                "entity_id": "target_alpha"
+              }
+            },
+            {
+              "observer_id": "target_patch",
+              "observer_type": "rgb_patch_template",
+              "enabled": true,
+              "params": {
+                "template_rgb": [
+                  [
+                    [
+                      255,
+                      210,
+                      0
+                    ],
+                    [
+                      255,
+                      80,
+                      40
+                    ],
+                    [
+                      255,
+                      80,
+                      40
+                    ],
+                    [
+                      255,
+                      210,
+                      0
+                    ]
+                  ],
+                  [
+                    [
+                      80,
+                      40,
+                      255
+                    ],
+                    [
+                      255,
+                      255,
+                      255
+                    ],
+                    [
+                      255,
+                      255,
+                      255
+                    ],
+                    [
+                      80,
+                      40,
+                      255
+                    ]
+                  ],
+                  [
+                    [
+                      80,
+                      40,
+                      255
+                    ],
+                    [
+                      255,
+                      255,
+                      255
+                    ],
+                    [
+                      255,
+                      255,
+                      255
+                    ],
+                    [
+                      80,
+                      40,
+                      255
+                    ]
+                  ],
+                  [
+                    [
+                      255,
+                      210,
+                      0
+                    ],
+                    [
+                      255,
+                      80,
+                      40
+                    ],
+                    [
+                      255,
+                      80,
+                      40
+                    ],
+                    [
+                      255,
+                      210,
+                      0
+                    ]
+                  ]
+                ],
+                "minimum_similarity": 0.999,
+                "anchor_tolerance": 8,
+                "search_region": {
+                  "x": 470,
+                  "y": 150,
+                  "width": 110,
+                  "height": 110
+                }
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "target",
+                "entity_id": "target_alpha"
+              }
+            },
+            {
+              "observer_id": "ready_coverage_primary",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  30,
+                  220,
+                  90
+                ],
+                "tolerance": 4,
+                "sample_region": {
+                  "x": 110,
+                  "y": 24,
+                  "width": 100,
+                  "height": 20
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.ready_coverage",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "ready_coverage_secondary",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  30,
+                  220,
+                  90
+                ],
+                "tolerance": 4,
+                "sample_region": {
+                  "x": 110,
+                  "y": 24,
+                  "width": 100,
+                  "height": 20
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.ready_coverage",
+                "measurement_unit": "ratio"
+              }
+            },
+            {
+              "observer_id": "ready_presence",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  30,
+                  220,
+                  90
+                ],
+                "tolerance": 4,
+                "min_pixels": 500
+              },
+              "output": {
+                "kind": "presence_flag",
+                "scene_path": "facts.ready_signal",
+                "present_value": true
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          },
+          "capture_backend": {
+            "schema_version": "explicit_mss_window_client_capture_profile_v0_1",
+            "provider_id": "mss_window_client",
+            "enabled": true,
+            "allow_real_capture": true,
+            "allow_fallback": false,
+            "coordinate_space": "window_client"
+          }
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "generic_multi_source_provenance_gate",
+          "required_coordinate_space": "toy_window_content",
+          "max_evidence_age_ms": 1000,
+          "minimum_confidence": 0.5,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "generic_declarative_multi_source_fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "target_patch": 30,
+            "target_color": 10,
+            "ready_coverage_primary": 20,
+            "ready_coverage_secondary": 10
+          },
+          "observer_type_priorities": {
+            "rgb_patch_template": 5,
+            "rgb_color_region": 0,
+            "rgb_region_coverage": 0
+          },
+          "position_merge_distance_px": 8.0,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        },
+        "capture_source_id": "capture_source:toy_main_window_client"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "candidate_eval",
+      "spec": "orchestrator.declarative_candidate_evaluator",
+      "title": "声明式候选评估",
+      "position": {
+        "x": 540,
+        "y": 100
+      },
+      "params": {
+        "rules": [],
+        "now_ms": 0,
+        "default_candidate_ttl_ms": 800
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "意图仲裁",
+      "position": {
+        "x": 720,
+        "y": 100
+      },
+      "params": {
+        "scene_fresh": true,
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_open",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "目标打开/替换",
+      "position": {
+        "x": 900,
+        "y": 100
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "dispatch",
+      "spec": "orchestrator.active_goal_dispatch",
+      "title": "目标派发",
+      "position": {
+        "x": 1080,
+        "y": 100
+      },
+      "params": {
+        "executor_bindings": [],
+        "execute": true,
+        "dispatch_via_controller_task": false,
+        "allow_real_input": true,
+        "now_ms": 0,
+        "ttl_ms": 5000,
+        "runner_managed_inflight": true,
+        "cancellation_timeout_ms": 1500,
+        "dispatch_by_binding_kind": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_close",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "目标反馈关闭",
+      "position": {
+        "x": 1260,
+        "y": 100
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "kept_log",
+      "spec": "core.log",
+      "title": "保持活动目标",
+      "position": {
+        "x": 1440,
+        "y": -80
+      },
+      "params": {
+        "message": "deferred goal remains active for next policy cycle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolved_log",
+      "spec": "core.log",
+      "title": "目标完成",
+      "position": {
+        "x": 1440,
+        "y": 20
+      },
+      "params": {
+        "message": "goal resolved; next cycle re-evaluates policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled_log",
+      "spec": "core.log",
+      "title": "目标取消",
+      "position": {
+        "x": 1440,
+        "y": 120
+      },
+      "params": {
+        "message": "goal cancelled"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed_log",
+      "spec": "core.log",
+      "title": "目标失败",
+      "position": {
+        "x": 1440,
+        "y": 220
+      },
+      "params": {
+        "message": "goal failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "no_goal_log",
+      "spec": "core.log",
+      "title": "无目标",
+      "position": {
+        "x": 1440,
+        "y": 320
+      },
+      "params": {
+        "message": "no candidate after terminal intent retirement"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failure_log",
+      "spec": "core.log",
+      "title": "链路失败",
+      "position": {
+        "x": 1260,
+        "y": 420
+      },
+      "params": {
+        "message": "resolved evidence to SceneState product closure failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "complete_log",
+      "spec": "core.log",
+      "title": "循环完成",
+      "position": {
+        "x": 540,
+        "y": 420
+      },
+      "params": {
+        "message": "current product read-only profiler completed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle_wait",
+      "spec": "core.wait",
+      "title": "循环采样间隔",
+      "position": {
+        "x": 1610,
+        "y": 240
+      },
+      "params": {
+        "seconds": 0.03
+      },
+      "enabled": true,
+      "note": "Saved Blueprint timing only; no hidden Provider orchestration.",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_rules",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "rules_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_rules_bind",
+      "kind": "exec",
+      "src_node": "rules_source",
+      "src_port": "success",
+      "dst_node": "binding_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_bind_gate",
+      "kind": "exec",
+      "src_node": "binding_source",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_continue",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "continue",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_complete",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "completed",
+      "dst_node": "complete_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_fail",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_ok",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "candidate_eval",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_fail",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_ok",
+      "kind": "exec",
+      "src_node": "candidate_eval",
+      "src_port": "success",
+      "dst_node": "arbiter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_fail",
+      "kind": "exec",
+      "src_node": "candidate_eval",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_selected",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "selected",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_kept",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "kept_active",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_none",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "no_candidate",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_fail",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_activated",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "activated",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_kept",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "kept_active",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_replaced",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "replaced",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_resolved",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "resolved",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_failed",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "goal_failed",
+      "dst_node": "failed_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_cancelled",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "cancelled",
+      "dst_node": "cancelled_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_none",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_fail",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_ok",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "dispatched",
+      "dst_node": "goal_close",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_rejected",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "rejected",
+      "dst_node": "goal_close",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_unbound",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "unbound",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_none",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_terminal",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "terminal_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_budget",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "budget_exhausted",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_fail",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_kept",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "kept_active",
+      "dst_node": "kept_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_resolved",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "resolved",
+      "dst_node": "resolved_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_failed",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "goal_failed",
+      "dst_node": "failed_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_cancelled",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "cancelled",
+      "dst_node": "cancelled_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_none",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_fail",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_kept_loop",
+      "kind": "exec",
+      "src_node": "kept_log",
+      "src_port": "success",
+      "dst_node": "cycle_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolved_loop",
+      "kind": "exec",
+      "src_node": "resolved_log",
+      "src_port": "success",
+      "dst_node": "cycle_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cancelled_loop",
+      "kind": "exec",
+      "src_node": "cancelled_log",
+      "src_port": "success",
+      "dst_node": "cycle_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_failed_loop",
+      "kind": "exec",
+      "src_node": "failed_log",
+      "src_port": "success",
+      "dst_node": "cycle_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_none_loop",
+      "kind": "exec",
+      "src_node": "no_goal_log",
+      "src_port": "success",
+      "dst_node": "cycle_wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_rules",
+      "kind": "data",
+      "src_node": "rules_source",
+      "src_port": "value",
+      "dst_node": "candidate_eval",
+      "dst_port": "rules",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "candidate_eval",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates",
+      "kind": "data",
+      "src_node": "candidate_eval",
+      "src_port": "candidates",
+      "dst_node": "arbiter",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_fresh",
+      "kind": "data",
+      "src_node": "candidate_eval",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active_self",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "arbiter",
+      "dst_port": "current_active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_terminal_to_arbiter",
+      "kind": "data",
+      "src_node": "goal_close",
+      "src_port": "closed_goal",
+      "dst_node": "arbiter",
+      "dst_port": "terminal_goal_record",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_intent_open",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "goal_open",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_previous_goal",
+      "kind": "data",
+      "src_node": "goal_close",
+      "src_port": "goal_record",
+      "dst_node": "goal_open",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_goal_dispatch",
+      "kind": "data",
+      "src_node": "goal_open",
+      "src_port": "current_active_goal",
+      "dst_node": "dispatch",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_bindings",
+      "kind": "data",
+      "src_node": "binding_source",
+      "src_port": "value",
+      "dst_node": "dispatch",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_dispatch_allowed",
+      "kind": "data",
+      "src_node": "cycle_gate",
+      "src_port": "dispatch_allowed",
+      "dst_node": "dispatch",
+      "dst_port": "dispatch_allowed",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_intent_close",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "goal_close",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_current_goal_close",
+      "kind": "data",
+      "src_node": "goal_open",
+      "src_port": "current_active_goal",
+      "dst_node": "goal_close",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_feedback",
+      "kind": "data",
+      "src_node": "dispatch",
+      "src_port": "goal_result_feedback",
+      "dst_node": "goal_close",
+      "dst_port": "result_feedback",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cycle_wait_loop",
+      "kind": "exec",
+      "src_node": "cycle_wait",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "window_binding:toy_main_window",
+      "resource_type": "window_binding",
+      "name": "V4.246 Self-owned Toy Stable Window Binding",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:toy_main_window",
+        "title_match": {
+          "mode": "exact",
+          "value": "Automation Studio V4.246 — CaptureSource WindowBinding Toy"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": "No HWND, PID, live client rect or DPI is persisted."
+    },
+    {
+      "id": "capture_source:toy_main_window_client",
+      "resource_type": "capture_source",
+      "name": "V4.246 Toy Window Client CaptureSource",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:toy_main_window_client",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:toy_main_window",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "Backend-neutral source semantics. Backend is selected only by perception_profile.capture_backend.provider_id."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "generic_capture_source_and_window_binding_resource",
+    "backend_auto_select": false,
+    "fallback": false,
+    "real_input": false
+  }
+}

@@ -1,0 +1,306 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Koyori Primary Window WGC OCR Observation (Read-only)",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 30000,
+    "description": "Read-only primary WindowTarget WGC window_client capture -> RapidOCR -> SceneState.text.primary. Configure the bounded client-pixel OCR region in the ObserverProfile resource; no input, mock OCR, fixed expected text, or capture fallback."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_source_resource",
+      "spec": "resource.capture_source",
+      "title": "Primary Product Window CaptureSource",
+      "position": {
+        "x": 0.0,
+        "y": 90.0
+      },
+      "params": {
+        "resource_id": "capture_source_koyori_primary_window_wgc",
+        "source": "bound_auto"
+      },
+      "enabled": true,
+      "note": "Backend-neutral window_client source; concrete HWND comes only from ProductWindowTarget target_role=primary.",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Primary Window WGC CaptureTransport",
+      "position": {
+        "x": 0.0,
+        "y": 180.0
+      },
+      "params": {
+        "resource_id": "capture_transport_koyori_primary_window_wgc"
+      },
+      "enabled": true,
+      "note": "Explicit WGC window transport. No fallback and no automatic backend selection.",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Primary Window WGC + OCR SceneState",
+      "position": {
+        "x": 260.0,
+        "y": 0.0
+      },
+      "params": {
+        "source_id": "koyori_primary_window_wgc_scene",
+        "required_fresh": true,
+        "capture_source_id": "",
+        "perception_profile": {}
+      },
+      "enabled": true,
+      "note": "Capture and OCR profiles arrive through formal resource edges. All capture provenance, generations and freshness remain owned by the existing pipeline.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Primary Window Observation Complete",
+      "position": {
+        "x": 520.0,
+        "y": -40.0
+      },
+      "params": {
+        "message": "primary ProductWindowTarget WGC observation complete"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Primary Window Observation Failed",
+      "position": {
+        "x": 520.0,
+        "y": 80.0
+      },
+      "params": {
+        "message": "primary ProductWindowTarget WGC observation failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "ocr_observer_profile",
+      "spec": "resource.observer_profile",
+      "title": "OCR ObserverProfile (edit region/languages/confidence here)",
+      "position": {
+        "x": 0.0,
+        "y": 300.0
+      },
+      "params": {
+        "resource_id": "observer_profile_koyori_primary_window_wgc_ocr"
+      },
+      "enabled": true,
+      "note": "Formal RapidOCR text observer. Pixel region is an editable initial crop, not a required window size. No expected string, Mock adapter or application-specific reader.",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_done",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failed",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture_source",
+      "kind": "resource",
+      "src_node": "capture_source_resource",
+      "src_port": "capture_source",
+      "dst_node": "scene",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_ocr_observer_profile",
+      "kind": "resource",
+      "src_node": "ocr_observer_profile",
+      "src_port": "observer_profile",
+      "dst_node": "scene",
+      "dst_port": "observer_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "capture_source_koyori_primary_window_wgc",
+      "resource_type": "capture_source",
+      "name": "Koyori ProductWindowTarget primary window",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:koyori_primary_window_wgc",
+        "source_kind": "window_client",
+        "window_binding_id": "",
+        "target_role": "primary",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "No saved HWND/title/class/process identity; runtime lease comes from ProductWindowTarget Authority."
+    },
+    {
+      "id": "capture_transport_koyori_primary_window_wgc",
+      "resource_type": "capture_transport",
+      "name": "Koyori ProductWindowTarget WGC window transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:koyori_primary_window_wgc",
+        "provider_id": "wgc_window",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Explicit CPU-visible WGC window capture for Resident observation/evidence. Native GPU preview remains a separate future product surface."
+    },
+    {
+      "id": "observer_profile_koyori_primary_window_wgc_ocr",
+      "resource_type": "observer_profile",
+      "name": "Primary Window OCR (RapidOCR)",
+      "value": {
+        "schema_version": "unified_perception_profile_v0_2",
+        "source_id": "koyori_primary_window_wgc_ocr",
+        "coordinate_space": "window_client",
+        "frame_max_age_ms": 5000,
+        "event_ttl_ms": 5000,
+        "state_ttl_ms": 5000,
+        "target_loss_tolerance_frames": 0,
+        "minimum_confidence": 0.5,
+        "observers": [
+          {
+            "observer_id": "ocr_primary",
+            "observer_type": "ocr_text",
+            "enabled": true,
+            "params": {
+              "region": {
+                "x": 16,
+                "y": 80,
+                "width": 1024,
+                "height": 512
+              },
+              "backend_id": "rapidocr",
+              "languages": [
+                "eng"
+              ],
+              "match_mode": "non_empty",
+              "expected_text": "",
+              "case_sensitive": false,
+              "min_confidence": 0.5,
+              "max_chars": 4096
+            },
+            "output": {
+              "kind": "text_observation",
+              "scene_path": "text.primary"
+            }
+          }
+        ],
+        "diagnostics": {
+          "telemetry": {
+            "enabled": false
+          }
+        },
+        "observation_mode": "observer_scene",
+        "profile_id": "observer_profile_koyori_primary_window_wgc_ocr"
+      },
+      "note": "Initial window_client pixel region x=16,y=80,width=1024,height=512 fits the 1101x666 reference client. Adjust this resource region for your window/text area; no runtime size assumption or title matching. languages=eng is advisory for RapidOCR built-in Chinese/English models."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "koyori_primary_window_wgc_ocr_observation",
+    "resident_context_source": true,
+    "capture_backend": "wgc_window",
+    "product_window_target_role": "primary",
+    "product_window_target_environment": {
+      "schema": "product_window_target_environment_identity_v0_1",
+      "target_role": "primary",
+      "identity_basis": "active_profile_id"
+    },
+    "real_input": false,
+    "runner_hotpath_changed": false,
+    "frame_probe_only": false,
+    "automatic_backend_selection": false,
+    "fallback": false,
+    "resource_graph_capture_parity": true,
+    "resource_graph_observer_parity": true
+  },
+  "project_editing_identity_schema": "automation_studio_project_editing_identity_v1",
+  "project_editing_identity_schema_version": 1,
+  "project_editing_identity": {
+    "project_uid": "72ad52c3b76c438e96a1b94beddd3740",
+    "project_schema_version": 1
+  }
+}

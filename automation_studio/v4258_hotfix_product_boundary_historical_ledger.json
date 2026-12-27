@@ -1,0 +1,60 @@
+{
+  "schema": "v4258_hotfix_product_boundary_historical_ledger_v0_1",
+  "contract": "v4258_hotfix3_to_hotfix7_byte_identical_product_boundary_snapshot_v0_1",
+  "capability_id": "v4258_hotfix_product_boundary_byte_identity_historical_evidence",
+  "first_proven_version": "V4.258.0 Hotfix3",
+  "sealed_version": "V4.258.0 Hotfix7",
+  "active_current_tree_byte_lock": false,
+  "current_tree_validation": "cross_version_architecture_invariants_only",
+  "snapshot_root": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary",
+  "files": [
+    {
+      "source_path": "automation_studio/canonical_application_run_service.py",
+      "snapshot_path": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary/automation_studio/canonical_application_run_service.py.txt",
+      "sha256": "009479aaa5063fc118ab20b4a21be5dab19d2dd7eb9e186d5a5861ac541034f8",
+      "size": 22013
+    },
+    {
+      "source_path": "automation_studio/debug_coverage.py",
+      "snapshot_path": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary/automation_studio/debug_coverage.py.txt",
+      "sha256": "109a22e4c557179df3c7dbe9af40d2e0142d4b043d52e673adc02c7b681ed9a9",
+      "size": 52673
+    },
+    {
+      "source_path": "automation_studio/generic_observer_profile_product_v4234.py",
+      "snapshot_path": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary/automation_studio/generic_observer_profile_product_v4234.py.txt",
+      "sha256": "c4a9f2ec5135f674c95915a13cbaadf2ce2f4c8030c5c7a2183c5aafa1e18b4c",
+      "size": 22155
+    },
+    {
+      "source_path": "automation_studio/product_runtime_topology.py",
+      "snapshot_path": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary/automation_studio/product_runtime_topology.py.txt",
+      "sha256": "b5792ce8b93b9ab4cac98e51e6d8a3464b56ef188d6ffec4d60b93da4b3c4c90",
+      "size": 40474
+    },
+    {
+      "source_path": "automation_studio/release_metadata.py",
+      "snapshot_path": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary/automation_studio/release_metadata.py.txt",
+      "sha256": "7dc4d47bf8421fdda71b502b30d5ec5c948c13f7d0b06d797b3ec55a20d959bf",
+      "size": 9543
+    },
+    {
+      "source_path": "automation_studio/runtime_plan/runner.py",
+      "snapshot_path": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary/automation_studio/runtime_plan/runner.py.txt",
+      "sha256": "0392bd4865e11170cb95f5b477556e54192e8f55c5380b7c55f92569a10f19e2",
+      "size": 567251
+    },
+    {
+      "source_path": "automation_studio/ui_qt/main_window.py",
+      "snapshot_path": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary/automation_studio/ui_qt/main_window.py.txt",
+      "sha256": "ecae71914f06e1535ffd05a94242b84b2ea30f1e08e22d7b3e3bce67aabe75dd",
+      "size": 338733
+    },
+    {
+      "source_path": "automation_studio/unified_perception.py",
+      "snapshot_path": "tests/support/historical_snapshots/v4258_hotfix7_product_boundary/automation_studio/unified_perception.py.txt",
+      "sha256": "0f4595907386ec8450a37dcbd70f508e8f8254a4efae40c7b8888e0f923cbced",
+      "size": 69854
+    }
+  ]
+}

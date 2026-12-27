@@ -1,0 +1,298 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.9.3 Condition Predicate Recognition Group Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "TemplateMatch produces recognition_result; condition.from_recognition converts it to bool/condition_result/action_target; ConditionGroup only routes by case bool.",
+    "strict_port_rule": "ConditionGroup consumes prepared bool predicates; recognition_result is adapted explicitly."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template",
+      "spec": "resource.template_image",
+      "title": "模板资源",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "path": "assets/button.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "match",
+      "spec": "vision.template_match",
+      "title": "找图",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "mock_hit": true,
+        "mock_score": 0.94,
+        "mock_x": 480,
+        "mock_y": 260,
+        "mock_width": 56,
+        "mock_height": 34,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "predicate",
+      "spec": "condition.from_recognition",
+      "title": "识别转条件",
+      "position": {
+        "x": 640,
+        "y": 0
+      },
+      "params": {
+        "min_score": 0.9,
+        "emit_action_target": true,
+        "coordinate_space": "source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "condition_group",
+      "spec": "logic.condition_group",
+      "title": "条件组：消费 bool",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "evaluation_mode": "order",
+        "case_1_enabled": true,
+        "case_1_name": "button_found",
+        "case_1_type": "bool",
+        "case_2_enabled": false,
+        "case_3_enabled": false,
+        "case_4_enabled": false,
+        "case_5_enabled": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click",
+      "spec": "input.click_target",
+      "title": "点击识别目标",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_condition",
+      "spec": "condition.debug_log",
+      "title": "条件调试",
+      "position": {
+        "x": 980,
+        "y": 220
+      },
+      "params": {
+        "prefix": "[PRED]"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_none",
+      "spec": "core.log",
+      "title": "日志：未命中",
+      "position": {
+        "x": 1320,
+        "y": 220
+      },
+      "params": {
+        "message": "predicate recognition none"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1660,
+        "y": 0
+      },
+      "params": {
+        "message": "condition predicate recognition click done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_match",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_match",
+      "kind": "resource",
+      "src_node": "template",
+      "src_port": "template",
+      "dst_node": "match",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_predicate",
+      "kind": "exec",
+      "src_node": "match",
+      "src_port": "success",
+      "dst_node": "predicate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_match_result_predicate",
+      "kind": "data",
+      "src_node": "match",
+      "src_port": "result",
+      "dst_node": "predicate",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_group",
+      "kind": "exec",
+      "src_node": "predicate",
+      "src_port": "success",
+      "dst_node": "condition_group",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_bool_group",
+      "kind": "data",
+      "src_node": "predicate",
+      "src_port": "result",
+      "dst_node": "condition_group",
+      "dst_port": "case_1_bool",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_debug",
+      "kind": "exec",
+      "src_node": "predicate",
+      "src_port": "success",
+      "dst_node": "debug_condition",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_condition_debug",
+      "kind": "data",
+      "src_node": "predicate",
+      "src_port": "condition_result",
+      "dst_node": "debug_condition",
+      "dst_port": "condition_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_click",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "case_1",
+      "dst_node": "click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_predicate_target_click",
+      "kind": "data",
+      "src_node": "predicate",
+      "src_port": "action_target",
+      "dst_node": "click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_group_none",
+      "kind": "exec",
+      "src_node": "condition_group",
+      "src_port": "none_matched",
+      "dst_node": "log_none",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

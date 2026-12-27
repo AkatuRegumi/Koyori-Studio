@@ -1,0 +1,3 @@
+# Legacy compatibility alias only.
+# The authoritative pinned product desktop/capture environment is requirements_qt.txt.
+-r requirements_qt.txt

@@ -1,0 +1,182 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.15.8.3 Flow Sequence Data Fanout Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "One ActionTarget data output fans out to debug and click, while flow.sequence explicitly schedules both consumers.",
+    "port_contract_rule": "data_edges_do_not_schedule_execution; flow_sequence_schedules_then_ports"
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "point",
+      "spec": "target.point",
+      "title": "共享目标点",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "x": 320,
+        "y": 180,
+        "coordinate_space": "screen",
+        "source_label": "fanout_demo"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "sequence",
+      "spec": "flow.sequence",
+      "title": "执行序列",
+      "position": {
+        "x": 640,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "debug_target",
+      "spec": "target.debug_log",
+      "title": "整理/调试目标",
+      "position": {
+        "x": 980,
+        "y": -120
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click",
+      "spec": "input.click_target",
+      "title": "点击共享目标",
+      "position": {
+        "x": 980,
+        "y": 120
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1320,
+        "y": 120
+      },
+      "params": {
+        "message": "flow sequence data fanout demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_point",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "point",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_sequence",
+      "kind": "exec",
+      "src_node": "point",
+      "src_port": "success",
+      "dst_node": "sequence",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_sequence_debug",
+      "kind": "exec",
+      "src_node": "sequence",
+      "src_port": "then_1",
+      "dst_node": "debug_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_sequence_click",
+      "kind": "exec",
+      "src_node": "sequence",
+      "src_port": "then_2",
+      "dst_node": "click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_debug_target",
+      "kind": "data",
+      "src_node": "point",
+      "src_port": "target",
+      "dst_node": "debug_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_click_target",
+      "kind": "data",
+      "src_node": "point",
+      "src_port": "target",
+      "dst_node": "click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

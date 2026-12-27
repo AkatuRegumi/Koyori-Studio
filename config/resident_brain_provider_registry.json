@@ -1,0 +1,52 @@
+{
+  "schema": "brain_provider_registry_v0_1",
+  "providers": [
+    {
+      "provider_id": "provider.deepseek.api", "model_id": "deepseek-flash",
+      "worker_argv": ["{python}", "{project_root}/provider_workers/deepseek_brain_provider_worker.py"],
+      "network_scope": "OFFICIAL_HTTPS", "env_allowlist": ["DEEPSEEK_API_KEY"],
+      "supported_sensory_kinds": ["IMAGE_FRAME"], "max_input_bytes": 16777216,
+      "settings": {"api_base_url": "https://api.deepseek.com", "http_timeout_ms": 90000}
+    },
+    {
+      "provider_id": "provider.deepseek.api", "model_id": "deepseek-v4-pro",
+      "worker_argv": ["{python}", "{project_root}/provider_workers/deepseek_brain_provider_worker.py"],
+      "network_scope": "OFFICIAL_HTTPS", "env_allowlist": ["DEEPSEEK_API_KEY"],
+      "settings": {"api_base_url": "https://api.deepseek.com", "http_timeout_ms": 90000}
+    },
+    {
+      "provider_id": "provider.ollama.local", "model_id": "qwen2.5:7b-instruct",
+      "worker_argv": ["{python}", "{project_root}/provider_workers/ollama_brain_provider_worker.py"],
+      "network_scope": "LOOPBACK_ONLY",
+      "settings": {"api_base_url": "http://127.0.0.1:11434", "http_timeout_ms": 90000}
+    },
+    {
+      "provider_id": "provider.ollama.local", "model_id": "qwen2.5vl:7b",
+      "worker_argv": ["{python}", "{project_root}/provider_workers/ollama_brain_provider_worker.py"],
+      "network_scope": "LOOPBACK_ONLY", "supported_sensory_kinds": ["IMAGE_FRAME"],
+      "max_input_bytes": 16777216,
+      "settings": {"api_base_url": "http://127.0.0.1:11434", "http_timeout_ms": 60000}
+    },
+    {
+      "provider_id": "openai", "model_id": "gpt-4.1-mini",
+      "worker_argv": ["{python}", "{project_root}/provider_workers/openai_brain_provider_worker.py"],
+      "network_scope": "OFFICIAL_HTTPS", "env_allowlist": ["OPENAI_API_KEY"],
+      "supported_sensory_kinds": ["IMAGE_FRAME"], "max_input_bytes": 16777216,
+      "settings": {"api_base_url": "https://api.openai.com/v1", "http_timeout_ms": 60000}
+    },
+    {
+      "provider_id": "gemini", "model_id": "gemini-3.5-flash-lite",
+      "worker_argv": ["{python}", "{project_root}/provider_workers/openai_brain_provider_worker.py"],
+      "network_scope": "OFFICIAL_HTTPS", "env_allowlist": ["GEMINI_API_KEY"],
+      "supported_sensory_kinds": ["IMAGE_FRAME"], "max_input_bytes": 16777216,
+      "settings": {"api_base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "http_timeout_ms": 60000}
+    },
+    {
+      "provider_id": "dashscope", "model_id": "qwen-vl-max",
+      "worker_argv": ["{python}", "{project_root}/provider_workers/openai_brain_provider_worker.py"],
+      "network_scope": "OFFICIAL_HTTPS", "env_allowlist": ["DASHSCOPE_API_KEY"],
+      "supported_sensory_kinds": ["IMAGE_FRAME"], "max_input_bytes": 16777216,
+      "settings": {"api_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "http_timeout_ms": 60000}
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.2 ActionTarget Move Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ActionTarget v1 explicit point -> move_to_target demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_point",
+      "spec": "target.point",
+      "title": "固定点目标",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "x": 100,
+        "y": 120,
+        "coordinate_space": "window_client",
+        "source_label": "window_client_demo"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "move_target",
+      "spec": "input.move_to_target",
+      "title": "移动到目标",
+      "position": {
+        "x": 600,
+        "y": 0
+      },
+      "params": {
+        "duration": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 900,
+        "y": 0
+      },
+      "params": {
+        "message": "action target move demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_target",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "target_point",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_move",
+      "kind": "exec",
+      "src_node": "target_point",
+      "src_port": "success",
+      "dst_node": "move_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_move",
+      "kind": "data",
+      "src_node": "target_point",
+      "src_port": "target",
+      "dst_node": "move_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_done",
+      "kind": "exec",
+      "src_node": "move_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

@@ -1,0 +1,325 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "未命名蓝图",
+  "entry_node": "",
+  "settings": {
+    "description": "Blank Blueprint v2 project. Add nodes from the palette to begin."
+  },
+  "nodes": [
+    {
+      "id": "wait_color_match",
+      "spec": "vision.wait_color_match",
+      "title": "等待颜色",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "params": {
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "color": "#FFFFFF",
+        "tolerance": 20,
+        "coordinate_space": "screen",
+        "timeout": 3.0,
+        "interval": 0.2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "color_match",
+      "spec": "vision.color_match",
+      "title": "颜色判断",
+      "position": {
+        "x": -264.6652063823055,
+        "y": -6.969808774970261
+      },
+      "params": {
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "color": "#FFFFFF",
+        "tolerance": 20,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_multi_color_match",
+      "spec": "vision.wait_multi_color_match",
+      "title": "等待多点颜色",
+      "position": {
+        "x": 316.4663544507702,
+        "y": -13.098115170176197
+      },
+      "params": {
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "tolerance": 20,
+        "match_mode": "all",
+        "coordinate_space": "screen",
+        "timeout": 3.0,
+        "interval": 0.2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "multi_template_match",
+      "spec": "vision.multi_template_match",
+      "title": "多模板找图",
+      "position": {
+        "x": -48.0,
+        "y": 359.40035700736297
+      },
+      "params": {
+        "templates": [],
+        "selection_mode": "priority_then_score",
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_template_match",
+      "spec": "vision.wait_template_match",
+      "title": "等待找图",
+      "position": {
+        "x": 344.1688702851486,
+        "y": 384.8168870285149
+      },
+      "params": {
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "coordinate_space": "screen",
+        "timeout": 3.0,
+        "interval": 0.2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait_multi_template_match",
+      "spec": "vision.wait_multi_template_match",
+      "title": "等待多模板找图",
+      "position": {
+        "x": -360.7951142769871,
+        "y": 351.55115420349773
+      },
+      "params": {
+        "templates": [],
+        "selection_mode": "priority_then_score",
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "coordinate_space": "screen",
+        "timeout": 3.0,
+        "interval": 0.2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_image",
+      "spec": "resource.template_image",
+      "title": "模板图资源",
+      "position": {
+        "x": -830.0686087933512,
+        "y": 600.7866692279262
+      },
+      "params": {
+        "resource_id": "",
+        "path": "",
+        "name": "",
+        "priority": 0,
+        "enabled": true,
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_image_2",
+      "spec": "resource.template_image",
+      "title": "模板图资源",
+      "position": {
+        "x": -799.6596189921491,
+        "y": 444.81797960240465
+      },
+      "params": {
+        "resource_id": "",
+        "path": "",
+        "name": "",
+        "priority": 0,
+        "enabled": true,
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_image_3",
+      "spec": "resource.template_image",
+      "title": "模板图资源",
+      "position": {
+        "x": -790.8312025982516,
+        "y": 275.11619780859814
+      },
+      "params": {
+        "resource_id": "",
+        "path": "",
+        "name": "",
+        "priority": 0,
+        "enabled": true,
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "mock_x": 0,
+        "mock_y": 0,
+        "mock_width": 0,
+        "mock_height": 0,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_template_image_3_template_wait_multi_template_match_templates",
+      "kind": "resource",
+      "src_node": "template_image_3",
+      "src_port": "template",
+      "dst_node": "wait_multi_template_match",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_image_2_template_wait_multi_template_match_templates",
+      "kind": "resource",
+      "src_node": "template_image_2",
+      "src_port": "template",
+      "dst_node": "wait_multi_template_match",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_image_template_wait_multi_template_match_templates",
+      "kind": "resource",
+      "src_node": "template_image",
+      "src_port": "template",
+      "dst_node": "wait_multi_template_match",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_image_2_template_multi_template_match_templates",
+      "kind": "resource",
+      "src_node": "template_image_2",
+      "src_port": "template",
+      "dst_node": "multi_template_match",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_image_3_template_multi_template_match_templates",
+      "kind": "resource",
+      "src_node": "template_image_3",
+      "src_port": "template",
+      "dst_node": "multi_template_match",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_image_template_multi_template_match_templates",
+      "kind": "resource",
+      "src_node": "template_image",
+      "src_port": "template",
+      "dst_node": "multi_template_match",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_image_2_template_wait_template_match_template",
+      "kind": "resource",
+      "src_node": "template_image_2",
+      "src_port": "template",
+      "dst_node": "wait_template_match",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

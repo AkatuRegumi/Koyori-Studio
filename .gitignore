@@ -1,0 +1,72 @@
+# Koyori Public Open-Source Repository (.gitignore)
+# Runtime & local state
+runs/
+run_outputs/
+artifacts/
+resident_state/
+conversation_sessions/
+generated_blueprints/
+*.log
+*.tmp
+*.temp
+*.bak
+
+# Python virtual environments & caches
+.venv/
+.venv-training/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Native C++ & packaging builds
+build/
+dist/
+native/*/bin/
+native/*/build/
+*.egg-info/
+*.zip
+*.7z
+*.tar
+*.tar.gz
+
+# Secrets & local environment config
+.env
+.env.*
+!.env.example
+*.secret
+*.secrets
+*.pem
+*.key
+
+# Model weights & local caches (never commit weights)
+models/
+model_cache/
+.cache/
+training_runs/
+wandb/
+*.onnx
+*.pth
+*.ckpt
+*.safetensors
+*.traineddata
+*.pt
+!examples/models/
+examples/models/*
+!examples/models/layer6a_fake_yolo.pt
+!examples/models/v4253_green_signal_rgb_linear.json
+
+# Editors & OS
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+desktop.ini

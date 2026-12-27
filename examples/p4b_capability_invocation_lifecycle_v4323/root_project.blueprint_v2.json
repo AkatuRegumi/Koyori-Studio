@@ -1,0 +1,271 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P4B Capability Invocation Lifecycle",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "p4b_capability_invocation_lifecycle": true,
+    "run_timeout_ms": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": -900,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "init_calls",
+      "spec": "variable.set",
+      "title": "Parent calls = 0",
+      "position": {
+        "x": -650,
+        "y": 0
+      },
+      "params": {
+        "name": "parent_calls",
+        "value": "0",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "parent_calls_add",
+      "spec": "variable.add",
+      "title": "Parent calls += 1",
+      "position": {
+        "x": 150,
+        "y": 0
+      },
+      "params": {
+        "name": "parent_calls",
+        "delta": 1.0,
+        "initial": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "compare_calls",
+      "spec": "logic.compare",
+      "title": "Parent calls == 2",
+      "position": {
+        "x": 400,
+        "y": 0
+      },
+      "params": {
+        "operator": "==",
+        "right": "2",
+        "value_type": "number",
+        "left": "0"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "branch",
+      "spec": "logic.branch",
+      "title": "Repeat same capability?",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {
+        "x": 900,
+        "y": -100
+      },
+      "params": {
+        "message": "P4B repeated capability invocation completed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_init",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "init_calls",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_init_compare",
+      "kind": "exec",
+      "src_node": "init_calls",
+      "src_port": "success",
+      "dst_node": "compare_calls",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_add_compare",
+      "kind": "exec",
+      "src_node": "parent_calls_add",
+      "src_port": "success",
+      "dst_node": "compare_calls",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_add_value_compare",
+      "kind": "data",
+      "src_node": "parent_calls_add",
+      "src_port": "value",
+      "dst_node": "compare_calls",
+      "dst_port": "left_value",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_branch",
+      "kind": "exec",
+      "src_node": "compare_calls",
+      "src_port": "success",
+      "dst_node": "branch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_bool",
+      "kind": "data",
+      "src_node": "compare_calls",
+      "src_port": "result",
+      "dst_node": "branch",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_done",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "true",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_call",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "false",
+      "dst_node": "counter_capability",
+      "dst_port": "start",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cap_add",
+      "kind": "exec",
+      "src_node": "counter_capability",
+      "src_port": "completed",
+      "dst_node": "parent_calls_add",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "root_document_id": "project.p4b.root"
+  },
+  "subblueprints": [
+    {
+      "id": "local_counter_definition",
+      "path": "local_counter.blueprint_v2.json",
+      "alias": "",
+      "enabled": true,
+      "note": ""
+    }
+  ],
+  "subblueprint_instances": [
+    {
+      "contract": "canonical_subblueprint_instance_v0_1",
+      "version": 1,
+      "instance_id": "counter_capability",
+      "definition_ref": "local_counter_definition",
+      "resolved_definition_document_id": "definition.p4b.local_counter",
+      "pinned_interface_revision_or_hash": "sha256:p4b-local-counter-interface-v1",
+      "parameter_overrides": {},
+      "resource_overrides": {},
+      "enabled": true,
+      "position": {
+        "x": -150,
+        "y": -100
+      },
+      "inline_detail_offset": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "semantic_role_metadata": {
+        "role": "capability",
+        "import_id": "import.local_counter"
+      }
+    }
+  ],
+  "project_capability_imports": [
+    {
+      "contract": "project_capability_import_v0_1",
+      "version": 1,
+      "import_id": "import.local_counter",
+      "capability_id": "capability.local_counter",
+      "instance_id": "counter_capability",
+      "pinned_capability_revision_or_hash": "sha256:p4b-local-counter-capability-v1",
+      "invocation_timeout_ms": 1000,
+      "cancel_propagation": true,
+      "local_state_policy": "invocation_local_v0_1",
+      "result_policy": "typed_terminal_result_v0_1",
+      "cleanup_policy": "terminal_once_cleanup_v0_1",
+      "enabled": true,
+      "expected_port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "completed": "as.contract.exec.exec.v1",
+        "result": "as.contract.data.string.v1"
+      },
+      "metadata": {
+        "call_site": "repeatable_same_instance"
+      }
+    }
+  ]
+}

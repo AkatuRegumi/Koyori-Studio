@@ -1,0 +1,1375 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Layer 6Q RC2 Rendered Pixel Encounter Arena",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 320,
+    "dry_run": false,
+    "real_input": true,
+    "supervised_broad_desktop": true,
+    "run_timeout_ms": 45000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Bounded behavior cycle",
+      "position": {
+        "x": 180,
+        "y": 0
+      },
+      "params": {
+        "max_cycles": 160,
+        "max_elapsed_ms": 45000,
+        "max_dispatches": 320,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe rendered arena pixels",
+      "position": {
+        "x": 420,
+        "y": 0
+      },
+      "params": {
+        "source_id": "layer6q_rendered_pixel_arena_scene",
+        "required_fresh": true,
+        "require_strictly_newer_on_reentry": true,
+        "capture_source_id": "capture_source:layer6q_rendered_pixel_arena",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "layer6q_rendered_pixel_arena_perception",
+          "coordinate_space": "window_client",
+          "frame_max_age_ms": 1800,
+          "event_ttl_ms": 1800,
+          "state_ttl_ms": 1800,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.1,
+          "observation_mode": "observer_scene",
+          "observers": [
+            {
+              "observer_id": "player_color",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  0,
+                  220,
+                  255
+                ],
+                "tolerance": 8,
+                "min_pixels": 120
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "player",
+                "entity_id": "player"
+              }
+            },
+            {
+              "observer_id": "route_target_color",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  210,
+                  0
+                ],
+                "tolerance": 8,
+                "min_pixels": 120
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "target",
+                "entity_id": "route_target"
+              }
+            },
+            {
+              "observer_id": "enemy_components",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  64,
+                  180
+                ],
+                "tolerance": 8,
+                "min_pixels": 120,
+                "multi_instance": true,
+                "component_connectivity": 8,
+                "component_min_pixels": 120,
+                "component_max_instances": 16,
+                "component_density_threshold": 0.18,
+                "component_max_queries": 192,
+                "component_max_depth": 12,
+                "component_merge_gap_px": 0
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "entity",
+                "entity_id": "enemy"
+              }
+            },
+            {
+              "observer_id": "loot_components",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  30,
+                  220,
+                  90
+                ],
+                "tolerance": 8,
+                "min_pixels": 120,
+                "multi_instance": true,
+                "component_connectivity": 8,
+                "component_min_pixels": 120,
+                "component_max_instances": 8,
+                "component_density_threshold": 0.18,
+                "component_max_queries": 128,
+                "component_max_depth": 12,
+                "component_merge_gap_px": 0
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "entity",
+                "entity_id": "loot"
+              }
+            },
+            {
+              "observer_id": "danger_presence",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  255,
+                  64,
+                  64
+                ],
+                "tolerance": 8,
+                "min_pixels": 160
+              },
+              "output": {
+                "kind": "presence_flag",
+                "scene_path": "facts.danger",
+                "present_value": true
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          },
+          "capture_backend": {
+            "schema_version": "explicit_wgc_window_capture_profile_v0_1",
+            "provider_id": "wgc_window",
+            "enabled": true,
+            "allow_real_capture": true,
+            "allow_fallback": false,
+            "coordinate_space": "window_client",
+            "cursor_capture": false,
+            "draw_border": false,
+            "first_frame_timeout_ms": 5000,
+            "max_frame_wait_ms": 250,
+            "require_fresh_frame": true
+          }
+        },
+        "temporal_scene_profile": {
+          "schema_version": "temporal_scene_state_profile_v0_1",
+          "enabled": true,
+          "association_distance_px": 64.0,
+          "replacement_distance_px": 180.0,
+          "loss_tolerance_frames": 64,
+          "max_retained_age_ms": 8000,
+          "allow_spatial_reassociation": true,
+          "reset_on_source_identity_change": true,
+          "selection_policy": "sticky_confidence_continuity"
+        }
+      },
+      "enabled": true,
+      "note": "Ordinary rendered pixels only: WGC -> declarative observers -> DetectionBus -> resolved evidence -> TemporalScene -> SceneState.",
+      "ui": {}
+    },
+    {
+      "id": "encounter",
+      "spec": "orchestrator.encounter_state_reducer",
+      "title": "Reduce current encounter state",
+      "position": {
+        "x": 560,
+        "y": -160
+      },
+      "params": {
+        "encounter_policy": {
+          "schema_version": "encounter_policy_v0_1",
+          "member_roles": [
+            "entity"
+          ],
+          "transient_fact_paths": [
+            "facts.danger"
+          ],
+          "max_tracked_members": 64
+        }
+      },
+      "enabled": true,
+      "note": "Pure run-scoped reducer: no behavior, Controller, capture, or input authority.",
+      "ui": {}
+    },
+    {
+      "id": "behavior_resource",
+      "spec": "resource.behavior_profile",
+      "title": "Layer6O behavior profile",
+      "position": {
+        "x": 500,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "behavior_layer6q"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "route_resource",
+      "spec": "resource.route_profile",
+      "title": "Layer6O route profile",
+      "position": {
+        "x": 500,
+        "y": 380
+      },
+      "params": {
+        "resource_id": "route_layer6q"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "stack_resource",
+      "spec": "resource.decision_profile_stack",
+      "title": "Layer6O decision stack",
+      "position": {
+        "x": 500,
+        "y": 500
+      },
+      "params": {
+        "resource_id": "decision_stack_layer6q"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls",
+      "spec": "resource.game_control_profile",
+      "title": "Layer6O controls",
+      "position": {
+        "x": 980,
+        "y": 300
+      },
+      "params": {
+        "resource_id": "game_controls_layer6q"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "supervised_policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "Layer6O supervised policy",
+      "position": {
+        "x": 980,
+        "y": 420
+      },
+      "params": {
+        "resource_id": "supervised_policy_layer6q"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "window_binding",
+      "spec": "resource.window_binding",
+      "title": "Layer6O deterministic target binding",
+      "position": {
+        "x": 980,
+        "y": 540
+      },
+      "params": {
+        "resource_id": "window_binding_layer6q"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "Layer6O output transport",
+      "position": {
+        "x": 980,
+        "y": 660
+      },
+      "params": {
+        "resource_id": "output_transport_layer6q"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "decision_stack",
+      "spec": "orchestrator.contextual_decision_profile_stack",
+      "title": "Build behavior + route candidates",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "Arbitrate one winning intent",
+      "position": {
+        "x": 900,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "admission",
+      "spec": "orchestrator.intent_dispatch_admission",
+      "title": "Typed dispatch admission",
+      "position": {
+        "x": 1120,
+        "y": 0
+      },
+      "params": {
+        "require_latest_priority_revalidation": true,
+        "max_source_frame_age_ms": 0.0,
+        "max_issue_source_frame_age_ms": 0.0,
+        "max_revalidated_source_frame_age_ms": 0.0,
+        "max_scene_observation_age_ms": 0.0,
+        "max_target_revalidation_delta_px": 8.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "continuous",
+      "spec": "controller.continuous_move_to_task",
+      "title": "Execute admitted route",
+      "position": {
+        "x": 1360,
+        "y": -80
+      },
+      "params": {
+        "controller_kind": "continuous_move_to",
+        "player_path": "player.position.x",
+        "target_path": "navigation.target_position.x",
+        "stop_radius": 72.0,
+        "max_ticks": 80,
+        "max_duration_ms": 30000,
+        "pulse_ms": 80,
+        "arrival_confirmation_frames": 2,
+        "minimum_progress": 2.0,
+        "stuck_tick_limit": 4,
+        "max_direction_changes": 20,
+        "post_action_verify_attempts": 8,
+        "post_action_verify_interval_ms": 35,
+        "target_mode": "action_target"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "semantic",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "Execute admitted attack / collect / danger",
+      "position": {
+        "x": 1360,
+        "y": 170
+      },
+      "params": {
+        "controller_kind": "bounded_verified_action",
+        "semantic_action_mode": "admitted_request",
+        "semantic_action": "interact",
+        "verification_path": "facts.danger",
+        "verification_operator": "eq",
+        "verification_expected": false,
+        "retry_policy": "single_attempt",
+        "max_attempts": 1,
+        "max_duration_ms": 4000,
+        "required_newer_scene": true,
+        "press_ms": 20,
+        "post_action_verify_attempts": 10,
+        "post_action_verify_interval_ms": 35,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 250,
+          "heartbeat_timeout_ms": 1500,
+          "progress_timeout_ms": 2800,
+          "task_deadline_ms": 4000
+        }
+      },
+      "enabled": true,
+      "note": "Action and verification come from the admitted request; this node owns only bounded execution budgets.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Route completed",
+      "position": {
+        "x": 1630,
+        "y": -80
+      },
+      "params": {
+        "message": "Layer6Q RC2 rendered pixel arena completed route after visual dynamic pressure"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.fail",
+      "title": "Layer6O failed",
+      "position": {
+        "x": 1630,
+        "y": 170
+      },
+      "params": {
+        "reason": "LAYER6Q_RENDERED_PIXEL_ARENA_FAILED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "budget_exhausted",
+      "spec": "core.fail",
+      "title": "Layer6O budget exhausted",
+      "position": {
+        "x": 420,
+        "y": 160
+      },
+      "params": {
+        "reason": "LAYER6Q_RENDERED_PIXEL_ARENA_BOUNDED_CYCLE_BUDGET_EXHAUSTED"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_cycle",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cycle_continue_scene",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "continue",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cycle_completed_fail",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "completed",
+      "dst_node": "budget_exhausted",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cycle_failure",
+      "kind": "exec",
+      "src_node": "cycle",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_encounter",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "encounter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failure",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_stack_arbiter",
+      "kind": "exec",
+      "src_node": "decision_stack",
+      "src_port": "success",
+      "dst_node": "arbiter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_stack_failure",
+      "kind": "exec",
+      "src_node": "decision_stack",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_selected",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "selected",
+      "dst_node": "admission",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_kept",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "kept_active",
+      "dst_node": "admission",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_none",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "no_candidate",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arbiter_failure",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_route",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "admitted",
+      "dst_node": "continuous",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_semantic",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "semantic_admitted",
+      "dst_node": "semantic",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_rejected",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "rejected",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admission_failure",
+      "kind": "exec",
+      "src_node": "admission",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_continuous_success",
+      "kind": "exec",
+      "src_node": "continuous",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_continuous_cancelled_cycle",
+      "kind": "exec",
+      "src_node": "continuous",
+      "src_port": "cancelled",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_continuous_failure",
+      "kind": "exec",
+      "src_node": "continuous",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_continuous_timeout",
+      "kind": "exec",
+      "src_node": "continuous",
+      "src_port": "timeout",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_semantic_success_cycle",
+      "kind": "exec",
+      "src_node": "semantic",
+      "src_port": "success",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_semantic_cancelled_cycle",
+      "kind": "exec",
+      "src_node": "semantic",
+      "src_port": "cancelled",
+      "dst_node": "cycle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_semantic_failure",
+      "kind": "exec",
+      "src_node": "semantic",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_semantic_timeout",
+      "kind": "exec",
+      "src_node": "semantic",
+      "src_port": "timeout",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_stack",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "decision_stack",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_stack",
+      "kind": "resource",
+      "src_node": "stack_resource",
+      "src_port": "decision_profile_stack",
+      "dst_node": "decision_stack",
+      "dst_port": "decision_profile_stack",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "candidates",
+      "dst_node": "arbiter",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_fresh",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_arbiter",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "arbiter",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "admission",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_revision",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "arbitration_revision",
+      "dst_node": "admission",
+      "dst_port": "arbitration_revision",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_admission",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "admission",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_revalidation",
+      "kind": "data",
+      "src_node": "decision_stack",
+      "src_port": "revalidation_context",
+      "dst_node": "admission",
+      "dst_port": "decision_profile_revalidation_context",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_action_target",
+      "kind": "data",
+      "src_node": "admission",
+      "src_port": "action_target",
+      "dst_node": "continuous",
+      "dst_port": "action_target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_semantic_request",
+      "kind": "data",
+      "src_node": "admission",
+      "src_port": "semantic_action_request",
+      "dst_node": "semantic",
+      "dst_port": "semantic_action_request",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_continuous",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "continuous",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_policy_continuous",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "continuous",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_continuous",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "continuous",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_continuous",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "continuous",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_controls_semantic",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "semantic",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_policy_semantic",
+      "kind": "resource",
+      "src_node": "supervised_policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "semantic",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_window_semantic",
+      "kind": "resource",
+      "src_node": "window_binding",
+      "src_port": "window_binding",
+      "dst_node": "semantic",
+      "dst_port": "window_binding",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_semantic",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "semantic",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_encounter_stack",
+      "src_node": "encounter",
+      "src_port": "success",
+      "dst_node": "decision_stack",
+      "dst_port": "exec_in",
+      "kind": "exec"
+    },
+    {
+      "id": "e_encounter_failure",
+      "src_node": "encounter",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "kind": "exec"
+    },
+    {
+      "id": "d_scene_encounter",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "encounter",
+      "dst_port": "scene_state",
+      "kind": "data"
+    },
+    {
+      "id": "d_semantic_encounter_verified_fact",
+      "src_node": "semantic",
+      "src_port": "verified_terminal_fact",
+      "dst_node": "encounter",
+      "dst_port": "verified_terminal_fact",
+      "kind": "data"
+    },
+    {
+      "id": "d_encounter_stack_context",
+      "src_node": "encounter",
+      "src_port": "encounter_state",
+      "dst_node": "decision_stack",
+      "dst_port": "encounter_state",
+      "kind": "data"
+    }
+  ],
+  "resources": [
+    {
+      "id": "game_controls_layer6q",
+      "resource_type": "game_control_profile",
+      "name": "Layer6Q generic movement / attack / collect / danger controls",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "controls:layer6q_pixel",
+        "display_name": "Layer6Q rendered pixel arena controls",
+        "bindings": [
+          {
+            "semantic_action": "move_left",
+            "device_type": "keyboard",
+            "binding": "a",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal",
+            "simultaneous_allowed": false,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "move_right",
+            "device_type": "keyboard",
+            "binding": "d",
+            "action_mode": "hold",
+            "modifiers": [],
+            "exclusive_group": "horizontal",
+            "simultaneous_allowed": false,
+            "release_policy": "explicit"
+          },
+          {
+            "semantic_action": "attack",
+            "device_type": "keyboard",
+            "binding": "j",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "combat",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "interact",
+            "device_type": "keyboard",
+            "binding": "e",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "interaction",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          },
+          {
+            "semantic_action": "dodge",
+            "device_type": "keyboard",
+            "binding": "space",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "defense",
+            "simultaneous_allowed": false,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": "Semantic mappings only; no behavior or authorization authority."
+    },
+    {
+      "id": "supervised_policy_layer6q",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "Layer6Q bounded supervised structured-arena input policy",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "supervised:layer6q_pixel",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "allowed_actions": [
+          "key_down",
+          "key_up",
+          "key_press"
+        ],
+        "allowed_coordinate_spaces": [
+          "screen",
+          "window_client"
+        ],
+        "window_binding_id": "window_binding:layer6q_rendered_pixel_arena",
+        "monitor_index": 0,
+        "max_actions": 320,
+        "max_total_duration_ms": 45000,
+        "max_target_age_ms": 1800,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "window_binding_layer6q",
+      "resource_type": "window_binding",
+      "name": "Layer6Q rendered pixel arena host binding",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:layer6q_rendered_pixel_arena",
+        "title_match": {
+          "mode": "exact",
+          "value": "Automation Studio Layer 6Q Rendered Pixel Arena Host"
+        },
+        "window_class": "",
+        "process_executable": "",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "output_transport_layer6q",
+      "resource_type": "output_transport",
+      "name": "Layer6Q explicit bound output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:layer6q_pixel",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {
+          "post_action_pause_ms": 0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "behavior_layer6q",
+      "resource_type": "behavior_profile",
+      "name": "Layer6Q generic enemy / loot / danger behavior",
+      "value": {
+        "schema_version": "behavior_profile_v0_1",
+        "profile_id": "behavior:layer6q_pixel",
+        "display_name": "Layer6Q pixel-derived enemy loot danger behavior",
+        "scope": {},
+        "default_candidate_ttl_ms": 900,
+        "candidate_rules": [
+          {
+            "rule_id": "danger",
+            "conditions": [
+              {
+                "path": "facts.danger",
+                "operator": "truthy"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "semantic.evade",
+              "semantic_kind": "safety",
+              "priority": 1000,
+              "utility": 0,
+              "confidence": 1.0,
+              "payload": {
+                "semantic_action": "dodge",
+                "verification": {
+                  "path": "facts.danger",
+                  "operator": "ne",
+                  "expected": true,
+                  "required_fresh": true
+                }
+              },
+              "dedupe_key": "behavior:danger"
+            }
+          },
+          {
+            "rule_id": "attack_visible_pixel_enemy",
+            "for_each": {
+              "path": "entities",
+              "as": "entity",
+              "where": [
+                {
+                  "path": "entity.role",
+                  "operator": "eq",
+                  "value": "entity"
+                },
+                {
+                  "path": "entity.visible",
+                  "operator": "truthy"
+                },
+                {
+                  "path": "entity.entity_id",
+                  "operator": "contains",
+                  "value": "enemy:"
+                }
+              ]
+            },
+            "candidate": {
+              "intent_kind": "semantic.attack",
+              "semantic_kind": "combat",
+              "priority": 125,
+              "utility": 0,
+              "confidence": {
+                "$scene": "entity.confidence"
+              },
+              "payload": {
+                "semantic_action": "attack",
+                "verification": {
+                  "scope": "bound_target",
+                  "path": "$present",
+                  "operator": "eq",
+                  "expected": false,
+                  "required_fresh": true
+                }
+              }
+            }
+          },
+          {
+            "rule_id": "collect_visible_pixel_loot",
+            "for_each": {
+              "path": "entities",
+              "as": "entity",
+              "where": [
+                {
+                  "path": "entity.role",
+                  "operator": "eq",
+                  "value": "entity"
+                },
+                {
+                  "path": "entity.visible",
+                  "operator": "truthy"
+                },
+                {
+                  "path": "entity.entity_id",
+                  "operator": "contains",
+                  "value": "loot:"
+                }
+              ]
+            },
+            "candidate": {
+              "intent_kind": "semantic.collect",
+              "semantic_kind": "loot",
+              "priority": 82,
+              "utility": 0,
+              "confidence": {
+                "$scene": "entity.confidence"
+              },
+              "payload": {
+                "semantic_action": "interact",
+                "verification": {
+                  "scope": "bound_target",
+                  "path": "$present",
+                  "operator": "eq",
+                  "expected": false,
+                  "required_fresh": true
+                }
+              }
+            }
+          }
+        ]
+      },
+      "note": "One saved BehaviorProfile owns only declarative policy. Enemy/Loot/Danger are not Runtime types."
+    },
+    {
+      "id": "route_layer6q",
+      "resource_type": "route_profile",
+      "name": "Layer6Q deterministic arena route",
+      "value": {
+        "schema_version": "route_profile_v0_1",
+        "profile_id": "route:layer6q_pixel",
+        "display_name": "Layer6Q rendered pixel arena route",
+        "scope": {},
+        "coordinate_space": "window_client",
+        "default_candidate_ttl_ms": 1200,
+        "routes": [
+          {
+            "route_id": "route_main",
+            "enabled": true,
+            "priority": 10,
+            "scope": {},
+            "fallback_route_id": "",
+            "recovery_waypoint_ids": [],
+            "waypoints": [
+              {
+                "waypoint_id": "wp_target",
+                "x": 820.0,
+                "y": 175.5,
+                "arrival_radius_px": 72.0,
+                "intent_kind": "semantic.move_to",
+                "semantic_kind": "navigation",
+                "priority": 30
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Single waypoint only; RC1 uses one generic waypoint; the Arena varies world pressure, not route protocol semantics."
+    },
+    {
+      "id": "decision_stack_layer6q",
+      "resource_type": "decision_profile_stack",
+      "name": "Layer6Q unified decision stack",
+      "value": {
+        "schema_version": "decision_profile_stack_v0_1",
+        "stack_id": "decision_profile_stack:layer6q_pixel",
+        "display_name": "Layer6Q rendered pixel arena stack",
+        "scope": {},
+        "selection_mode": "most_specific_per_kind",
+        "profile_bindings": [
+          {
+            "binding_id": "behavior:layer6q_pixel",
+            "profile_kind": "behavior_profile",
+            "profile_resource_id": "behavior_layer6q",
+            "scope": {},
+            "priority": 10,
+            "enabled": true
+          },
+          {
+            "binding_id": "route:layer6q_pixel",
+            "profile_kind": "route_profile",
+            "profile_resource_id": "route_layer6q",
+            "scope": {},
+            "priority": 10,
+            "enabled": true
+          }
+        ]
+      },
+      "note": "One BehaviorProfile plus one RouteProfile; no second Arbiter or controller authority."
+    },
+    {
+      "id": "capture_source:layer6q_rendered_pixel_arena",
+      "resource_type": "capture_source",
+      "name": "Layer6Q rendered pixel arena full window client capture",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:layer6q_rendered_pixel_arena",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:layer6q_rendered_pixel_arena",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": "RC2 changes only the observation surface: ordinary self-owned pixels captured through formal WGC."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": {},
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "purpose": "layer6q_rendered_pixel_dynamic_encounter_acceptance_asset",
+    "primary_state_delta": "no_new_product_capability_rendered_pixels_replace_structured_scene_input_for_existing_dynamic_encounter_pressure",
+    "product_path": "Saved Blueprint v2 -> WGC CaptureSource -> Observer/Detection/Temporal Scene -> SceneState -> standard compiler -> Canonical Product Run Service -> unique Runner",
+    "layer6q_role": "normal_saved_blueprint_rendered_pixel_acceptance_asset",
+    "arena_observation_surface": "rendered_ordinary_pixels",
+    "private_examiner_data_visible_to_product": false,
+    "benchmark_specific_runtime_logic": false,
+    "second_runner": false,
+    "provider_business_orchestration": false
+  }
+}

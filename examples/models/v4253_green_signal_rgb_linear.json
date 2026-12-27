@@ -1,0 +1,7 @@
+{
+  "schema": "approved_rgb_linear_classifier_model_v0_1",
+  "model_id": "model_resource:v4253_green_signal",
+  "weights": [0.0, 1.0, 0.0],
+  "bias": 0.0,
+  "threshold": 0.5
+}

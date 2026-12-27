@@ -1,0 +1,1223 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Phase 10 Strategy Arena — wait / farm / harvest",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 15000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 100
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "rules_source",
+      "spec": "data.literal",
+      "title": "Approved wait / farm / harvest strategies",
+      "position": {
+        "x": 0,
+        "y": -120
+      },
+      "params": {
+        "value": [
+          {
+            "rule_id": "strategy_wait",
+            "enabled": true,
+            "conditions": [
+              {
+                "path": "policy.enabled",
+                "operator": "truthy"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "arena.wait",
+              "semantic_kind": "wait",
+              "priority": 50,
+              "utility": 30,
+              "confidence": 0.8,
+              "dedupe_key": "arena:wait",
+              "payload": {
+                "strategy": "wait",
+                "arena": "phase10"
+              },
+              "strategy_decision_context": {
+                "schema": "strategy_decision_context_v0_1",
+                "memory_scope_id": "saved_blueprint:phase10_strategy_arena:v1",
+                "strategy_id": "wait",
+                "strategy_set_revision": "arena-strategies:v1",
+                "approved_strategy_ids": [
+                  "wait",
+                  "farm",
+                  "harvest"
+                ],
+                "scope_source": {
+                  "kind": "saved_blueprint",
+                  "source_id": "phase10.strategy.arena",
+                  "revision": "1"
+                }
+              },
+              "strategy_utility_policy": {
+                "policy_id": "strategy.utility.phase10.arena",
+                "max_abs_delta": 25,
+                "min_verified_episodes": 1,
+                "evidence_saturation_episodes": 1,
+                "state_bias": 0
+              }
+            }
+          },
+          {
+            "rule_id": "strategy_farm",
+            "enabled": true,
+            "conditions": [
+              {
+                "path": "policy.enabled",
+                "operator": "truthy"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "arena.farm",
+              "semantic_kind": "farm",
+              "priority": 50,
+              "utility": 40,
+              "confidence": 0.8,
+              "dedupe_key": "arena:farm",
+              "payload": {
+                "strategy": "farm",
+                "arena": "phase10"
+              },
+              "strategy_decision_context": {
+                "schema": "strategy_decision_context_v0_1",
+                "memory_scope_id": "saved_blueprint:phase10_strategy_arena:v1",
+                "strategy_id": "farm",
+                "strategy_set_revision": "arena-strategies:v1",
+                "approved_strategy_ids": [
+                  "wait",
+                  "farm",
+                  "harvest"
+                ],
+                "scope_source": {
+                  "kind": "saved_blueprint",
+                  "source_id": "phase10.strategy.arena",
+                  "revision": "1"
+                }
+              },
+              "strategy_utility_policy": {
+                "policy_id": "strategy.utility.phase10.arena",
+                "max_abs_delta": 25,
+                "min_verified_episodes": 1,
+                "evidence_saturation_episodes": 1,
+                "state_bias": 0
+              }
+            }
+          },
+          {
+            "rule_id": "strategy_harvest",
+            "enabled": true,
+            "conditions": [
+              {
+                "path": "policy.enabled",
+                "operator": "truthy"
+              }
+            ],
+            "candidate": {
+              "intent_kind": "arena.harvest",
+              "semantic_kind": "harvest",
+              "priority": 50,
+              "utility": 50,
+              "confidence": 0.8,
+              "dedupe_key": "arena:harvest",
+              "payload": {
+                "strategy": "harvest",
+                "arena": "phase10"
+              },
+              "strategy_decision_context": {
+                "schema": "strategy_decision_context_v0_1",
+                "memory_scope_id": "saved_blueprint:phase10_strategy_arena:v1",
+                "strategy_id": "harvest",
+                "strategy_set_revision": "arena-strategies:v1",
+                "approved_strategy_ids": [
+                  "wait",
+                  "farm",
+                  "harvest"
+                ],
+                "scope_source": {
+                  "kind": "saved_blueprint",
+                  "source_id": "phase10.strategy.arena",
+                  "revision": "1"
+                }
+              },
+              "strategy_utility_policy": {
+                "policy_id": "strategy.utility.phase10.arena",
+                "max_abs_delta": 25,
+                "min_verified_episodes": 1,
+                "evidence_saturation_episodes": 1,
+                "state_bias": 0
+              }
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "binding_source",
+      "spec": "data.literal",
+      "title": "Generic strategy executor bindings",
+      "position": {
+        "x": 0,
+        "y": -10
+      },
+      "params": {
+        "value": [
+          {
+            "binding_id": "binding:phase10:wait",
+            "intent_kind": "arena.wait",
+            "executor_ref": "executor.phase10.strategy_arena",
+            "executor_kind": "atomic_executor",
+            "task_type": "action",
+            "enabled": true,
+            "dry_run_only": true,
+            "priority": 100,
+            "payload_defaults": {
+              "arena_strategy": "wait"
+            }
+          },
+          {
+            "binding_id": "binding:phase10:farm",
+            "intent_kind": "arena.farm",
+            "executor_ref": "executor.phase10.strategy_arena",
+            "executor_kind": "atomic_executor",
+            "task_type": "action",
+            "enabled": true,
+            "dry_run_only": true,
+            "priority": 100,
+            "payload_defaults": {
+              "arena_strategy": "farm"
+            }
+          },
+          {
+            "binding_id": "binding:phase10:harvest",
+            "intent_kind": "arena.harvest",
+            "executor_ref": "executor.phase10.strategy_arena",
+            "executor_kind": "atomic_executor",
+            "task_type": "action",
+            "enabled": true,
+            "dry_run_only": true,
+            "priority": 100,
+            "payload_defaults": {
+              "arena_strategy": "harvest"
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cycle_gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "有界循环",
+      "position": {
+        "x": 180,
+        "y": 100
+      },
+      "params": {
+        "max_cycles": 1,
+        "max_dispatches": 1,
+        "complete_on_dispatch_budget": false
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene_source",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Host SceneState Source",
+      "position": {
+        "x": 360,
+        "y": 100
+      },
+      "params": {
+        "source_id": "runtime_scene_state",
+        "required_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "candidate_eval",
+      "spec": "orchestrator.declarative_candidate_evaluator",
+      "title": "Candidate + Memory Soft Utility",
+      "position": {
+        "x": 540,
+        "y": 100
+      },
+      "params": {
+        "rules": [],
+        "now_ms": 0,
+        "default_candidate_ttl_ms": 800
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "arbiter",
+      "spec": "orchestrator.intent_arbiter",
+      "title": "IntentArbiter — hard then soft",
+      "position": {
+        "x": 720,
+        "y": 100
+      },
+      "params": {
+        "scene_fresh": true,
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_open",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "目标打开/替换",
+      "position": {
+        "x": 900,
+        "y": 100
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "dispatch",
+      "spec": "orchestrator.active_goal_dispatch",
+      "title": "Generic Strategy Dispatch",
+      "position": {
+        "x": 1080,
+        "y": 100
+      },
+      "params": {
+        "executor_bindings": [],
+        "execute": true,
+        "dispatch_via_controller_task": false,
+        "allow_real_input": false,
+        "now_ms": 0,
+        "ttl_ms": 8000
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_close",
+      "spec": "orchestrator.active_goal_lifecycle",
+      "title": "目标反馈关闭",
+      "position": {
+        "x": 1260,
+        "y": 100
+      },
+      "params": {
+        "now_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "kept_log",
+      "spec": "core.log",
+      "title": "保持活动目标",
+      "position": {
+        "x": 1440,
+        "y": -80
+      },
+      "params": {
+        "message": "deferred goal remains active for next policy cycle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "resolved_log",
+      "spec": "core.log",
+      "title": "目标完成",
+      "position": {
+        "x": 1440,
+        "y": 20
+      },
+      "params": {
+        "message": "goal resolved; next cycle re-evaluates policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cancelled_log",
+      "spec": "core.log",
+      "title": "目标取消",
+      "position": {
+        "x": 1440,
+        "y": 120
+      },
+      "params": {
+        "message": "goal cancelled"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed_log",
+      "spec": "core.log",
+      "title": "目标失败",
+      "position": {
+        "x": 1440,
+        "y": 220
+      },
+      "params": {
+        "message": "goal failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "no_goal_log",
+      "spec": "core.log",
+      "title": "无目标",
+      "position": {
+        "x": 1440,
+        "y": 320
+      },
+      "params": {
+        "message": "no candidate after terminal intent retirement"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failure_log",
+      "spec": "core.log",
+      "title": "链路失败",
+      "position": {
+        "x": 1260,
+        "y": 420
+      },
+      "params": {
+        "message": "Phase 10 Strategy Arena failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "complete_log",
+      "spec": "core.log",
+      "title": "循环完成",
+      "position": {
+        "x": 540,
+        "y": 420
+      },
+      "params": {
+        "message": "Phase 10 Strategy Arena complete"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "strategy_policy",
+      "spec": "resource.strategy_optimization_policy",
+      "title": "Generic Strategy Memory Policy",
+      "position": {
+        "x": -760,
+        "y": -300
+      },
+      "params": {
+        "schema": "strategy_optimization_policy_v0_1",
+        "policy_id": "strategy.memory.phase10.arena",
+        "min_verified_episodes": 1,
+        "minimum_stable_window_ms": 0,
+        "max_history_per_signature": 64,
+        "reliability_first": true,
+        "reject_user_correction": true,
+        "require_downstream_consumption": true,
+        "require_binding_verified": true,
+        "cas_commit_required": true,
+        "bounded_promotion_demotion": true,
+        "recent_window_size": 4,
+        "promotion_min_recent_successes": 2,
+        "promotion_recent_reliability_floor": 0.75,
+        "demotion_consecutive_failures": 2,
+        "rehabilitation_consecutive_successes": 2
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "commit_candidate_episode",
+      "spec": "strategy.commit_candidate_dispatch_episode",
+      "title": "Attribute & Stage Generic Strategy Episode",
+      "position": {
+        "x": 1120,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "confirm_candidate_commit",
+      "spec": "strategy.confirm_memory_commit",
+      "title": "Confirm Terminal-staged CAS Commit",
+      "position": {
+        "x": 1460,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_rules",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "rules_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_rules_bind",
+      "kind": "exec",
+      "src_node": "rules_source",
+      "src_port": "success",
+      "dst_node": "binding_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_bind_gate",
+      "kind": "exec",
+      "src_node": "binding_source",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_continue",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "continue",
+      "dst_node": "scene_source",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_complete",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "completed",
+      "dst_node": "complete_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_fail",
+      "kind": "exec",
+      "src_node": "cycle_gate",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_ok",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "success",
+      "dst_node": "candidate_eval",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_fail",
+      "kind": "exec",
+      "src_node": "scene_source",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_ok",
+      "kind": "exec",
+      "src_node": "candidate_eval",
+      "src_port": "success",
+      "dst_node": "arbiter",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_eval_fail",
+      "kind": "exec",
+      "src_node": "candidate_eval",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_selected",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "selected",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_kept",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "kept_active",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_none",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "no_candidate",
+      "dst_node": "goal_open",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_arb_fail",
+      "kind": "exec",
+      "src_node": "arbiter",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_activated",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "activated",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_kept",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "kept_active",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_replaced",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "replaced",
+      "dst_node": "dispatch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_resolved",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "resolved",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_failed",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "goal_failed",
+      "dst_node": "failed_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_cancelled",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "cancelled",
+      "dst_node": "cancelled_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_none",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_goal_fail",
+      "kind": "exec",
+      "src_node": "goal_open",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_unbound",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "unbound",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_none",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_terminal",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "terminal_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_budget",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "budget_exhausted",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_fail",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_kept",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "kept_active",
+      "dst_node": "kept_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_resolved",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "resolved",
+      "dst_node": "resolved_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_failed",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "goal_failed",
+      "dst_node": "failed_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_cancelled",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "cancelled",
+      "dst_node": "cancelled_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_none",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "no_goal",
+      "dst_node": "no_goal_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_close_fail",
+      "kind": "exec",
+      "src_node": "goal_close",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_kept_loop",
+      "kind": "exec",
+      "src_node": "kept_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_resolved_loop",
+      "kind": "exec",
+      "src_node": "resolved_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_cancelled_loop",
+      "kind": "exec",
+      "src_node": "cancelled_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_failed_loop",
+      "kind": "exec",
+      "src_node": "failed_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_none_loop",
+      "kind": "exec",
+      "src_node": "no_goal_log",
+      "src_port": "success",
+      "dst_node": "cycle_gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_rules",
+      "kind": "data",
+      "src_node": "rules_source",
+      "src_port": "value",
+      "dst_node": "candidate_eval",
+      "dst_port": "rules",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene",
+      "kind": "data",
+      "src_node": "scene_source",
+      "src_port": "scene_state",
+      "dst_node": "candidate_eval",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_candidates",
+      "kind": "data",
+      "src_node": "candidate_eval",
+      "src_port": "candidates",
+      "dst_node": "arbiter",
+      "dst_port": "candidates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_fresh",
+      "kind": "data",
+      "src_node": "candidate_eval",
+      "src_port": "scene_fresh",
+      "dst_node": "arbiter",
+      "dst_port": "scene_fresh",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_active_self",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "arbiter",
+      "dst_port": "current_active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_terminal_to_arbiter",
+      "kind": "data",
+      "src_node": "goal_close",
+      "src_port": "closed_goal",
+      "dst_node": "arbiter",
+      "dst_port": "terminal_goal_record",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_intent_open",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "goal_open",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_previous_goal",
+      "kind": "data",
+      "src_node": "goal_close",
+      "src_port": "goal_record",
+      "dst_node": "goal_open",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_goal_dispatch",
+      "kind": "data",
+      "src_node": "goal_open",
+      "src_port": "current_active_goal",
+      "dst_node": "dispatch",
+      "dst_port": "active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_bindings",
+      "kind": "data",
+      "src_node": "binding_source",
+      "src_port": "value",
+      "dst_node": "dispatch",
+      "dst_port": "executor_bindings",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_dispatch_allowed",
+      "kind": "data",
+      "src_node": "cycle_gate",
+      "src_port": "dispatch_allowed",
+      "dst_node": "dispatch",
+      "dst_port": "dispatch_allowed",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_intent_close",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "goal_close",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_current_goal_close",
+      "kind": "data",
+      "src_node": "goal_open",
+      "src_port": "current_active_goal",
+      "dst_node": "goal_close",
+      "dst_port": "current_active_goal",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_feedback",
+      "kind": "data",
+      "src_node": "dispatch",
+      "src_port": "goal_result_feedback",
+      "dst_node": "goal_close",
+      "dst_port": "result_feedback",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_success_commit",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "dispatched",
+      "dst_node": "commit_candidate_episode",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_dispatch_failure_commit",
+      "kind": "exec",
+      "src_node": "dispatch",
+      "src_port": "rejected",
+      "dst_node": "commit_candidate_episode",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_commit_confirm_exec",
+      "kind": "exec",
+      "src_node": "commit_candidate_episode",
+      "src_port": "success",
+      "dst_node": "confirm_candidate_commit",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_commit_failure",
+      "kind": "exec",
+      "src_node": "commit_candidate_episode",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_confirm_goal_close",
+      "kind": "exec",
+      "src_node": "confirm_candidate_commit",
+      "src_port": "success",
+      "dst_node": "goal_close",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_confirm_failure",
+      "kind": "exec",
+      "src_node": "confirm_candidate_commit",
+      "src_port": "failure",
+      "dst_node": "failure_log",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_strategy_active_intent",
+      "kind": "data",
+      "src_node": "arbiter",
+      "src_port": "active_intent",
+      "dst_node": "commit_candidate_episode",
+      "dst_port": "active_intent",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_strategy_dispatch_evidence",
+      "kind": "data",
+      "src_node": "dispatch",
+      "src_port": "strategy_dispatch_evidence",
+      "dst_node": "commit_candidate_episode",
+      "dst_port": "dispatch_evidence",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_strategy_policy",
+      "kind": "resource",
+      "src_node": "strategy_policy",
+      "src_port": "strategy_optimization_policy",
+      "dst_node": "commit_candidate_episode",
+      "dst_port": "optimization_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_strategy_episode_receipt",
+      "kind": "data",
+      "src_node": "commit_candidate_episode",
+      "src_port": "episode_receipt",
+      "dst_node": "confirm_candidate_commit",
+      "dst_port": "episode_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_strategy_commit_receipt",
+      "kind": "data",
+      "src_node": "commit_candidate_episode",
+      "src_port": "commit_receipt",
+      "dst_node": "confirm_candidate_commit",
+      "dst_port": "commit_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "root_document_id": "phase10.strategy.arena",
+    "purpose": "phase10_generic_strategy_memory_candidate_learning_arena",
+    "strategy_memory_scope_id": "saved_blueprint:phase10_strategy_arena:v1",
+    "strategy_set_revision": "arena-strategies:v1",
+    "approved_strategy_ids": [
+      "wait",
+      "farm",
+      "harvest"
+    ],
+    "standard_compiler_required": true,
+    "unique_runner_required": true,
+    "real_input": false,
+    "business_fixture_names_in_core": false
+  },
+  "description": "Canonical Saved Blueprint strategy arena: immutable memory projection -> Candidate -> IntentArbiter -> generic dispatch -> verified StrategyEpisode attribution -> terminal CAS commit."
+}

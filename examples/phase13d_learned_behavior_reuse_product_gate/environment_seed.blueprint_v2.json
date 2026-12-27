@@ -1,0 +1,391 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Phase 13D Learned Behavior Environment Seed",
+  "entry_node": "seed_start",
+  "settings": {
+    "real_input": true,
+    "dry_run": false,
+    "supervised_broad_desktop": true,
+    "run_timeout_ms": 120000
+  },
+  "nodes": [
+    {
+      "id": "seed_start",
+      "spec": "core.start",
+      "title": "Environment Seed Start",
+      "position": {
+        "x": -980,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "seed_window_binding",
+      "spec": "resource.window_binding",
+      "title": "Target Window Binding",
+      "position": {
+        "x": -980,
+        "y": -540
+      },
+      "params": {
+        "resource_id": "window_binding"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "seed_capture_source",
+      "spec": "resource.capture_source",
+      "title": "Capture Source",
+      "position": {
+        "x": -980,
+        "y": -420
+      },
+      "params": {
+        "resource_id": "capture_source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "seed_capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Capture Transport",
+      "position": {
+        "x": -980,
+        "y": -300
+      },
+      "params": {
+        "resource_id": "capture_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "seed_observer_profile",
+      "spec": "resource.observer_profile",
+      "title": "Observer Profile",
+      "position": {
+        "x": -980,
+        "y": -180
+      },
+      "params": {
+        "resource_id": "observer_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "seed_resolution_profile",
+      "spec": "resource.evidence_resolution_profile",
+      "title": "Evidence Resolution",
+      "position": {
+        "x": -980,
+        "y": 120
+      },
+      "params": {
+        "resource_id": "resolution_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "seed_fusion_profile",
+      "spec": "resource.evidence_fusion_profile",
+      "title": "Evidence Fusion",
+      "position": {
+        "x": -980,
+        "y": 240
+      },
+      "params": {
+        "resource_id": "fusion_profile"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "seed_output_transport",
+      "spec": "resource.output_transport",
+      "title": "Output Transport",
+      "position": {
+        "x": -980,
+        "y": 360
+      },
+      "params": {
+        "resource_id": "output_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "seed_policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "Supervised Input Policy",
+      "position": {
+        "x": -980,
+        "y": 480
+      },
+      "params": {
+        "resource_id": "policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [],
+  "resources": [
+    {
+      "id": "window_binding",
+      "resource_type": "window_binding",
+      "name": "Phase 13D target window",
+      "value": {
+        "schema": "window_binding_resource_v0_1",
+        "binding_id": "window_binding:phase13d_learning_surface",
+        "title_match": {
+          "mode": "exact",
+          "value": "Automation Studio Phase 13D Learned Behavior Surface"
+        },
+        "window_class": "",
+        "process_executable": "python.exe",
+        "selected_window_role": "primary",
+        "ambiguity_policy": "fail_closed",
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "Phase 13D target capture",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:phase13d_learning_surface",
+        "source_kind": "window_client",
+        "window_binding_id": "window_binding:phase13d_learning_surface",
+        "coordinate_space": "window_client",
+        "roi": {
+          "unit": "normalized",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "capture_transport",
+      "resource_type": "capture_transport",
+      "name": "Native WGC GPU Capture",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:phase13d_native_wgc",
+        "provider_id": "native_wgc_gpu_surface",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {
+          "schema_version": "native_wgc_gpu_surface_profile_v0_1",
+          "host_executable": "native/capture_host_wgc_gpu/bin/Release/automation_capture_host_wgc_gpu.exe",
+          "first_frame_timeout_ms": 5000,
+          "max_frame_wait_ms": 120,
+          "command_timeout_ms": 6500,
+          "surface_ttl_ms": 5000,
+          "cursor_capture": false,
+          "draw_border": false,
+          "max_host_surfaces": 4,
+          "require_gpu_only": true
+        },
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "observer_profile",
+      "resource_type": "observer_profile",
+      "name": "Phase 13D success observer",
+      "value": {
+        "schema_version": "unified_perception_profile_v0_2",
+        "profile_id": "observer_profile:phase13d_learning_success",
+        "source_id": "phase13d_learning:observer",
+        "coordinate_space": "window_client",
+        "frame_max_age_ms": 1200,
+        "event_ttl_ms": 1200,
+        "state_ttl_ms": 1200,
+        "target_loss_tolerance_frames": 0,
+        "minimum_confidence": 0.35,
+        "observation_mode": "observer_scene",
+        "observer_evaluation_mode": "all",
+        "observers": [
+          {
+            "observer_id": "success_green_coverage",
+            "observer_type": "rgb_region_coverage",
+            "enabled": true,
+            "params": {
+              "target_rgb": [
+                38,
+                220,
+                95
+              ],
+              "tolerance": 10,
+              "sample_region": {
+                "x": 0,
+                "y": 0,
+                "width": 2000,
+                "height": 2000
+              }
+            },
+            "output": {
+              "kind": "scalar_measurement",
+              "scene_path": "measurements.phase13d_success",
+              "measurement_unit": "ratio"
+            }
+          }
+        ],
+        "diagnostics": {},
+        "capture_backend": {},
+        "scope": {},
+        "model_binding": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "resolution_profile",
+      "resource_type": "evidence_resolution_profile",
+      "name": "Phase 13D evidence resolution",
+      "value": {
+        "schema_version": "evidence_resolution_profile_v0_1",
+        "profile_id": "evidence_resolution:phase13d_learning",
+        "required_coordinate_space": "window_client",
+        "max_evidence_age_ms": 1200,
+        "minimum_confidence": 0.35,
+        "low_confidence_status": "held",
+        "required_scope": "perception",
+        "required_source_type": "observer",
+        "require_frame_match": true,
+        "require_generation_match": true
+      },
+      "note": ""
+    },
+    {
+      "id": "fusion_profile",
+      "resource_type": "evidence_fusion_profile",
+      "name": "Phase 13D evidence fusion",
+      "value": {
+        "schema_version": "evidence_fusion_profile_v0_1",
+        "profile_id": "evidence_fusion:phase13d_learning",
+        "observer_id_priorities": {
+          "success_green_coverage": 10
+        },
+        "observer_type_priorities": {
+          "rgb_region_coverage": 10
+        },
+        "default_priority": 0,
+        "position_merge_distance_px": 12,
+        "position_conflict_mode": "held",
+        "scalar_merge_tolerance": 0.02,
+        "scalar_conflict_mode": "held",
+        "presence_conflict_mode": "priority_winner"
+      },
+      "note": ""
+    },
+    {
+      "id": "output_transport",
+      "resource_type": "output_transport",
+      "name": "Bound foreground output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:phase13d_bound",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": ""
+    },
+    {
+      "id": "policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "Phase 13D supervised policy",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "supervised_policy:phase13d_learning",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "window",
+        "window_binding_id": "window_binding:phase13d_learning_surface",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "type_text"
+        ],
+        "allowed_coordinate_spaces": [
+          "window_client",
+          "screen"
+        ],
+        "max_actions": 1,
+        "max_total_duration_ms": 30000,
+        "max_target_age_ms": 1200,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001",
+        "max_actions_per_second": 8,
+        "max_action_burst": 1
+      },
+      "note": ""
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "self_authoring_environment_contract": {
+      "schema": "self_authoring_environment_contract_v0_1",
+      "contract_id": "phase13d.learned_text_entry_window.v1",
+      "composition_family": "verified_atomic_side_effect",
+      "allowed_goal_intents": [
+        "type_text"
+      ],
+      "allowed_side_effect_policies": [
+        "SEND_INPUT"
+      ],
+      "action_affordance": {
+        "required_tags": [
+          "input_action",
+          "keyboard_action",
+          "complex_input"
+        ],
+        "goal_parameter_bindings": {
+          "text": "requested_state"
+        },
+        "literal_params": {
+          "interval_ms": 20
+        }
+      },
+      "verification": {
+        "scene_path": "measurements.phase13d_success.value",
+        "operator": ">=",
+        "expected": 0.35,
+        "require_fresh": true,
+        "settle_seconds": 0.35
+      },
+      "success_message": "PHASE13D_SELF_AUTHORED_GOAL_VERIFIED",
+      "failure_reason": "PHASE13D_SELF_AUTHORED_POSTCONDITION_FAILED"
+    },
+    "self_authoring_environment_seed_only": true,
+    "contains_goal_behavior": false
+  }
+}

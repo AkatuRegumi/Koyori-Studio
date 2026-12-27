@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.20)
+project(automation_reactive_latency_benchmark_host LANGUAGES CXX)
+
+add_executable(automation_reactive_latency_benchmark_host WIN32 main.cpp)
+target_compile_features(automation_reactive_latency_benchmark_host PRIVATE cxx_std_20)
+target_compile_definitions(automation_reactive_latency_benchmark_host PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(automation_reactive_latency_benchmark_host PRIVATE user32 gdi32 dwmapi shell32)
+
+set_target_properties(automation_reactive_latency_benchmark_host PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin/$<CONFIG>"
+)

@@ -1,0 +1,149 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.2 ActionTarget Resource Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Point resource -> ActionTarget v1 -> click_target demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "point_resource",
+      "spec": "resource.point",
+      "title": "点资源",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "x": 320,
+        "y": 240,
+        "coordinate_space": "screen",
+        "name": "demo_point_resource"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_point",
+      "spec": "target.from_resource_point",
+      "title": "资源点转目标",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "offset_x": 5,
+        "offset_y": -5
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "click_target",
+      "spec": "input.click_target",
+      "title": "点击资源目标",
+      "position": {
+        "x": 660,
+        "y": 0
+      },
+      "params": {
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "params": {
+        "message": "action target resource demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_target",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "target_from_point",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_point_target",
+      "kind": "resource",
+      "src_node": "point_resource",
+      "src_port": "point",
+      "dst_node": "target_from_point",
+      "dst_port": "point",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target_from_point",
+      "src_port": "success",
+      "dst_node": "click_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_click",
+      "kind": "data",
+      "src_node": "target_from_point",
+      "src_port": "target",
+      "dst_node": "click_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_done",
+      "kind": "exec",
+      "src_node": "click_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

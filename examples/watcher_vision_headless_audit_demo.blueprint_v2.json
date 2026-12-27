@@ -1,0 +1,547 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.25.1 Watcher Monitor Vision Headless Preflight Audit Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Audit-only watcher/monitor vision headless preflight. No real input, no watcher runtime migration."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "cap_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_a",
+      "spec": "resource.template_image",
+      "title": "模板 A",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "params": {
+        "path": "assets/watcher_template_a.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "template_b",
+      "spec": "resource.template_image",
+      "title": "模板 B",
+      "position": {
+        "x": 0,
+        "y": 560
+      },
+      "params": {
+        "path": "assets/watcher_template_b.png"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "colors",
+      "spec": "resource.color_point_set",
+      "title": "颜色点集",
+      "position": {
+        "x": 0,
+        "y": 720
+      },
+      "params": {
+        "space": "screen",
+        "points": [
+          {
+            "name": "anchor",
+            "x": 370,
+            "y": 213,
+            "color": "#F0AA5A"
+          },
+          {
+            "name": "guard_a",
+            "x": 384,
+            "y": 226,
+            "color": "#67D39E"
+          },
+          {
+            "name": "guard_b",
+            "x": 356,
+            "y": 202,
+            "color": "#2F80ED"
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_template",
+      "spec": "watcher.template_match",
+      "title": "Watcher 模板观察",
+      "position": {
+        "x": 360,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "audit_template_watcher",
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 0.91,
+        "mock_x": 370,
+        "mock_y": 213,
+        "mock_width": 80,
+        "mock_height": 40,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_multi_template",
+      "spec": "watcher.multi_template_match",
+      "title": "Watcher 多模板观察",
+      "position": {
+        "x": 360,
+        "y": 190
+      },
+      "params": {
+        "watcher_name": "audit_multi_template_watcher",
+        "selection_mode": "priority_then_score",
+        "threshold": 0.85,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_color",
+      "spec": "watcher.color_match",
+      "title": "Watcher 颜色观察",
+      "position": {
+        "x": 360,
+        "y": 380
+      },
+      "params": {
+        "watcher_name": "audit_color_watcher",
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 0.92,
+        "mock_x": 370,
+        "mock_y": 213,
+        "color": "#F0AA5A",
+        "tolerance": 4,
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "watch_multi_color",
+      "spec": "watcher.multi_color_match",
+      "title": "Watcher 多点颜色观察",
+      "position": {
+        "x": 360,
+        "y": 570
+      },
+      "params": {
+        "watcher_name": "audit_multi_color_watcher",
+        "threshold": 0.99,
+        "mock_hit": true,
+        "mock_score": 1.0,
+        "match_mode": "all",
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_poll",
+      "spec": "monitor.poll_once",
+      "title": "Monitor 单次轮询",
+      "position": {
+        "x": 820,
+        "y": 0
+      },
+      "params": {
+        "monitor_name": "audit_poll"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "monitor_wait",
+      "spec": "monitor.wait_event",
+      "title": "Monitor 等待事件",
+      "position": {
+        "x": 820,
+        "y": 250
+      },
+      "params": {
+        "monitor_name": "audit_wait",
+        "timeout_ms": 0,
+        "interval_ms": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_watcher",
+      "spec": "target.from_watcher_event",
+      "title": "Watcher 事件转目标",
+      "position": {
+        "x": 1220,
+        "y": 0
+      },
+      "params": {
+        "watcher_name": "audit_template_watcher",
+        "coordinate_space": "source"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：审计完成",
+      "position": {
+        "x": 1600,
+        "y": 0
+      },
+      "params": {
+        "message": "watcher vision headless audit demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_no_event",
+      "spec": "core.log",
+      "title": "日志：无事件",
+      "position": {
+        "x": 1220,
+        "y": 220
+      },
+      "params": {
+        "message": "watcher vision headless audit demo no event"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_watch_template",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "watch_template",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_watch",
+      "kind": "resource",
+      "src_node": "template_a",
+      "src_port": "template",
+      "dst_node": "watch_template",
+      "dst_port": "template",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_watch_template",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "watch_template",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_template_multi",
+      "kind": "exec",
+      "src_node": "watch_template",
+      "src_port": "success",
+      "dst_node": "watch_multi_template",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_template_fail_audit",
+      "kind": "exec",
+      "src_node": "watch_template",
+      "src_port": "failure",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_a_multi",
+      "kind": "resource",
+      "src_node": "template_a",
+      "src_port": "template",
+      "dst_node": "watch_multi_template",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_template_b_multi",
+      "kind": "resource",
+      "src_node": "template_b",
+      "src_port": "template",
+      "dst_node": "watch_multi_template",
+      "dst_port": "templates",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_watch_multi_template",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "watch_multi_template",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_multi_template_color",
+      "kind": "exec",
+      "src_node": "watch_multi_template",
+      "src_port": "success",
+      "dst_node": "watch_color",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_multi_template_fail_audit",
+      "kind": "exec",
+      "src_node": "watch_multi_template",
+      "src_port": "failure",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_colors_watch_color",
+      "kind": "resource",
+      "src_node": "colors",
+      "src_port": "color_points",
+      "dst_node": "watch_color",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_watch_color",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "watch_color",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_color_multi_color",
+      "kind": "exec",
+      "src_node": "watch_color",
+      "src_port": "success",
+      "dst_node": "watch_multi_color",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_color_fail_audit",
+      "kind": "exec",
+      "src_node": "watch_color",
+      "src_port": "failure",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_colors_watch_multi_color",
+      "kind": "resource",
+      "src_node": "colors",
+      "src_port": "color_points",
+      "dst_node": "watch_multi_color",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_watch_multi_color",
+      "kind": "resource",
+      "src_node": "cap_screen",
+      "src_port": "capture_source",
+      "dst_node": "watch_multi_color",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_multi_color_monitor",
+      "kind": "exec",
+      "src_node": "watch_multi_color",
+      "src_port": "success",
+      "dst_node": "monitor_poll",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_multi_color_fail_audit",
+      "kind": "exec",
+      "src_node": "watch_multi_color",
+      "src_port": "failure",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_template_result_monitor",
+      "kind": "data",
+      "src_node": "watch_template",
+      "src_port": "result",
+      "dst_node": "monitor_poll",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_event_target",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "event",
+      "dst_node": "target_from_watcher",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_no_event",
+      "kind": "exec",
+      "src_node": "monitor_poll",
+      "src_port": "no_event",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_monitor_result_target",
+      "kind": "data",
+      "src_node": "monitor_poll",
+      "src_port": "result",
+      "dst_node": "target_from_watcher",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_done",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_no_event",
+      "kind": "exec",
+      "src_node": "target_from_watcher",
+      "src_port": "failure",
+      "dst_node": "log_no_event",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_watch_multi_color_wait",
+      "kind": "data",
+      "src_node": "watch_multi_color",
+      "src_port": "result",
+      "dst_node": "monitor_wait",
+      "dst_port": "watcher_result",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

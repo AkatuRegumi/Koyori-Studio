@@ -1,0 +1,177 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "P4B Local Counter Capability",
+  "entry_node": "increment",
+  "settings": {
+    "real_input": false
+  },
+  "nodes": [
+    {
+      "id": "increment",
+      "spec": "variable.add",
+      "title": "Invocation-local counter += 1",
+      "position": {
+        "x": 80,
+        "y": 0
+      },
+      "params": {
+        "name": "local_counter",
+        "delta": 1.0,
+        "initial": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "finish",
+      "spec": "core.log",
+      "title": "Capability terminal",
+      "position": {
+        "x": 360,
+        "y": 0
+      },
+      "params": {
+        "message": "P4B capability invocation terminal"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "result_literal",
+      "spec": "data.literal",
+      "title": "Typed invocation result",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {
+        "value": "invocation-fresh"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_increment_literal",
+      "kind": "exec",
+      "src_node": "increment",
+      "src_port": "success",
+      "dst_node": "result_literal",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_literal_finish",
+      "kind": "exec",
+      "src_node": "result_literal",
+      "src_port": "success",
+      "dst_node": "finish",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "document_id": "definition.p4b.local_counter"
+  },
+  "blueprint_interface": {
+    "contract": "canonical_blueprint_interface_v0_1",
+    "version": 1,
+    "interface_id": "capability.local_counter.interface",
+    "definition_document_id": "definition.p4b.local_counter",
+    "revision_or_hash": "sha256:p4b-local-counter-interface-v1",
+    "description": "Runner-managed invocation-local counter capability.",
+    "ports": [
+      {
+        "interface_port_id": "start",
+        "display_name": "Start",
+        "direction": "input",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": true,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "completed",
+        "display_name": "Completed",
+        "direction": "output",
+        "edge_kind": "exec",
+        "port_type": "exec",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      },
+      {
+        "interface_port_id": "result",
+        "display_name": "Result",
+        "direction": "output",
+        "edge_kind": "data",
+        "port_type": "string",
+        "required": false,
+        "multiple": false,
+        "default": null,
+        "binding_policy": "exact_one_to_one",
+        "description": ""
+      }
+    ],
+    "bindings": [
+      {
+        "interface_port_id": "start",
+        "internal_node_id": "increment",
+        "internal_port_id": "exec_in",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "completed",
+        "internal_node_id": "finish",
+        "internal_port_id": "success",
+        "binding_mode": "exact_endpoint"
+      },
+      {
+        "interface_port_id": "result",
+        "internal_node_id": "result_literal",
+        "internal_port_id": "value",
+        "binding_mode": "exact_endpoint"
+      }
+    ]
+  },
+  "project_capability_exports": [
+    {
+      "contract": "project_capability_export_v0_1",
+      "version": 1,
+      "capability_id": "capability.local_counter",
+      "interface_id": "capability.local_counter.interface",
+      "interface_revision_or_hash": "sha256:p4b-local-counter-interface-v1",
+      "capability_revision_or_hash": "sha256:p4b-local-counter-capability-v1",
+      "display_name": "Invocation Local Counter",
+      "description": "Increments invocation-local state and returns 1 for every fresh invocation.",
+      "lifecycle_model": "static_inline_v0_1",
+      "enabled": true,
+      "port_contracts": {
+        "start": "as.contract.exec.exec.v1",
+        "completed": "as.contract.exec.exec.v1",
+        "result": "as.contract.data.string.v1"
+      },
+      "metadata": {
+        "side_effect_policy": "OBSERVE",
+        "p4_phase": "P4B"
+      }
+    }
+  ]
+}

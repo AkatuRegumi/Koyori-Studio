@@ -1,0 +1,269 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.6 MultiColorMatch v2 Binding Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "ColorPointSet -> MultiColorMatch v2 -> ActionTarget -> move demo."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "colors",
+      "spec": "resource.color_point_set",
+      "title": "颜色点集",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "space": "screen",
+        "points": [
+          {
+            "x": 100,
+            "y": 100,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 120,
+            "y": 140,
+            "color": "#B97879"
+          },
+          {
+            "x": 140,
+            "y": 160,
+            "color": "#111111"
+          }
+        ]
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_screen",
+      "spec": "resource.capture_source",
+      "title": "截图源：screen",
+      "position": {
+        "x": 0,
+        "y": 360
+      },
+      "params": {
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "multi_color_match",
+      "spec": "vision.multi_color_match",
+      "title": "MultiColorMatch v2",
+      "position": {
+        "x": 330,
+        "y": 0
+      },
+      "params": {
+        "threshold": 0.85,
+        "mock_hit": true,
+        "mock_score": 0.99,
+        "tolerance": 20,
+        "match_mode": "all",
+        "coordinate_space": "screen"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target_from_multi",
+      "spec": "target.from_recognition",
+      "title": "多点结果转目标",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "params": {
+        "anchor": "center",
+        "coordinate_space": "source",
+        "require_match": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "move_target",
+      "spec": "input.move_to_target",
+      "title": "移动到多点中心",
+      "position": {
+        "x": 1060,
+        "y": 0
+      },
+      "params": {
+        "duration": 0.0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_done",
+      "spec": "core.log",
+      "title": "日志：完成",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "params": {
+        "message": "multi color binding demo done"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败",
+      "position": {
+        "x": 700,
+        "y": 180
+      },
+      "params": {
+        "message": "multi color binding demo failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_multi",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "multi_color_match",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_colors_multi",
+      "kind": "resource",
+      "src_node": "colors",
+      "src_port": "color_points",
+      "dst_node": "multi_color_match",
+      "dst_port": "color_points",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_capture_multi",
+      "kind": "resource",
+      "src_node": "capture_screen",
+      "src_port": "capture_source",
+      "dst_node": "multi_color_match",
+      "dst_port": "capture_source",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_multi_target",
+      "kind": "exec",
+      "src_node": "multi_color_match",
+      "src_port": "success",
+      "dst_node": "target_from_multi",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_multi_fail",
+      "kind": "exec",
+      "src_node": "multi_color_match",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_multi_result_target",
+      "kind": "data",
+      "src_node": "multi_color_match",
+      "src_port": "result",
+      "dst_node": "target_from_multi",
+      "dst_port": "recognition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_move",
+      "kind": "exec",
+      "src_node": "target_from_multi",
+      "src_port": "success",
+      "dst_node": "move_target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_fail",
+      "kind": "exec",
+      "src_node": "target_from_multi",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_data_move",
+      "kind": "data",
+      "src_node": "target_from_multi",
+      "src_port": "target",
+      "dst_node": "move_target",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_move_done",
+      "kind": "exec",
+      "src_node": "move_target",
+      "src_port": "success",
+      "dst_node": "log_done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

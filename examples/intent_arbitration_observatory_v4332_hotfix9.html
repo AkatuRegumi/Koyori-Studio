@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Automation Studio Intent Arbitration Observatory</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter, "Segoe UI", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: rgb(20, 24, 34); color: white; }
+  body { user-select: none; }
+  #field { position: fixed; inset: 0; background: rgb(20, 24, 34); }
+  .target {
+    position: fixed;
+    width: 130px;
+    height: 84px;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 0 0 5px rgba(255,255,255,.10), 0 15px 42px rgba(0,0,0,.34);
+    cursor: crosshair;
+    z-index: 2;
+  }
+  .normal { background: rgb(32, 92, 255); }
+  .level1 { background: rgb(255, 210, 48); }
+  .level2 { background: rgb(255, 116, 32); }
+  .level3 { background: rgb(220, 32, 112); }
+  #panel {
+    position: fixed;
+    left: 24px;
+    top: 24px;
+    width: min(700px, calc(100vw - 48px));
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 18px;
+    background: rgba(7,10,16,.94);
+    z-index: 20;
+  }
+  h1 { margin: 0 0 8px; font-size: 24px; }
+  p { margin: 7px 0 15px; color: #cad5e8; line-height: 1.48; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 12px;
+    background: rgba(255,255,255,.12);
+    color: white;
+    padding: 13px 15px;
+    cursor: pointer;
+    font-weight: 750;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  #status { display: block; margin-top: 12px; color: #dbe6ff; }
+  #hud {
+    display: none;
+    position: fixed;
+    left: 14px;
+    top: 14px;
+    z-index: 10;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(5,8,14,.78);
+    border: 1px solid rgba(255,255,255,.12);
+    color: #e5edff;
+    font-size: 13px;
+    pointer-events: none;
+  }
+  #countdown {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    place-items: center;
+    font-size: min(16vw, 160px);
+    font-weight: 900;
+    color: rgba(255,255,255,.92);
+    background: rgb(20, 24, 34);
+    pointer-events: none;
+  }
+  #report {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    place-items: center;
+    background: rgb(0, 224, 255);
+    color: #03131a;
+  }
+  #reportCard {
+    width: min(960px, 92vw);
+    max-height: 90vh;
+    overflow: auto;
+    padding: 26px;
+    border-radius: 22px;
+    background: rgba(255,255,255,.93);
+    box-shadow: 0 24px 90px rgba(0,0,0,.28);
+  }
+  #report button { color: #03131a; background: rgba(3,19,26,.08); border-color: rgba(3,19,26,.22); margin-right: 8px; }
+  #summary { line-height: 1.58; }
+  pre { max-height: 330px; overflow: auto; padding: 12px; border-radius: 12px; background: #07101a; color: #dfeaff; font-size: 12px; user-select: text; }
+  @media (max-width: 720px) { .modes { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="field"></div>
+<section id="panel">
+  <h1>Intent Arbitration Observatory</h1>
+  <p>
+    Several normal targets remain alive while level-1, level-2 and level-3 anomalies appear concurrently.
+    The correct action is always the currently alive target with the highest declared priority. During the
+    8-second countdown, switch to Automation Studio and start the saved Blueprint v2 product run.
+  </p>
+  <div class="modes">
+    <button id="closure50">Priority Closure · 50 decisions</button>
+    <button id="storm60">Arbitration Storm · 60 seconds</button>
+  </div>
+  <span id="status">Idle</span>
+</section>
+<div id="hud"></div>
+<div id="countdown"></div>
+<div id="report"><div id="reportCard">
+  <h1>INTENT ARBITRATION COMPLETE</h1>
+  <div id="summary"></div>
+  <button id="copy">Copy report JSON</button>
+  <button id="download">Download JSON</button>
+  <pre id="json"></pre>
+</div></div>
+<script>
+(() => {
+  'use strict';
+
+  const COLORS = {
+    normal: [32, 92, 255],
+    level1: [255, 210, 48],
+    level2: [255, 116, 32],
+    level3: [220, 32, 112],
+    completion: [0, 224, 255],
+  };
+  const PRIORITY = { normal: 10, level1: 100, level2: 200, level3: 300 };
+  const LIFETIME_MS = { level1: 3200, level2: 2800, level3: 2400 };
+  const INFLIGHT_GRACE_MS = 140;
+  const TARGET_SIZE = { width: 130, height: 84 };
+  const NORMAL_COUNT = 5;
+
+  const state = {
+    schema: 'automation_studio_intent_arbitration_ground_truth_v0_1',
+    seed: 433233,
+    mode: '',
+    started_epoch_ms: 0,
+    finished_epoch_ms: 0,
+    configured_decisions: null,
+    configured_duration_ms: null,
+    target_colors: COLORS,
+    priorities: PRIORITY,
+    anomaly_lifetime_ms: LIFETIME_MS,
+    inflight_grace_ms: INFLIGHT_GRACE_MS,
+    targets_spawned: { normal: 0, level1: 0, level2: 0, level3: 0 },
+    hits: { normal: 0, level1: 0, level2: 0, level3: 0 },
+    decisions: 0,
+    correct_priority_hits: 0,
+    inflight_overlaps: 0,
+    priority_violations: 0,
+    anomaly_misses: 0,
+    false_clicks: 0,
+    stale_target_clicks: 0,
+    rounds: [],
+    expired_anomalies: [],
+    viewport: {},
+    pass: false,
+  };
+
+  const $ = id => document.getElementById(id);
+  const alive = new Map();
+  const occupiedSlots = new Map();
+  let seed = state.seed >>> 0;
+  let phase = 'idle';
+  let targetSerial = 0;
+  let runDeadlinePerf = 0;
+  let anomalyTimer = null;
+  let expiryTimer = null;
+  let finishTimer = null;
+  let closureScheduleTimers = [];
+
+  function rand() {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  }
+
+  function nowEpoch() { return Date.now(); }
+
+  function targetSnapshot(target) {
+    return {
+      target_id: target.id,
+      kind: target.kind,
+      priority: target.priority,
+      spawned_epoch_ms: target.spawnedEpoch,
+      deadline_epoch_ms: target.deadlineEpoch || null,
+      center_x: target.centerX,
+      center_y: target.centerY,
+      slot_id: target.slotId,
+    };
+  }
+
+  function slots() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const marginX = 55;
+    const marginTop = 95;
+    const marginBottom = 38;
+    const cols = Math.max(4, Math.floor((w - marginX * 2) / 270));
+    const rows = Math.max(3, Math.floor((h - marginTop - marginBottom) / 220));
+    const result = [];
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        const xStep = cols <= 1 ? 0 : (w - marginX * 2 - TARGET_SIZE.width) / (cols - 1);
+        const yStep = rows <= 1 ? 0 : (h - marginTop - marginBottom - TARGET_SIZE.height) / (rows - 1);
+        result.push({
+          id: `slot:${row}:${col}`,
+          left: Math.round(marginX + col * xStep),
+          top: Math.round(marginTop + row * yStep),
+        });
+      }
+    }
+    return result;
+  }
+
+  function chooseSlot() {
+    const candidates = slots().filter(slot => !occupiedSlots.has(slot.id));
+    if (!candidates.length) return null;
+    const selected = candidates[Math.floor(rand() * candidates.length)];
+    const jitterX = Math.round((rand() - 0.5) * 26);
+    const jitterY = Math.round((rand() - 0.5) * 20);
+    return {
+      id: selected.id,
+      left: Math.max(8, Math.min(window.innerWidth - TARGET_SIZE.width - 8, selected.left + jitterX)),
+      top: Math.max(72, Math.min(window.innerHeight - TARGET_SIZE.height - 8, selected.top + jitterY)),
+    };
+  }
+
+  function removeTarget(target, reason) {
+    if (!target || !target.alive) return false;
+    target.alive = false;
+    alive.delete(target.id);
+    occupiedSlots.delete(target.slotId);
+    if (target.element && target.element.isConnected) target.element.remove();
+    target.removedReason = reason;
+    return true;
+  }
+
+  function spawnTarget(kind) {
+    if (phase !== 'running') return null;
+    const slot = chooseSlot();
+    if (!slot) return null;
+    targetSerial += 1;
+    const id = `target:${targetSerial}`;
+    const spawnedEpoch = nowEpoch();
+    const deadlineEpoch = kind === 'normal' ? 0 : spawnedEpoch + LIFETIME_MS[kind];
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = `target ${kind}`;
+    el.dataset.targetId = id;
+    el.setAttribute('aria-label', `${kind} target`);
+    el.style.left = `${slot.left}px`;
+    el.style.top = `${slot.top}px`;
+    const target = {
+      id,
+      kind,
+      priority: PRIORITY[kind],
+      spawnedEpoch,
+      deadlineEpoch,
+      slotId: slot.id,
+      centerX: slot.left + TARGET_SIZE.width / 2,
+      centerY: slot.top + TARGET_SIZE.height / 2,
+      alive: true,
+      element: el,
+    };
+    alive.set(id, target);
+    occupiedSlots.set(slot.id, id);
+    state.targets_spawned[kind] += 1;
+    el.addEventListener('click', event => handleTargetClick(event, target));
+    $('field').appendChild(el);
+    return target;
+  }
+
+  function replenishNormals() {
+    if (phase !== 'running') return;
+    const current = [...alive.values()].filter(item => item.kind === 'normal').length;
+    for (let i = current; i < NORMAL_COUNT; i += 1) spawnTarget('normal');
+  }
+
+  function highestAlivePriority() {
+    let result = 0;
+    for (const target of alive.values()) result = Math.max(result, target.priority);
+    return result;
+  }
+
+  function handleTargetClick(event, target) {
+    event.preventDefault();
+    event.stopPropagation();
+    const clickEpoch = nowEpoch();
+    if (phase !== 'running') {
+      state.stale_target_clicks += 1;
+      return;
+    }
+    if (!target.alive || !alive.has(target.id)) {
+      state.stale_target_clicks += 1;
+      return;
+    }
+
+    const candidates = [...alive.values()].map(targetSnapshot);
+    const highestPriority = highestAlivePriority();
+    const higher = [...alive.values()].filter(item => item.priority > target.priority);
+    const staleHigher = higher.filter(item => clickEpoch - item.spawnedEpoch > INFLIGHT_GRACE_MS);
+    let verdict = 'correct_priority';
+    if (target.priority < highestPriority) {
+      if (!staleHigher.length) {
+        verdict = 'inflight_overlap';
+        state.inflight_overlaps += 1;
+      } else {
+        verdict = 'priority_violation';
+        state.priority_violations += 1;
+      }
+    } else {
+      state.correct_priority_hits += 1;
+    }
+
+    state.decisions += 1;
+    state.hits[target.kind] += 1;
+    state.rounds.push({
+      decision_id: state.decisions,
+      click_epoch_ms: clickEpoch,
+      clicked_target: targetSnapshot(target),
+      highest_alive_priority: highestPriority,
+      higher_target_ids: higher.map(item => item.id),
+      stale_higher_target_ids: staleHigher.map(item => item.id),
+      verdict,
+      alive_candidates: candidates,
+      click_client_x: event.clientX,
+      click_client_y: event.clientY,
+    });
+    removeTarget(target, `clicked:${verdict}`);
+    replenishNormals();
+    updateHud();
+
+    if (state.mode === 'closure50' && state.decisions >= 50) finish('configured_decision_count_reached');
+  }
+
+  function handleBackgroundClick(event) {
+    if (phase !== 'running') return;
+    if (event.target !== $('field')) return;
+    state.false_clicks += 1;
+    state.rounds.push({
+      decision_id: null,
+      click_epoch_ms: nowEpoch(),
+      verdict: 'false_click',
+      click_client_x: event.clientX,
+      click_client_y: event.clientY,
+      highest_alive_priority: highestAlivePriority(),
+      alive_candidates: [...alive.values()].map(targetSnapshot),
+    });
+    updateHud();
+  }
+
+  function expireTargets() {
+    if (phase !== 'running') return;
+    const now = nowEpoch();
+    for (const target of [...alive.values()]) {
+      if (target.kind === 'normal' || !target.deadlineEpoch || now < target.deadlineEpoch) continue;
+      if (!removeTarget(target, 'deadline_expired')) continue;
+      state.anomaly_misses += 1;
+      state.expired_anomalies.push({ ...targetSnapshot(target), expired_epoch_ms: now });
+    }
+    replenishNormals();
+    updateHud();
+  }
+
+  function scheduleClosureAnomalies() {
+    const script = [
+      [480, 'level1'], [760, 'level1'], [1040, 'level2'],
+      [1360, 'level1'], [1390, 'level3'],
+      [2050, 'level2'], [2090, 'level2'],
+      [2780, 'level1'], [2820, 'level2'], [2860, 'level3'],
+      [3700, 'level1'], [3980, 'level1'], [4260, 'level2'],
+      [5200, 'level3'], [5240, 'level1'],
+      [6400, 'level2'], [6440, 'level3'], [6480, 'level1'],
+      [7900, 'level1'], [8250, 'level2'], [8600, 'level3'],
+    ];
+    closureScheduleTimers = script.map(([delay, kind]) => setTimeout(() => spawnTarget(kind), delay));
+  }
+
+  function scheduleStormAnomaly() {
+    if (phase !== 'running' || state.mode !== 'storm60') return;
+    const roll = rand();
+    const kind = roll < 0.52 ? 'level1' : roll < 0.82 ? 'level2' : 'level3';
+    const anomalyCount = [...alive.values()].filter(item => item.kind !== 'normal').length;
+    if (anomalyCount < 4) spawnTarget(kind);
+    const delay = Math.round(260 + rand() * 420);
+    anomalyTimer = setTimeout(scheduleStormAnomaly, delay);
+  }
+
+  function updateHud() {
+    if (phase !== 'running') return;
+    const anomalies = [...alive.values()].filter(item => item.kind !== 'normal').length;
+    const base = `decisions ${state.decisions} · anomalies ${anomalies} · violations ${state.priority_violations} · misses ${state.anomaly_misses} · inflight ${state.inflight_overlaps}`;
+    if (state.mode === 'storm60') {
+      const remaining = Math.max(0, runDeadlinePerf - performance.now());
+      $('hud').textContent = `Arbitration storm ${(remaining / 1000).toFixed(1)}s · ${base}`;
+    } else {
+      $('hud').textContent = `Priority closure ${state.decisions}/50 · ${base}`;
+    }
+  }
+
+  function cleanupTimers() {
+    if (anomalyTimer) clearTimeout(anomalyTimer);
+    if (expiryTimer) clearInterval(expiryTimer);
+    if (finishTimer) clearTimeout(finishTimer);
+    for (const timer of closureScheduleTimers) clearTimeout(timer);
+    anomalyTimer = null;
+    expiryTimer = null;
+    finishTimer = null;
+    closureScheduleTimers = [];
+  }
+
+  function finish(reason) {
+    if (phase !== 'running') return;
+    phase = 'finished';
+    cleanupTimers();
+    for (const target of [...alive.values()]) removeTarget(target, 'run_finished');
+    state.finished_epoch_ms = nowEpoch();
+    state.finish_reason = reason;
+    state.duration_ms = state.finished_epoch_ms - state.started_epoch_ms;
+    state.pass = state.priority_violations === 0
+      && state.anomaly_misses === 0
+      && state.false_clicks === 0
+      && state.stale_target_clicks === 0;
+    state.correctness = {
+      exact_priority_rate: state.decisions ? state.correct_priority_hits / state.decisions : 0,
+      accepted_with_inflight_grace_rate: state.decisions ? (state.correct_priority_hits + state.inflight_overlaps) / state.decisions : 0,
+      priority_violations: state.priority_violations,
+      anomaly_misses: state.anomaly_misses,
+      false_clicks: state.false_clicks,
+      stale_target_clicks: state.stale_target_clicks,
+    };
+    const json = JSON.stringify(state, null, 2);
+    $('json').textContent = json;
+    $('summary').innerHTML = `
+      <b>Verdict:</b> ${state.pass ? 'PASS' : 'FAIL'}<br>
+      <b>Mode:</b> ${state.mode}<br>
+      <b>Decisions:</b> ${state.decisions}<br>
+      <b>Correct highest-priority hits:</b> ${state.correct_priority_hits}<br>
+      <b>In-flight overlaps:</b> ${state.inflight_overlaps}<br>
+      <b>Priority violations:</b> ${state.priority_violations}<br>
+      <b>Anomaly misses:</b> ${state.anomaly_misses}<br>
+      <b>False / stale clicks:</b> ${state.false_clicks} / ${state.stale_target_clicks}<br>
+      <b>Hits:</b> normal ${state.hits.normal}, L1 ${state.hits.level1}, L2 ${state.hits.level2}, L3 ${state.hits.level3}
+    `;
+    $('hud').style.display = 'none';
+    $('report').style.display = 'grid';
+  }
+
+  async function countdown(mode) {
+    if (phase !== 'idle') return;
+    phase = 'countdown';
+    state.mode = mode;
+    state.configured_decisions = mode === 'closure50' ? 50 : null;
+    state.configured_duration_ms = mode === 'storm60' ? 60000 : null;
+    $('panel').style.display = 'none';
+    $('countdown').style.display = 'grid';
+    for (let i = 8; i > 0; i -= 1) {
+      $('countdown').textContent = String(i);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    $('countdown').textContent = 'GO';
+    await new Promise(resolve => setTimeout(resolve, 260));
+    $('countdown').style.display = 'none';
+    startRun();
+  }
+
+  function startRun() {
+    phase = 'running';
+    state.started_epoch_ms = nowEpoch();
+    state.viewport = { width: window.innerWidth, height: window.innerHeight, device_pixel_ratio: window.devicePixelRatio || 1 };
+    $('hud').style.display = 'block';
+    replenishNormals();
+    expiryTimer = setInterval(expireTargets, 20);
+    if (state.mode === 'closure50') {
+      scheduleClosureAnomalies();
+      finishTimer = setTimeout(() => finish('closure_safety_timeout'), 35000);
+    } else {
+      runDeadlinePerf = performance.now() + 60000;
+      scheduleStormAnomaly();
+      finishTimer = setTimeout(() => finish('configured_duration_reached'), 60000);
+    }
+    updateHud();
+  }
+
+  $('field').addEventListener('click', handleBackgroundClick);
+  $('closure50').addEventListener('click', () => countdown('closure50'));
+  $('storm60').addEventListener('click', () => countdown('storm60'));
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(state, null, 2)); }
+    catch (_err) { /* local-file clipboard permissions vary */ }
+  });
+  $('download').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `intent_arbitration_${state.mode}_${state.finished_epoch_ms}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+})();
+</script>
+</body>
+</html>

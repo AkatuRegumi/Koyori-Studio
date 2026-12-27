@@ -1,0 +1,208 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Phase 11C Live OpenAI Gate - clear_a",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "run_timeout_ms": 90000,
+    "phase11c_live_openai_goal_model_gate": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": -800,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "goal_adapter_profile",
+      "spec": "resource.goal_adapter_profile",
+      "title": "Live OpenAI Goal Adapter Profile",
+      "position": {
+        "x": -560,
+        "y": -260
+      },
+      "params": {
+        "schema": "goal_adapter_profile_v0_1",
+        "profile_id": "goal.adapter.phase11c.live.openai.observe_window",
+        "adapter_mode": "schema_constrained_llm",
+        "model_provider_id": "provider.openai.responses",
+        "model_id": "gpt-5.6",
+        "response_schema_id": "goal_model_candidate_v0_1",
+        "provider_timeout_ms": 60000,
+        "max_candidate_count": 1,
+        "require_schema_constrained_output": true,
+        "allow_provider_fallback": false,
+        "preferred_strategy_allowlist": [
+          "known_binding",
+          "window_rebind"
+        ],
+        "allowed_locales": [
+          "zh-CN",
+          "en-US"
+        ],
+        "intent_allowlist": [
+          "observe"
+        ],
+        "target_kind_allowlist": [
+          "window"
+        ],
+        "side_effect_allowlist": [
+          "OBSERVE"
+        ],
+        "minimum_confidence": 0.6,
+        "max_text_length": 512,
+        "require_exact_phrase_match": false,
+        "phrase_mappings": []
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "adapt",
+      "spec": "goal.adapt_natural_language",
+      "title": "Understand Natural-language Goal",
+      "position": {
+        "x": -500,
+        "y": 0
+      },
+      "params": {
+        "text": "请谨慎地只观察标题中包含 P7B Natural Language Target 的窗口是否存在，不要点击或操作它。",
+        "locale": "zh-CN"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "admit_goal",
+      "spec": "goal.admit_adapted_goal",
+      "title": "Admit Typed Goal",
+      "position": {
+        "x": -120,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "message": "Phase 11C Live OpenAI goal-model gate complete"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_adapt",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "adapt",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_profile_adapt",
+      "kind": "resource",
+      "src_node": "goal_adapter_profile",
+      "src_port": "goal_adapter_profile",
+      "dst_node": "adapt",
+      "dst_port": "goal_adapter_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapt_admit_exec",
+      "kind": "exec",
+      "src_node": "adapt",
+      "src_port": "success",
+      "dst_node": "admit_goal",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapt_goal",
+      "kind": "data",
+      "src_node": "adapt",
+      "src_port": "environment_goal_request",
+      "dst_node": "admit_goal",
+      "dst_port": "environment_goal_request",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapt_target",
+      "kind": "data",
+      "src_node": "adapt",
+      "src_port": "target_descriptor",
+      "dst_node": "admit_goal",
+      "dst_port": "target_descriptor",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_adapt_receipt",
+      "kind": "data",
+      "src_node": "adapt",
+      "src_port": "adapter_receipt",
+      "dst_node": "admit_goal",
+      "dst_port": "adapter_receipt",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_profile_admit",
+      "kind": "resource",
+      "src_node": "goal_adapter_profile",
+      "src_port": "goal_adapter_profile",
+      "dst_node": "admit_goal",
+      "dst_port": "goal_adapter_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_admit_done",
+      "kind": "exec",
+      "src_node": "admit_goal",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "sub_blueprints": [],
+  "groups": [],
+  "comments": []
+}

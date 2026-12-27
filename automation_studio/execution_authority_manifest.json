@@ -1,0 +1,455 @@
+{
+  "schema": "execution_authority_manifest_v0_1",
+  "contract": "deny_by_default_direct_runner_caller_inventory_one_canonical_product_bridge_explicit_non_product_historical_surfaces_v0_1",
+  "canonical_product_runner_caller": "automation_studio/blueprint_runtime_product.py",
+  "entries": [
+    {
+      "path": "automation_studio/blueprint_runtime_product.py",
+      "classification": "CANONICAL_PRODUCT",
+      "product_capability_source": true,
+      "approved_direct_runner_caller": true,
+      "reason": "sole approved product bridge from canonical product service to the unique Runner implementation"
+    },
+    {
+      "path": "automation_studio/global_watcher_scheduler_production.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/headless_template_action_target_project.py",
+      "classification": "VALIDATION_ONLY",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "low-level validation surface; not reachable as the normal Saved Blueprint product execution authority"
+    },
+    {
+      "path": "automation_studio/monitor_consumption_matrix.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/ocr_runtime_foundation.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/ocr_watcher_monitor_limited.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/ocr_watcher_monitor_stability.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/reactive_intent_arbiter_v4212.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runner_managed_controller_task_v4210.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/bound_window_watcher_template_routing.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/bound_window_watcher_template_safety.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_ack_legacy_accept.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_controlled_route_fault_injection.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_controlled_route_feature_flag.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_multi_template_ack_legacy_accept.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_multi_template_controlled_route_fault_injection.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_multi_template_controlled_route_feature_flag.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_multi_template_query_claim.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_multi_template_result_projection.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_multi_template_shadow_route_decision.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_multi_template_shadow_route_safety.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_query_claim.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_result_projection.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_shadow_route_decision.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_shadow_route_safety.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_wait_event_controlled_route_fault_injection.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_wait_event_controlled_route_feature_flag.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_wait_event_dynamic_query_claim.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_wait_event_guarded_ack.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_wait_event_lifecycle_preflight.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_wait_event_result_projection.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_wait_event_shadow_route_decision.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_monitor_wait_event_shadow_route_safety.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_watcher_color_publish.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_watcher_multi_color_publish.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_watcher_multi_template_publish.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/detection_bus_watcher_template_publish.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_color_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_condition_wait_any_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_multi_color_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_multi_template_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_template_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_template_runtime.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_wait_color_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_wait_multi_color_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_wait_multi_template_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/headless_wait_template_action_target.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/watcher_color_headless_routing.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/watcher_multi_color_headless_routing.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/watcher_multi_template_headless_routing.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/runtime_plan/watcher_template_headless_routing.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/subblueprint_call_frame_dry_run.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/subblueprint_controlled_real_input.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/subblueprint_controlled_runner.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/subblueprint_limited_runtime_candidate.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/subblueprint_promotion_readiness.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/subblueprint_recursive_dry_run.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/subblueprint_runtime_execution_foundation.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/subblueprint_watcher_monitor_limited_enablement.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/torture_suite.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/yolo_runtime_foundation.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/yolo_watcher_monitor_limited.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/yolo_watcher_monitor_stability.py",
+      "classification": "LEGACY_CLI",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "historical/validation CLI or standalone compatibility surface; explicitly non-product execution authority"
+    },
+    {
+      "path": "automation_studio/yolo_watcher_performance.py",
+      "classification": "BENCHMARK_ONLY",
+      "product_capability_source": false,
+      "approved_direct_runner_caller": true,
+      "reason": "explicit non-product benchmark/calibration surface; never a product capability source"
+    }
+  ]
+}

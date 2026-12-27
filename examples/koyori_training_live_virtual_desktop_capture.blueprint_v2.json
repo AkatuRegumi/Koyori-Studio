@@ -1,0 +1,221 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Koyori Training Live Virtual Desktop Capture",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 30000,
+    "description": "Read-only full virtual desktop capture source for Layer 5C live labeling. No Runner/input authority is granted to the training workbench."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_source_resource",
+      "spec": "resource.capture_source",
+      "title": "Training Live Desktop CaptureSource Resource",
+      "position": {
+        "x": 0,
+        "y": 90
+      },
+      "params": {
+        "resource_id": "capture_source_koyori_training_desktop",
+        "source": "screen"
+      },
+      "enabled": true,
+      "note": "Formal Saved Blueprint CaptureSource for read-only training preview.",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Training Live Desktop CaptureTransport Resource",
+      "position": {
+        "x": 0,
+        "y": 180
+      },
+      "params": {
+        "resource_id": "capture_transport_koyori_training_mss"
+      },
+      "enabled": true,
+      "note": "Explicit virtual-desktop transport; no automatic backend selection.",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Training Live Desktop Frame Probe",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "params": {
+        "source_id": "koyori_training_desktop_scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:koyori_training_virtual_desktop",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "koyori_training_virtual_desktop",
+          "coordinate_space": "screen",
+          "frame_max_age_ms": 5000,
+          "event_ttl_ms": 5000,
+          "state_ttl_ms": 5000,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.0,
+          "observers": [],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": false
+            }
+          },
+          "observation_mode": "frame_probe_only"
+        }
+      },
+      "enabled": true,
+      "note": "Read-only frame freshness/geometry context. No observer or input authority.",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Training Live Capture Probe Complete",
+      "position": {
+        "x": 500,
+        "y": -40
+      },
+      "params": {
+        "message": "Training live capture probe complete"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Training Live Capture Probe Failed",
+      "position": {
+        "x": 500,
+        "y": 80
+      },
+      "params": {
+        "message": "Training live capture probe failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_scene",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_done",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_failed",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "capture_source_koyori_training_desktop",
+      "resource_type": "capture_source",
+      "name": "Koyori Training full virtual desktop",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:koyori_training_virtual_desktop",
+        "source_kind": "virtual_desktop",
+        "window_binding_id": "",
+        "coordinate_space": "screen",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": "Read-only full virtual desktop source for explicit training preview. No WindowBinding and no input authority."
+    },
+    {
+      "id": "capture_transport_koyori_training_mss",
+      "resource_type": "capture_transport",
+      "name": "Koyori Training MSS virtual desktop transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:koyori_training_mss",
+        "provider_id": "mss_virtual_desktop",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "enabled": true,
+      "note": "Explicit training preview transport; no automatic backend selection or fallback."
+    }
+  ],
+  "groups": [],
+  "watchers": [],
+  "meta": {
+    "safety_domain": "training_workbench_data_only",
+    "training_live_capture_source": true,
+    "capture_backend": "mss_virtual_desktop",
+    "real_input": false,
+    "runner_hotpath_changed": false,
+    "frame_probe_only": true,
+    "training_workbench_runner_authority": false,
+    "training_workbench_input_authority": false
+  }
+}

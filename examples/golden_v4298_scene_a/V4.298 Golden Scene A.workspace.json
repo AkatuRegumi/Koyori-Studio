@@ -1,0 +1,85 @@
+{
+  "schema": "automation_studio_workspace_v1",
+  "schema_version": 1,
+  "workspace_id": "4298a4298a4298a4298a4298a4298a42",
+  "display_name": "V4.298 Golden Scene A / 完整静态项目",
+  "project_memberships": [
+    {
+      "workspace_project_ref_id": "4298a000000000000000000000000001",
+      "project_uid": "023cd48579b54e7791bfcc7edb40358b",
+      "last_known_source_path": "projects/Scene A 主项目.blueprint_v2.json",
+      "member_state": "AVAILABLE",
+      "visibility": "VISIBLE",
+      "display_alias": "主项目 / 真实 L4"
+    },
+    {
+      "workspace_project_ref_id": "4298a000000000000000000000000002",
+      "project_uid": "0ba35669a00640eab68405cbca6779d0",
+      "last_known_source_path": "projects/Scene A Movement Target.blueprint_v2.json",
+      "member_state": "AVAILABLE",
+      "visibility": "VISIBLE",
+      "display_alias": "Movement Target"
+    },
+    {
+      "workspace_project_ref_id": "4298a000000000000000000000000003",
+      "project_uid": "cccccccccccccccccccccccccccccccc",
+      "last_known_source_path": "projects/超长名称与中文 Project C.blueprint_v2.json",
+      "member_state": "AVAILABLE",
+      "visibility": "VISIBLE",
+      "display_alias": "用于验证中文和超长名称的资源参考项目 C"
+    },
+    {
+      "workspace_project_ref_id": "4298a000000000000000000000000004",
+      "project_uid": "4298ffffffffffffffffffffffffffff",
+      "last_known_source_path": "projects/缺失引用项目.blueprint_v2.json",
+      "member_state": "MISSING",
+      "visibility": "VISIBLE",
+      "display_alias": "缺失引用 / Fail-closed"
+    }
+  ],
+  "project_cell_positions": [
+    {
+      "workspace_project_ref_id": "4298a000000000000000000000000001",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "workspace_project_ref_id": "4298a000000000000000000000000002",
+      "x": 880.0,
+      "y": 80.0
+    },
+    {
+      "workspace_project_ref_id": "4298a000000000000000000000000003",
+      "x": 440.0,
+      "y": 620.0
+    },
+    {
+      "workspace_project_ref_id": "4298a000000000000000000000000004",
+      "x": 1320.0,
+      "y": 620.0
+    }
+  ],
+  "declared_editing_relations": [
+    {
+      "relation_id": "4298b000000000000000000000000001",
+      "relation_kind": "DECLARED_NAVIGATION_REFERENCE",
+      "source_workspace_project_ref_id": "4298a000000000000000000000000001",
+      "provenance": "explicit_user_edit",
+      "runtime_semantics": false,
+      "compiled": false,
+      "target_workspace_project_ref_id": "4298a000000000000000000000000002"
+    },
+    {
+      "relation_id": "4298b000000000000000000000000002",
+      "relation_kind": "DECLARED_RESOURCE_REFERENCE",
+      "source_workspace_project_ref_id": "4298a000000000000000000000000001",
+      "provenance": "explicit_user_edit",
+      "runtime_semantics": false,
+      "compiled": false,
+      "resource_ref": "shared:model:scene_a_demo"
+    }
+  ],
+  "revision_metadata": {
+    "revision": 0
+  }
+}

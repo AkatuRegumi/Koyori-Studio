@@ -1,0 +1,4 @@
+# CPU RGB from the existing authorized shared plane; no capture dependencies.
+# PyAV wheels bundle FFmpeg codecs. NVENC additionally requires an NVIDIA driver.
+av==16.1.0
+numpy>=1.24.4,<3

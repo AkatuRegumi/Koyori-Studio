@@ -1,0 +1,278 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Product Window Target Binding WB7 Input Fail-closed Guard",
+  "entry_node": "start",
+  "settings": {
+    "real_input": false,
+    "dry_run": true,
+    "run_timeout_ms": 10000,
+    "description": "WB7 validation-only Saved Blueprint for proving unavailable/ambiguous product targets block Generic Input materialization before dispatch."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "controls",
+      "spec": "resource.game_control_profile",
+      "title": "Controls",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "params": {
+        "resource_id": "game_controls"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "verified",
+      "spec": "controller.bounded_verified_action_task",
+      "title": "Open menu and verify",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "params": {
+        "semantic_action": "open_menu",
+        "verification_path": "ui.menu_open",
+        "verification_operator": "eq",
+        "verification_expected": true,
+        "retry_policy": "until_verified",
+        "max_attempts": 2,
+        "max_duration_ms": 3000,
+        "required_newer_scene": true,
+        "press_ms": 60,
+        "task_supervision_policy": {
+          "enabled": true,
+          "startup_grace_ms": 500,
+          "heartbeat_timeout_ms": 1000,
+          "progress_timeout_ms": 1500,
+          "task_deadline_ms": 5000
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Done",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "params": {
+        "message": "verified"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Failed",
+      "position": {
+        "x": 650,
+        "y": 160
+      },
+      "params": {
+        "message": "failed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "input_policy",
+      "spec": "resource.input_execution_policy",
+      "title": "WB7 Input Policy",
+      "position": {
+        "x": 20,
+        "y": 220
+      },
+      "params": {
+        "resource_id": "input_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "WB7 Output Transport",
+      "position": {
+        "x": 20,
+        "y": 340
+      },
+      "params": {
+        "resource_id": "output_transport"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "verified",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e2",
+      "kind": "exec",
+      "src_node": "verified",
+      "src_port": "success",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e3",
+      "kind": "exec",
+      "src_node": "verified",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r1",
+      "kind": "resource",
+      "src_node": "controls",
+      "src_port": "game_control_profile",
+      "dst_node": "verified",
+      "dst_port": "game_control_profile",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_input_policy_verified",
+      "src_node": "input_policy",
+      "src_port": "input_execution_policy",
+      "dst_node": "verified",
+      "dst_port": "input_execution_policy",
+      "kind": "resource",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "edge_output_transport_verified",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "verified",
+      "dst_port": "output_transport",
+      "kind": "resource",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "game_controls",
+      "resource_type": "game_control_profile",
+      "name": "Menu controls",
+      "value": {
+        "schema_version": "game_control_profile_v0_1",
+        "profile_id": "p10_menu",
+        "display_name": "P1 menu",
+        "bindings": [
+          {
+            "semantic_action": "open_menu",
+            "device_type": "keyboard",
+            "binding": "esc",
+            "action_mode": "press",
+            "modifiers": [],
+            "exclusive_group": "",
+            "simultaneous_allowed": true,
+            "release_policy": "after_press"
+          }
+        ]
+      },
+      "note": "mapping only"
+    },
+    {
+      "id": "input_policy",
+      "resource_type": "input_execution_policy",
+      "name": "WB7 product-primary bounded input policy",
+      "value": {
+        "schema": "input_execution_policy_resource_v0_1",
+        "policy_id": "wb7_primary_one_dispatch",
+        "mode": "bounded_foreground_real",
+        "backend": "bound_foreground_pyautogui",
+        "window_binding_id": "",
+        "target_role": "primary",
+        "allowed_actions": [
+          "open_menu"
+        ],
+        "max_dispatches": 1,
+        "max_total_duration_ms": 5000,
+        "max_press_ms": 120,
+        "require_foreground_activation": true,
+        "resource_revision": "rev-0001"
+      },
+      "note": "Product target identity is supplied by target_role=primary; binding alone remains non-authorizing."
+    },
+    {
+      "id": "output_transport",
+      "resource_type": "output_transport",
+      "name": "WB7 bounded foreground output transport",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:wb7_bound_foreground",
+        "backend_id": "bound_foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Explicit transport only; WB7 real validation expects zero dispatches in unavailable/ambiguous states."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": {},
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "purpose": "post_u_p1_0_authorable_verified_real_action_path",
+    "primary_state_delta": "normal_saved_blueprint_authors_one_bounded_verified_semantic_action_with_explicit_verification_and_budgets",
+    "product_path": "Saved Blueprint v2 -> standard compiler -> RuntimePlan -> unique Runner",
+    "real_input_default": false,
+    "toy_only_product_proof": false,
+    "next_real_gate": "P1A canonical bound-target real closure",
+    "safety_domain": "product_window_target_binding_wb7_input_fail_closed_validation",
+    "wb7_self_owned_validation_asset": true
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.14.0 Logic Branch Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "Compare -> Branch demo using explicit bool data port."
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "compare_true",
+      "spec": "logic.compare",
+      "title": "比较：1 == 1",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "left": "1",
+        "operator": "==",
+        "right": "1",
+        "value_type": "number"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "branch",
+      "spec": "logic.branch",
+      "title": "布尔分支",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_true",
+      "spec": "core.log",
+      "title": "日志：True",
+      "position": {
+        "x": 860,
+        "y": -80
+      },
+      "params": {
+        "message": "logic branch true path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_false",
+      "spec": "core.log",
+      "title": "日志：False",
+      "position": {
+        "x": 860,
+        "y": 120
+      },
+      "params": {
+        "message": "logic branch false path"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_compare",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "compare_true",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_branch",
+      "kind": "exec",
+      "src_node": "compare_true",
+      "src_port": "success",
+      "dst_node": "branch",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_compare_bool",
+      "kind": "data",
+      "src_node": "compare_true",
+      "src_port": "result",
+      "dst_node": "branch",
+      "dst_port": "condition",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_true",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "true",
+      "dst_node": "log_true",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_branch_false",
+      "kind": "exec",
+      "src_node": "branch",
+      "src_port": "false",
+      "dst_node": "log_false",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}

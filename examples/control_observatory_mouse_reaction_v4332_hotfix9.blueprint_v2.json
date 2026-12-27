@@ -1,0 +1,636 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "Control Observatory - 50 Round Mouse Reaction",
+  "entry_node": "start",
+  "settings": {
+    "max_steps": 1800,
+    "dry_run": false,
+    "real_input": true
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "Start",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "gate",
+      "spec": "orchestrator.bounded_cycle_gate",
+      "title": "Bounded benchmark loop",
+      "position": {
+        "x": 220,
+        "y": 0
+      },
+      "params": {
+        "max_cycles": 260,
+        "max_dispatches": 60
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "scene",
+      "spec": "orchestrator.scene_state_source",
+      "title": "Observe desktop",
+      "position": {
+        "x": 440,
+        "y": 0
+      },
+      "params": {
+        "source_id": "control-observatory-mouse-reaction-v4332-hotfix9:scene",
+        "required_fresh": true,
+        "capture_source_id": "capture_source:control-observatory-mouse-reaction-v4332-hotfix9",
+        "perception_profile": {
+          "schema_version": "unified_perception_profile_v0_2",
+          "source_id": "control-observatory-mouse-reaction-v4332-hotfix9",
+          "coordinate_space": "screen",
+          "frame_max_age_ms": 1800,
+          "event_ttl_ms": 1800,
+          "state_ttl_ms": 1800,
+          "target_loss_tolerance_frames": 0,
+          "minimum_confidence": 0.35,
+          "observers": [
+            {
+              "observer_id": "benchmark_target",
+              "observer_type": "rgb_color_region",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  32,
+                  92,
+                  255
+                ],
+                "tolerance": 12,
+                "min_pixels": 12000
+              },
+              "output": {
+                "kind": "entity_position",
+                "entity_role": "target",
+                "entity_id": "control-observatory-mouse-reaction-v4332-hotfix9:target"
+              }
+            },
+            {
+              "observer_id": "benchmark_complete",
+              "observer_type": "rgb_region_coverage",
+              "enabled": true,
+              "params": {
+                "target_rgb": [
+                  0,
+                  224,
+                  255
+                ],
+                "tolerance": 12,
+                "sample_region": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 10000,
+                  "height": 10000
+                }
+              },
+              "output": {
+                "kind": "scalar_measurement",
+                "scene_path": "measurements.benchmark_complete",
+                "measurement_unit": "ratio"
+              }
+            }
+          ],
+          "diagnostics": {
+            "telemetry": {
+              "enabled": true,
+              "schema_version": "perception_telemetry_profile_v0_1",
+              "sample_every_n_cycles": 1,
+              "warmup_cycle_count": 0,
+              "raw_cycle_record_limit": 64,
+              "rolling_window_size": 256,
+              "max_runtime_events": 0,
+              "max_per_observer_records_per_cycle": 64,
+              "include_per_observer_spans": true,
+              "include_bus_spans": true,
+              "include_evidence_counts": true,
+              "minimum_samples_for_p95": 20,
+              "minimum_samples_for_p99": 100,
+              "percentile_method": "nearest_rank"
+            }
+          }
+        },
+        "evidence_resolution_profile": {
+          "schema_version": "evidence_resolution_profile_v0_1",
+          "profile_id": "control-observatory-mouse-reaction-v4332-hotfix9:resolution",
+          "required_coordinate_space": "screen",
+          "max_evidence_age_ms": 1800,
+          "minimum_confidence": 0.35,
+          "low_confidence_status": "held",
+          "required_scope": "perception",
+          "required_source_type": "observer",
+          "require_frame_match": true,
+          "require_generation_match": true
+        },
+        "evidence_fusion_profile": {
+          "schema_version": "evidence_fusion_profile_v0_1",
+          "profile_id": "control-observatory-mouse-reaction-v4332-hotfix9:fusion",
+          "default_priority": 0,
+          "observer_id_priorities": {
+            "benchmark_target": 20,
+            "benchmark_complete": 10
+          },
+          "observer_type_priorities": {
+            "rgb_color_region": 10,
+            "rgb_region_coverage": 0
+          },
+          "position_merge_distance_px": 12.0,
+          "position_conflict_mode": "held",
+          "scalar_merge_tolerance": 0.02,
+          "scalar_conflict_mode": "held",
+          "presence_conflict_mode": "priority_winner"
+        }
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "complete",
+      "spec": "logic.scene_state_path_condition",
+      "title": "Benchmark complete?",
+      "position": {
+        "x": 660,
+        "y": 0
+      },
+      "params": {
+        "path": "measurements.benchmark_complete.value",
+        "operator": ">=",
+        "expected": 0.35,
+        "require_fresh": true
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "target",
+      "spec": "target.from_scene_state",
+      "title": "Fresh target",
+      "position": {
+        "x": 880,
+        "y": 0
+      },
+      "params": {
+        "navigation_path": "navigation.target_position",
+        "require_visible": true,
+        "require_fresh": true,
+        "offset_x": 0,
+        "offset_y": 0
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "policy",
+      "spec": "resource.supervised_desktop_io_policy",
+      "title": "Supervised policy",
+      "position": {
+        "x": 660,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "benchmark_policy"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "mouse_click",
+      "spec": "input.mouse_click",
+      "title": "Click target",
+      "position": {
+        "x": 1100,
+        "y": 0
+      },
+      "params": {
+        "target_mode": "connected_action_target",
+        "button": "left"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "wait",
+      "spec": "core.wait",
+      "title": "Short observation interval",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "params": {
+        "seconds": 0.03
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "done",
+      "spec": "core.log",
+      "title": "Benchmark complete",
+      "position": {
+        "x": 1540,
+        "y": 0
+      },
+      "params": {
+        "message": "Control Observatory - 50 Round Mouse Reaction completed from final external pixel state"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "failed",
+      "spec": "core.log",
+      "title": "Benchmark failed",
+      "position": {
+        "x": 1540,
+        "y": 180
+      },
+      "params": {
+        "message": "Control Observatory - 50 Round Mouse Reaction failed closed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "capture_transport",
+      "spec": "resource.capture_transport",
+      "title": "Capture transport",
+      "position": {
+        "x": 440,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "capture_transport_benchmark"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "output_transport",
+      "spec": "resource.output_transport",
+      "title": "Output transport",
+      "position": {
+        "x": 1100,
+        "y": 260
+      },
+      "params": {
+        "resource_id": "output_transport_benchmark"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_gate",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_scene",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "continue",
+      "dst_node": "scene",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_done",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "completed",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_gate_fail",
+      "kind": "exec",
+      "src_node": "gate",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_complete",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "success",
+      "dst_node": "complete",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_scene_fail",
+      "kind": "exec",
+      "src_node": "scene",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_complete",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "complete",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_scene_target",
+      "kind": "data",
+      "src_node": "scene",
+      "src_port": "scene_state",
+      "dst_node": "target",
+      "dst_port": "scene_state",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_done",
+      "kind": "exec",
+      "src_node": "complete",
+      "src_port": "true",
+      "dst_node": "done",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_target",
+      "kind": "exec",
+      "src_node": "complete",
+      "src_port": "false",
+      "dst_node": "target",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_complete_fail",
+      "kind": "exec",
+      "src_node": "complete",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_wait",
+      "kind": "exec",
+      "src_node": "target",
+      "src_port": "failure",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_target_click",
+      "kind": "exec",
+      "src_node": "target",
+      "src_port": "success",
+      "dst_node": "mouse_click",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_wait",
+      "kind": "exec",
+      "src_node": "mouse_click",
+      "src_port": "success",
+      "dst_node": "wait",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_click_fail",
+      "kind": "exec",
+      "src_node": "mouse_click",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_gate",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "success",
+      "dst_node": "gate",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_wait_fail",
+      "kind": "exec",
+      "src_node": "wait",
+      "src_port": "failure",
+      "dst_node": "failed",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "d_target_click",
+      "kind": "data",
+      "src_node": "target",
+      "src_port": "target",
+      "dst_node": "mouse_click",
+      "dst_port": "target",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_policy_click",
+      "kind": "resource",
+      "src_node": "policy",
+      "src_port": "supervised_desktop_io_policy",
+      "dst_node": "mouse_click",
+      "dst_port": "supervised_desktop_io_policy",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_capture",
+      "kind": "resource",
+      "src_node": "capture_transport",
+      "src_port": "capture_transport",
+      "dst_node": "scene",
+      "dst_port": "capture_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "r_output_click",
+      "kind": "resource",
+      "src_node": "output_transport",
+      "src_port": "output_transport",
+      "dst_node": "mouse_click",
+      "dst_port": "output_transport",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [
+    {
+      "id": "benchmark_policy",
+      "resource_type": "supervised_desktop_io_policy",
+      "name": "Control Observatory - 50 Round Mouse Reaction supervised policy",
+      "value": {
+        "schema": "supervised_desktop_io_policy_resource_v0_1",
+        "policy_id": "control-observatory-mouse-reaction-v4332-hotfix9:policy",
+        "mode": "supervised_broad_desktop_real",
+        "capture_scope": "virtual_desktop",
+        "window_binding_id": "",
+        "monitor_index": 0,
+        "allowed_actions": [
+          "mouse_click"
+        ],
+        "allowed_coordinate_spaces": [
+          "screen"
+        ],
+        "max_actions": 60,
+        "max_total_duration_ms": 300000,
+        "max_target_age_ms": 1800,
+        "require_fresh_action_target": true,
+        "require_operator_presence": true,
+        "require_emergency_stop": true,
+        "allow_human_takeover": true,
+        "resource_revision": "rev-0001",
+        "max_actions_per_second": 10,
+        "max_action_burst": 2
+      },
+      "note": "One run-scoped operator authorization; no standing permission."
+    },
+    {
+      "id": "capture_source",
+      "resource_type": "capture_source",
+      "name": "Control Observatory - 50 Round Mouse Reaction virtual desktop",
+      "value": {
+        "schema": "capture_source_resource_v0_1",
+        "source_id": "capture_source:control-observatory-mouse-reaction-v4332-hotfix9",
+        "source_kind": "virtual_desktop",
+        "coordinate_space": "screen",
+        "roi": {
+          "unit": "normalized",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 1.0,
+          "height": 1.0
+        },
+        "resource_revision": "rev-0001",
+        "window_binding_id": ""
+      },
+      "note": "Full virtual desktop MSS capture; no WindowBinding and no saved runtime coordinates."
+    },
+    {
+      "id": "capture_transport_benchmark",
+      "resource_type": "capture_transport",
+      "name": "P1C explicit virtual desktop transport",
+      "value": {
+        "schema": "capture_transport_resource_v0_1",
+        "transport_id": "capture_transport:control-observatory-mouse-reaction-v4332-hotfix9",
+        "provider_id": "mss_virtual_desktop",
+        "enabled": true,
+        "allow_real_capture": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Backend-neutral capture transport authority."
+    },
+    {
+      "id": "output_transport_benchmark",
+      "resource_type": "output_transport",
+      "name": "P1C explicit foreground output",
+      "value": {
+        "schema": "output_transport_resource_v0_1",
+        "transport_id": "output_transport:control-observatory-mouse-reaction-v4332-hotfix9",
+        "backend_id": "foreground_pyautogui",
+        "enabled": true,
+        "fallback_policy": "none",
+        "settings": {},
+        "resource_revision": "rev-0001"
+      },
+      "note": "Technical output channel for supervised broad desktop actions."
+    }
+  ],
+  "watchers": [],
+  "groups": [],
+  "variables": [],
+  "subblueprints": [],
+  "subblueprint_instances": [],
+  "project_modules": [],
+  "meta": {
+    "project_uid": "control-observatory-mouse-reaction-v4332-hotfix9",
+    "description": "Control Observatory - 50 Round Mouse Reaction",
+    "control_observatory_contract": "normal_saved_blueprint_external_pixel_ground_truth_bounded_mouse_benchmark_v0_1",
+    "target_asset": "examples/control_observatory_mouse_reaction_v4332_hotfix9.html",
+    "no_hardcoded_action_coordinates": true,
+    "no_dom_or_hidden_target_api": true
+  }
+}

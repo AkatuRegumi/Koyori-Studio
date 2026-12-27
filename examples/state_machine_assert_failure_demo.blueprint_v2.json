@@ -1,0 +1,139 @@
+{
+  "schema": "blueprint_v2",
+  "schema_version": 1,
+  "name": "V4.17.0 StateMachine Assert Failure Demo",
+  "entry_node": "start",
+  "settings": {
+    "description": "state.assert routes failure when current state differs.",
+    "state_machine": {
+      "initial_state": "menu",
+      "default_scope": "inline"
+    }
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "spec": "core.start",
+      "title": "开始",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {},
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "enter_menu",
+      "spec": "state.set",
+      "title": "进入 menu",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "params": {
+        "state_id": "menu",
+        "scope": "menu"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "assert_battle",
+      "spec": "state.assert",
+      "title": "断言 battle",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "params": {
+        "expected_state": "battle"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_success",
+      "spec": "core.log",
+      "title": "日志：不应成功",
+      "position": {
+        "x": 860,
+        "y": -120
+      },
+      "params": {
+        "message": "state assert wrong success"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    },
+    {
+      "id": "log_fail",
+      "spec": "core.log",
+      "title": "日志：失败路径",
+      "position": {
+        "x": 860,
+        "y": 120
+      },
+      "params": {
+        "message": "state assert failure routed"
+      },
+      "enabled": true,
+      "note": "",
+      "ui": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_start_menu",
+      "kind": "exec",
+      "src_node": "start",
+      "src_port": "success",
+      "dst_node": "enter_menu",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_menu_assert",
+      "kind": "exec",
+      "src_node": "enter_menu",
+      "src_port": "success",
+      "dst_node": "assert_battle",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_assert_success",
+      "kind": "exec",
+      "src_node": "assert_battle",
+      "src_port": "success",
+      "dst_node": "log_success",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    },
+    {
+      "id": "e_assert_failure",
+      "kind": "exec",
+      "src_node": "assert_battle",
+      "src_port": "failure",
+      "dst_node": "log_fail",
+      "dst_port": "exec_in",
+      "enabled": true,
+      "label": "",
+      "note": ""
+    }
+  ],
+  "resources": [],
+  "groups": [],
+  "watchers": [],
+  "meta": {}
+}
