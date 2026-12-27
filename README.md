@@ -46,17 +46,19 @@
 
 ```text
 User Goal / Companion / External MCP Brain (Zero Execution Authority)
-        │  4-tier 0-Token local lookup → optional cloud/local Blueprint v2 draft
+        │  4-tier 0-Token local lookup → optional LLM Blueprint v2 draft
         ▼
 Human Review & Explicit Approval (Pending Proposal → Saved Blueprint v2)
         │
         ▼
 Canonical Validator & Compiler ──▶ RuntimePlan ──▶ Unique Runner
         │                                               │
-        ├── Fresh SceneState (WGC/DXGI/OCR/YOLO/Color)  ├── Controlled Input (Win32 SendInput + Key-Up Verification)
-        ├── Star Utility Arbiter & Mid-Hold Preemption  └── Causal Effect Verification (VERIFIED / REJECTED / UNVERIFIED / UNKNOWN)
-        ▼
-Strategy Memory (Training-Only Adaptation · Hard-Isolated in Live Mode)
+        ├─ Fresh SceneState (WGC/DXGI/OCR/YOLO/Color)   ├─ Controlled Input
+        │                                               │  (Win32 SendInput +
+        ├─ Star Utility Arbiter & Mid-Hold Preemption   │   Key-Up Verified)
+        │                                               └─ Causal Verification
+        ▼                                                  (VERIFIED/REJECTED/
+Strategy Memory (Training-Only · Isolated in Live)          UNVERIFIED/UNKNOWN)
 ```
 
 ### Key Highlights
