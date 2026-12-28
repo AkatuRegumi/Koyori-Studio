@@ -1231,11 +1231,13 @@ def guard_source_tree(root: str | Path) -> GuardReport:
                         rel,
                     )
 
-        if rel in {
+        runner_source = rel.parent == Path("automation_studio/runtime_plan") and (
+            rel.name == "runner.py" or rel.name.startswith("_runner_")
+        )
+        if runner_source or rel in {
             Path("automation_studio/blueprint_v2/models.py"),
             Path("automation_studio/blueprint_v2/serializer.py"),
             Path("automation_studio/runtime_plan/models.py"),
-            Path("automation_studio/runtime_plan/runner.py"),
             Path("automation_studio/canonical_application_run_service.py"),
         }:
             leaked_mcp_fields = sorted(
@@ -1372,7 +1374,7 @@ def guard_source_tree(root: str | Path) -> GuardReport:
                     rel,
                 )
 
-        if rel == Path("automation_studio/runtime_plan/runner.py"):
+        if runner_source:
             for imported in imports:
                 if imported.startswith("automation_studio.canonical_subblueprint_instance"):
                     report.error(

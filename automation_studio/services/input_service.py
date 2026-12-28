@@ -32,6 +32,7 @@ from automation_studio.services.process_integrity import (
     project_process_integrity_parity,
 )
 from automation_studio.input_backend_registry import (
+    BROAD_MOUSE_ACTIONS,
     FOREGROUND_POINTER_MODES,
     RELATIVE_MOUSE_MOVE,
     InputBackendDescriptor,
@@ -843,10 +844,10 @@ def _foreground_pointer_mode(settings: dict[str, Any]) -> str:
     return mode
 
 
-def _send_windows_mouse_motion(user32, packet, mouse_type, dx, dy, flags):
+def _send_windows_mouse_motion(user32, packet, mouse_type, dx, dy, flags, *, data=0):
     import ctypes
 
-    packet.mi = mouse_type(dx=dx, dy=dy, dwFlags=flags)
+    packet.mi = mouse_type(dx=dx, dy=dy, dwFlags=flags, mouseData=data)
     ctypes.set_last_error(0)
     if user32.SendInput(1, ctypes.byref(packet), ctypes.sizeof(packet)) != 1:
         if ctypes.get_last_error() == 5:
@@ -854,11 +855,20 @@ def _send_windows_mouse_motion(user32, packet, mouse_type, dx, dy, flags):
         raise OSError("EXECUTION_SCOPE_POINTER_PLACEMENT_FAILED")
 
 
+def _windows_physical_cursor_pos(user32) -> tuple[int, int]:
+    import ctypes
+    from ctypes import wintypes
+
+    point = wintypes.POINT()
+    if not user32.GetPhysicalCursorPos(ctypes.byref(point)):
+        raise OSError("EXECUTION_SCOPE_POINTER_PLACEMENT_FAILED")
+    return point.x, point.y
+
+
 def _move_windows_sendinput_pointer(
     x: int, y: int, *, relative: bool, check: Callable[[], None],
 ) -> tuple[int, int]:
     import ctypes
-    from ctypes import wintypes
 
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     # SM_X/Y/CX/CYVIRTUALSCREEN, in physical desktop pixels.
@@ -870,12 +880,6 @@ def _move_windows_sendinput_pointer(
 
     def send(dx, dy, flags):
         _send_windows_mouse_motion(user32, packet, mouse_type, dx, dy, flags)
-
-    def read_position():
-        point = wintypes.POINT()
-        if not user32.GetPhysicalCursorPos(ctypes.byref(point)):
-            raise OSError("EXECUTION_SCOPE_POINTER_PLACEMENT_FAILED")
-        return point.x, point.y
 
     def reached(px, py):
         return (abs(x - px) <= 1 and abs(y - py) <= 1
@@ -889,7 +893,7 @@ def _move_windows_sendinput_pointer(
             estimate = round(abs(delta * sent / moved)) if sent and moved else abs(delta)
             return int(math.copysign(max(1, estimate), delta))
 
-        px, py = read_position()
+        px, py = _windows_physical_cursor_pos(user32)
         dx = dy = moved_x = moved_y = 0
         for _ in range(8):
             check()
@@ -898,7 +902,7 @@ def _move_windows_sendinput_pointer(
             dx = step_for(x - px, dx, moved_x)
             dy = step_for(y - py, dy, moved_y)
             send(dx, dy, 0x0001)  # MOUSEEVENTF_MOVE
-            next_x, next_y = read_position()
+            next_x, next_y = _windows_physical_cursor_pos(user32)
             moved_x, moved_y = next_x - px, next_y - py
             px, py = next_x, next_y
     else:
@@ -907,7 +911,7 @@ def _move_windows_sendinput_pointer(
         send(((2 * (x - left) + 1) * 32768) // width,
              ((2 * (y - top) + 1) * 32768) // height,
              0x0001 | 0x8000 | 0x4000)  # MOVE | ABSOLUTE | VIRTUALDESK
-        px, py = read_position()
+        px, py = _windows_physical_cursor_pos(user32)
     if not reached(px, py):
         raise OSError("EXECUTION_SCOPE_POINTER_PLACEMENT_MISMATCH")
     return px, py
@@ -1024,8 +1028,8 @@ def _rect_from_metadata(value: Any) -> dict[str, int] | None:
         if all(k in value for k in ("left", "top", "right", "bottom")):
             left = int(value.get("left", 0) or 0)
             top = int(value.get("top", 0) or 0)
-            right = int(value.get("right", left) or left)
-            bottom = int(value.get("bottom", top) or top)
+            right = int(value["right"])
+            bottom = int(value["bottom"])
         else:
             left = int(value.get("x", 0) or 0)
             top = int(value.get("y", 0) or 0)
@@ -1092,7 +1096,7 @@ def resolve_bound_window_target_to_screen(
 
     This deliberately stays in the safe foreground-output layer.  It does not
     send window messages and does not claim background input.  It only converts
-    ActionTarget coordinates so PyAutoGUI can click the correct screen point
+    ActionTarget coordinates to the physical screen point used by the backend
     after the bound window is foregrounded.
     """
     warnings: list[str] = []
@@ -1112,7 +1116,7 @@ def resolve_bound_window_target_to_screen(
         "applied_region_offset": False,
         "mode": "unresolved",
         "background": False,
-        "note": "bound_foreground_pyautogui converts coordinates, activates the bound window, then uses foreground PyAutoGUI input.",
+        "note": "Client and region offsets resolve to physical virtual-desktop pixels.",
     }
     if x is None or y is None:
         return None, None, space, transform, warnings, "mouse target is missing x/y"
@@ -1395,6 +1399,64 @@ class InputBackend:
             if remaining <= 0:
                 return
             time.sleep(min(0.016, remaining))
+
+    def _issue_checked_mouse(
+        self, request: InputRequest, metadata: dict[str, Any], *,
+        origin: tuple[int, int] | None, destination: tuple[int, int] | None,
+        place: Callable[[int, int], None], before_press: Callable[[], None],
+        scroll: Callable[[int], None],
+    ) -> None:
+        """Keep each checked mouse hold and its release on the same transport."""
+        action = request.action
+        button = request.button or "left"
+        evidence = {"down_accepted": False, "up_confirmed": False}
+        if action not in {"mouse_move", "mouse_scroll", "mouse_up"}:
+            metadata[f"{action}_release"] = evidence
+        if origin is not None:
+            place(*origin)
+        if action == "mouse_move":
+            return
+        if action == "mouse_scroll":
+            before_press()
+            scroll(int(metadata["clicks"]))
+            return
+        if action == "mouse_up":
+            _send_windows_mouse_buttons(button, (1,), metadata)
+            return
+
+        count, interval, hold = 1, 0.0, 0.0
+        if action in {"mouse_click", "mouse_double_click"}:
+            if action == "mouse_click":
+                self._wait_held_input(max(0.0, request.duration), request.interrupt_requested)
+            count = 2 if action == "mouse_double_click" else max(1, int(metadata.get("click_count", 1)))
+            interval = max(0.0, float(metadata.get("interval_ms", 0) or 0) / 1000.0)
+            hold = _bounded_ms_setting(metadata, "hold_ms", default=None)
+            if hold is None:
+                hold = _bounded_ms_setting(_output_transport_settings(metadata), "mouse_click_hold_ms", default=0.0)
+        elif action == "mouse_press":
+            hold = max(0.0, float(metadata.get("hold_ms", 0) or 0))
+        for index in range(count):
+            if index:
+                self._wait_held_input(interval, request.interrupt_requested)
+            before_press()
+            _send_windows_mouse_buttons(button, (0,), metadata)
+            evidence.update(down_accepted=True, up_confirmed=False)
+            if action == "mouse_down":
+                return  # Stateful down remains owned until explicit or terminal mouse_up.
+            try:
+                if action == "mouse_drag":
+                    x, y = origin
+                    to_x, to_y = destination
+                    duration = max(0.0, float(metadata.get("duration_ms", 0) or 0) / 1000.0)
+                    steps = max(1, math.ceil(duration / 0.016))
+                    for step in range(1, steps + 1):
+                        self._wait_held_input(duration / steps, request.interrupt_requested)
+                        place(round(x + (to_x - x) * step / steps), round(y + (to_y - y) * step / steps))
+                else:
+                    self._wait_held_input(hold / 1000.0, request.interrupt_requested)
+            finally:
+                _send_windows_mouse_buttons(button, (1,), metadata)
+                evidence["up_confirmed"] = True
 
     def _move_relative(self, request, metadata, check, hwnd):
         import ctypes
@@ -2593,44 +2655,22 @@ class PyAutoGuiInputBackend(InputBackend):
                     )
                 if request.action == RELATIVE_MOUSE_MOVE:
                     self._move_relative(request, metadata, check_pointer_issue, exact_foreground_hwnd)
-                elif use_checked_mouse and request.action in {"mouse_down", "mouse_up"}:
-                    if request.action == "mouse_down":
-                        evidence = {"down_accepted": False, "up_confirmed": False}
-                        metadata["mouse_down_release"] = evidence
-                    if request.x is not None and request.y is not None:
-                        place_scoped_pointer(int(request.x), int(request.y))
-                    if request.action == "mouse_down":
-                        self._wait_held_input(0, request.interrupt_requested)
-                    _send_windows_mouse_buttons(button, (int(request.action == "mouse_up"),), metadata)
-                    if request.action == "mouse_down":
-                        evidence["down_accepted"] = True
-                elif use_checked_mouse and request.action in {"mouse_click", "mouse_double_click"}:
-                    evidence = {"down_accepted": False, "up_confirmed": False}
-                    metadata[f"{request.action}_release"] = evidence
-                    if not current_pointer_mode:
-                        place_scoped_pointer(int(request.x), int(request.y))
-                    dwell = float(request.duration or 0.0) if request.action == "mouse_click" else 0.0
-                    self._wait_held_input(max(0.0, dwell), request.interrupt_requested)
-                    count = 2 if request.action == "mouse_double_click" else max(1, int(metadata.get("click_count", 1)))
-                    interval = max(0.0, float(metadata.get("interval_ms", 0) or 0) / 1000.0)
-                    hold = _bounded_ms_setting(metadata, "hold_ms", default=None)
-                    if hold is None:
-                        hold = _bounded_ms_setting(_output_transport_settings(metadata), "mouse_click_hold_ms", default=0.0)
-                    for index in range(count):
-                        self._wait_held_input(0 if index == 0 else interval, request.interrupt_requested)
-                        evidence.update(down_accepted=False, up_confirmed=False)
-                        _send_windows_mouse_buttons(button, (0,), metadata)
-                        evidence["down_accepted"] = True
-                        try:
-                            self._wait_held_input(hold / 1000.0, request.interrupt_requested)
-                        finally:
-                            _send_windows_mouse_buttons(button, (1,), metadata)
-                            evidence["up_confirmed"] = True
-                elif use_checked_mouse and request.action in {"mouse_move", "mouse_scroll"}:
-                    place_scoped_pointer(int(request.x), int(request.y))
-                    if request.action == "mouse_scroll":
-                        self._wait_held_input(0, request.interrupt_requested)
-                        pyautogui.scroll(int(metadata.get("clicks", 0) or 0))
+                elif use_checked_mouse and request.action in BROAD_MOUSE_ACTIONS:
+                    origin = None if current_pointer_mode or (
+                        request.action in {"mouse_down", "mouse_up"} and request.x is None and request.y is None
+                    ) else (
+                        int(request.x), int(request.y)
+                    )
+                    to = metadata.get("to_xy", {})
+                    destination = None
+                    if request.action == "mouse_drag":
+                        destination = (int(to.get("x", request.x)), int(to.get("y", request.y)))
+                    self._issue_checked_mouse(
+                        request, metadata, origin=origin, destination=destination,
+                        place=place_scoped_pointer,
+                        before_press=lambda: self._wait_held_input(0, request.interrupt_requested),
+                        scroll=lambda clicks: pyautogui.scroll(clicks),
+                    )
                 elif (sys.platform == "win32" and request.button in {"x1", "x2"}
                         and request.action in {"mouse_down", "mouse_up", "mouse_click"}):
                     if request.x is not None and request.y is not None:
@@ -2751,50 +2791,20 @@ class PyAutoGuiInputBackend(InputBackend):
                     pyautogui.mouseUp(button=request.button or "left")
                 elif request.action == "mouse_press":
                     hold = max(0.0, float(request.metadata.get("hold_ms", 0) or 0) / 1000.0)
-                    if not use_checked_mouse:
-                        pyautogui.moveTo(int(request.x or 0), int(request.y or 0))
-                        pyautogui.mouseDown(button=request.button or "left")
+                    pyautogui.moveTo(int(request.x or 0), int(request.y or 0))
+                    pyautogui.mouseDown(button=request.button or "left")
+                    try:
                         if hold > 0:
                             time.sleep(hold)
+                    finally:
                         pyautogui.mouseUp(button=request.button or "left")
-                    else:
-                        evidence = {"down_accepted": False, "up_confirmed": False}
-                        metadata["mouse_press_release"] = evidence
-                        place_scoped_pointer(int(request.x), int(request.y))
-                        self._wait_held_input(0, request.interrupt_requested)
-                        _send_windows_mouse_buttons(button, (0,), metadata)
-                        evidence["down_accepted"] = True
-                        try:
-                            self._wait_held_input(hold, request.interrupt_requested)
-                        finally:
-                            _send_windows_mouse_buttons(button, (1,), metadata)
-                            evidence["up_confirmed"] = True
                 elif request.action == "mouse_drag":
-                    to_xy = request.metadata.get("to_xy", {}) if isinstance(request.metadata, dict) else {}
-                    to_x = int(to_xy.get("x", request.x or 0)) if isinstance(to_xy, dict) else int(request.x or 0)
-                    to_y = int(to_xy.get("y", request.y or 0)) if isinstance(to_xy, dict) else int(request.y or 0)
+                    to_xy = request.metadata.get("to_xy", {})
+                    to_x = int(to_xy.get("x", request.x or 0))
+                    to_y = int(to_xy.get("y", request.y or 0))
                     duration = max(0.0, float(request.metadata.get("duration_ms", 0) or 0) / 1000.0)
-                    x, y = int(request.x or 0), int(request.y or 0)
-                    if not use_checked_mouse:
-                        pyautogui.moveTo(x, y)
-                        pyautogui.dragTo(to_x, to_y, duration=duration, button=request.button or "left")
-                    else:
-                        evidence = {"down_accepted": False, "up_confirmed": False}
-                        metadata["mouse_drag_release"] = evidence
-                        place_scoped_pointer(x, y)
-                        self._wait_held_input(0, request.interrupt_requested)
-                        _send_windows_mouse_buttons(button, (0,), metadata)
-                        evidence["down_accepted"] = True
-                        try:
-                            steps = max(1, math.ceil(duration / 0.016))
-                            for step in range(1, steps + 1):
-                                self._wait_held_input(duration / steps, request.interrupt_requested)
-                                fraction = step / steps
-                                place_scoped_pointer(round(x + (to_x - x) * fraction),
-                                                     round(y + (to_y - y) * fraction))
-                        finally:
-                            _send_windows_mouse_buttons(button, (1,), metadata)
-                            evidence["up_confirmed"] = True
+                    pyautogui.moveTo(int(request.x or 0), int(request.y or 0))
+                    pyautogui.dragTo(to_x, to_y, duration=duration, button=request.button or "left")
                 elif request.action == "mouse_scroll":
                     pyautogui.moveTo(int(request.x or 0), int(request.y or 0))
                     pyautogui.scroll(int(request.metadata.get("clicks", 0) or 0))
@@ -3100,15 +3110,15 @@ def _dispatch_windows_scancode_presses(request: InputRequest, metadata: dict[str
     chords = [_windows_scancode_chord(keys) for keys in groups]
     interval = float(metadata.get("interval_ms", 0)) / 1000
     for index, chord in enumerate(chords):
-        PyAutoGuiInputBackend._wait_held_input(interval if index else 0, request.interrupt_requested)
+        InputBackend._wait_held_input(interval if index else 0, request.interrupt_requested)
         held = []
         try:
             for key in chord:
-                PyAutoGuiInputBackend._wait_held_input(0, request.interrupt_requested)
+                InputBackend._wait_held_input(0, request.interrupt_requested)
                 events.append(_windows_sendinput_scancode_event(key, key_up=False))
                 held.append(key)
                 release.update(state="release_uncertain", down_accepted=True, up_confirmed=False)
-            PyAutoGuiInputBackend._wait_held_input(hold, request.interrupt_requested)
+            InputBackend._wait_held_input(hold, request.interrupt_requested)
         finally:
             release_error = None
             for key in reversed(held):
@@ -3124,23 +3134,23 @@ def _dispatch_windows_scancode_presses(request: InputRequest, metadata: dict[str
 
 
 class BoundForegroundSendInputScanCodeBackend(InputBackend):
-    """Exact-window Win32 SendInput backend for scan-code keys and relative motion."""
+    """Exact-window Win32 SendInput backend for scan-code keys and native mouse input."""
 
     name = "bound_foreground_sendinput_scancode"
     actuation_authority_class = "foreground_physical"
     actuation_ownership_domain = "physical_hid"
     actuation_target_scope = "exact_window"
-    description = "Activate the exact bound target, then send scan-code keys or relative mouse motion."
+    description = "Activate the exact bound target, then send scan-code keys and pointer actions."
     dry_run = False
     cursor_seized = True
     supports_mouse = True
     supports_keyboard = True
-    supports_drag = False
-    supports_scroll = False
+    supports_drag = True
+    supports_scroll = True
     supports_text = False
     supports_hotkey = False
     supports_window_handle = True
-    supported_actions = ("key_press", "key_down", "key_up", RELATIVE_MOUSE_MOVE)
+    supported_actions = ("key_press", "key_down", "key_up", *BROAD_MOUSE_ACTIONS, RELATIVE_MOUSE_MOVE)
     requires_foreground = True
     foreground_policy = "activate_exact"
     requires_foreground_activation = True
@@ -3177,8 +3187,106 @@ class BoundForegroundSendInputScanCodeBackend(InputBackend):
             "post_action_pause_ms": float(post_pause_ms or 0.0),
             "keyboard_only": False,
             "relative_mouse": True,
+            "absolute_mouse": True,
             "automatic_fallback": False,
         }
+
+    def _move_or_press(self, request: InputRequest, metadata: dict[str, Any]) -> dict[str, int] | None:
+        """Resolve both endpoints before issuing the first packet. Releases never require a new grant."""
+        import ctypes
+
+        action = request.action
+        window = _window_payload_from_metadata(metadata)
+        if window["hwnd"] and window["hwnd"] != request.hwnd:
+            raise ValueError("SENDINPUT_POINTER_BOUND_WINDOW_MISMATCH")
+        rect = window["client_rect"]
+        release_here = action == "mouse_up" and request.x is None and request.y is None
+        current = action == "mouse_click" and request.target_mode == "current_pointer"
+
+        def check_point(point):
+            x, y = point
+            if not (rect and rect["left"] <= x < rect["right"] and rect["top"] <= y < rect["bottom"]):
+                raise ValueError("SENDINPUT_POINTER_OUTSIDE_BOUND_CLIENT")
+
+        def resolve(x, y, space, target, field):
+            sx, sy, _, transform, _, error = resolve_bound_window_target_to_screen(
+                x=x, y=y, coordinate_space=space, metadata={**metadata, "action_target": target},
+            )
+            if error:
+                raise ValueError(error)
+            region = transform.get("source_region")
+            if region and ("width" in region or "w" in region):
+                bounds = _rect_from_metadata(region)
+                if not bounds or not (0 <= x < bounds["width"] and 0 <= y < bounds["height"]):
+                    raise ValueError("SENDINPUT_POINTER_OUTSIDE_SOURCE_REGION")
+            check_point((sx, sy))
+            metadata[field] = transform
+            return sx, sy
+
+        origin = destination = None
+        if not (current or release_here):
+            origin = resolve(request.x, request.y, request.coordinate_space,
+                             metadata.get("from_target" if action == "mouse_drag" else "action_target"),
+                             "window_target_transform")
+        if action == "mouse_drag":
+            end = metadata["to_xy"]
+            destination = resolve(end["x"], end["y"], metadata.get("to_coordinate_space",
+                                  end.get("coordinate_space", request.coordinate_space)),
+                                  metadata.get("to_target"), "drag_destination_transform")
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        landed = None
+
+        def mark_issue():
+            transition_output_dispatch_lifecycle(
+                metadata, DISPATCH_PHASE_ISSUED,
+                transport_id=str(metadata.get("output_transport_id", self.name) or self.name),
+                action=action, atomic_after_issue=True, detail="first Win32 SendInput pointer packet",
+            )
+
+        def check_issue():
+            self._wait_held_input(0, request.interrupt_requested)
+            rejection = _run_dispatch_final_admission(request, metadata, preparation_complete=False)
+            if rejection is not None:
+                raise RuntimeError(rejection["reason"])
+            ok, error = _exact_foreground_preissue_check(request.hwnd, metadata=metadata)
+            if not ok:
+                raise RuntimeError(error)
+
+        def check_move():
+            check_issue()
+            if landed is None:
+                mark_issue()
+
+        def place(x, y):
+            nonlocal landed
+            landed = _move_windows_sendinput_pointer(x, y, relative=False, check=check_move)
+            check_point(landed)
+            if (landed != (x, y) and request.pointer_landing_admitted is not None
+                    and not request.pointer_landing_admitted(landed)):
+                raise OSError("EXECUTION_SCOPE_POINTER_PLACEMENT_MISMATCH")
+
+        def before_press():
+            nonlocal landed
+            check_issue()
+            actual = _windows_physical_cursor_pos(user32)
+            check_point(actual)
+            if landed is None:
+                mark_issue()  # Click at the current pointer, without an initial move.
+            elif actual != landed:
+                raise OSError("EXECUTION_SCOPE_POINTER_PLACEMENT_MISMATCH")
+            landed = actual
+
+        def wheel(clicks):
+            input_type, mouse_type, _ = _windows_send_input_types()
+            _send_windows_mouse_motion(user32, input_type(type=0), mouse_type, 0, 0,
+                                       0x0800, data=clicks * 120)  # MOUSEEVENTF_WHEEL, WHEEL_DELTA
+
+        if release_here:
+            mark_issue()
+        self._issue_checked_mouse(request, metadata, origin=origin, destination=destination,
+                                  place=place, before_press=before_press, scroll=wheel)
+        return {"x": landed[0], "y": landed[1]} if landed is not None else None
 
     def execute(self, request: InputRequest) -> InputResult:
         started = time.perf_counter()
@@ -3372,8 +3480,13 @@ class BoundForegroundSendInputScanCodeBackend(InputBackend):
                 metadata=metadata,
             )
 
+        resolved_xy = None
         try:
-            if request.action == RELATIVE_MOUSE_MOVE:
+            if request.action in BROAD_MOUSE_ACTIONS:
+                resolved_xy = self._move_or_press(request, metadata)
+                metadata["input_applied_at_monotonic"] = time.monotonic()
+                metadata["input_applied_anchor_contract"] = "win32_sendinput_pointer_call_return_v0_1"
+            elif request.action == RELATIVE_MOUSE_MOVE:
                 self._move_relative(
                     request, metadata, lambda: self._wait_held_input(0, request.interrupt_requested),
                     int(request.hwnd),
@@ -3411,7 +3524,7 @@ class BoundForegroundSendInputScanCodeBackend(InputBackend):
                     release_evidence.update(state="release_uncertain", down_accepted=True)
                     try:
                         hold = max(0.0, float(request.duration or 0.0))
-                        PyAutoGuiInputBackend._wait_held_input(hold, request.interrupt_requested)
+                        self._wait_held_input(hold, request.interrupt_requested)
                     finally:
                         events.append(
                             _windows_sendinput_scancode_event(
@@ -3484,14 +3597,14 @@ class BoundForegroundSendInputScanCodeBackend(InputBackend):
             backend=self.name,
             target_mode=request.target_mode or "explicit",
             coordinate_space=request.coordinate_space,
-            requested_xy=None,
-            resolved_xy=None,
-            button="",
+            requested_xy=({"x": request.x, "y": request.y} if request.x is not None and request.y is not None else None),
+            resolved_xy=resolved_xy,
+            button=request.button if request.action in BROAD_MOUSE_ACTIONS else "",
             key=normalized_key,
             hwnd=request.hwnd,
             window_title=request.window_title,
             elapsed_ms=(time.perf_counter() - started) * 1000.0,
-            cursor_seized=request.action == RELATIVE_MOUSE_MOVE,
+            cursor_seized=request.action.startswith("mouse_"),
             background=False,
             dry_run=False,
             warnings=[],
@@ -3500,7 +3613,7 @@ class BoundForegroundSendInputScanCodeBackend(InputBackend):
             ],
             timestamp=datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
             target_space_before=str(request.coordinate_space or "screen"),
-            target_space_after=str(request.coordinate_space or "screen"),
+            target_space_after="screen" if resolved_xy else str(request.coordinate_space or "screen"),
             resolved_window=_window_payload_from_metadata(metadata),
             activation_result=activation,
             foreground_activated=True,
@@ -3513,7 +3626,7 @@ class CurrentForegroundSendInputScanCodeBackend(BoundForegroundSendInputScanCode
     """Verify-only current-foreground SendInput scan-code compatibility backend."""
 
     name = "current_foreground_sendinput_scancode"
-    description = "Send scan-code keys or relative motion only to the exact current foreground window."
+    description = "Send scan-code keys and pointer actions only to the exact current foreground window."
     risk_level = "current_foreground_verify_only_sendinput_scancode_real_input_experimental"
     foreground_policy = "verify_only"
     requires_foreground_activation = False
@@ -3537,6 +3650,7 @@ class CurrentForegroundSendInputScanCodeBackend(BoundForegroundSendInputScanCode
             "post_action_pause_ms": float(post_pause_ms or 0.0),
             "keyboard_only": False,
             "relative_mouse": True,
+            "absolute_mouse": True,
             "automatic_fallback": False,
         }
 
@@ -4872,11 +4986,16 @@ class InputService:
                 metadata=dict(request.metadata),
             )
 
-        # Activating a window already changes desktop focus. A relative command
-        # without a run-scoped admission must stop before this preparation.
-        if (request.action == RELATIVE_MOUSE_MOVE and backend_spec.get("actuation_target_scope") == "exact_window"
+        # Do not activate a window on behalf of an unadmitted pointer request.
+        # A terminal up releases an already-owned button without moving it.
+        relative = request.action == RELATIVE_MOUSE_MOVE
+        native_pointer = (isinstance(backend, BoundForegroundSendInputScanCodeBackend)
+                          and request.action in BROAD_MOUSE_ACTIONS
+                          and not (request.action == "mouse_up" and request.x is None and request.y is None
+                                   and request.metadata.get("supervised_desktop_io_terminal_release") is True))
+        if ((relative or native_pointer) and backend_spec.get("actuation_target_scope") == "exact_window"
                 and (not request.hwnd or request.dispatch_final_admission is None)):
-            reason = "RELATIVE_MOUSE_MOVE_EXACT_TARGET_REQUIRED"
+            reason = "RELATIVE_MOUSE_MOVE_EXACT_TARGET_REQUIRED" if relative else "SENDINPUT_POINTER_EXACT_TARGET_REQUIRED"
             transition_output_dispatch_lifecycle(
                 request.metadata, DISPATCH_PHASE_FAILED, action=request.action, detail=reason,
             )

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.support.source_contracts import runner_source_text
+
 from automation_studio.runtime_plan.run_control import RunControl
 
 from automation_studio.game_control_profile import SemanticControlAction, default_wasd_game_control_profile
@@ -138,8 +140,6 @@ def test_semantic_action_executor_truthy_falsy_do_not_verify_unchanged_state() -
 
 
 def test_semantic_action_executor_is_not_imported_by_runner() -> None:
-    from pathlib import Path
-
-    text = Path("automation_studio/runtime_plan/runner.py").read_text(encoding="utf-8")
+    text = runner_source_text()
     assert "semantic_action_executor" not in text
     assert "semantic_action_product_path_v4224" not in text

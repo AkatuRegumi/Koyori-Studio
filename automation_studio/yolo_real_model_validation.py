@@ -106,11 +106,17 @@ def inspect_yolo_model_resource(
     suffix = resolved.suffix.lower() if str(path_text or "").strip() else ""
     size_bytes = int(resolved.stat().st_size) if exists else 0
     registry = registry or YOLOBackendRegistry()
-    adapter, status = registry.resolve(backend_id)
+    adapter, status = registry.resolve(backend_id, model_path=str(resolved))
     path_state = "ready" if exists else ("missing" if str(path_text or "").strip() else "required")
     backend_state = "ready" if adapter is not None and status.available else "unavailable"
     ready = bool(exists and adapter is not None and status.available)
     warnings: list[str] = []
+    if status.backend_id == "onnx_yolo":
+        if suffix and suffix != ".onnx":
+            warnings.append("ONNX_YOLO_LOCAL_ONNX_REQUIRED")
+        if (device if device != "auto" else "cpu") not in status.devices:
+            warnings.append(f"ONNX_YOLO_DEVICE_UNAVAILABLE:{device}")
+        ready = ready and not warnings
     if suffix and suffix not in {".pt", ".onnx", ".engine", ".torchscript", ".tflite", ".pb", ".yaml", ".yml"}:
         warnings.append(f"uncommon_model_extension:{suffix}")
     return {

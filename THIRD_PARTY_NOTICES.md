@@ -15,6 +15,7 @@ This repository distributes **source code only**. It does **not** bundle virtual
 | **windows-capture** | MIT | Windows Graphics Capture (WGC) frame stream adapter. |
 | **NumPy** | BSD-3-Clause | Numerical array processing for perception & spatial planning. |
 | **opencv-python** | Apache-2.0 | Classic template matching & image processing primitives. |
+| **[ONNX Runtime](https://github.com/microsoft/onnxruntime/blob/main/LICENSE)** | MIT | Local CPU inference for approved ONNX detectors. GPU providers require a matching runtime build. Model weights and their licenses are separate. |
 | **Pillow** | HPND (MIT-CMU) | Image encoding, cropping, and thumbnail inspection. |
 | **jsonschema** | MIT | Strict JSON Schema validation for contracts and external proposals. |
 | **websockets** | BSD-3-Clause | Optional VTube Studio WebSocket protocol client. |
@@ -29,7 +30,7 @@ These integrations are strictly optional, dynamically imported or isolated in se
 
 | Optional Manifest / Integration | Upstream Package(s) | Upstream License | Important Boundary Notice |
 |---|---|---|---|
-| **Optional Input Compatibility** (`requirements_input_optional.txt`) | `PyAutoGUI` (BSD) — *pulls transitive `PyMsgBox` & `MouseInfo`*, `pynput` | **Transitive GPLv3+** (`PyMsgBox`, `MouseInfo`), **LGPLv3** (`pynput`) | Koyori does **not** call `PyMsgBox` or `MouseInfo` directly and provides built-in Win32 `SendInput` scancode backends without them. Install only if you explicitly want `pyautogui` or `pynput` compatibility backends. |
+| **Optional Input Compatibility** (`requirements_input_optional.txt`) | `PyAutoGUI` (BSD) — *pulls transitive `PyMsgBox` & `MouseInfo`*, `pynput` | **Transitive GPLv3+** (`PyMsgBox`, `MouseInfo`), **LGPLv3** (`pynput`) | Koyori does **not** call `PyMsgBox` or `MouseInfo` directly and provides native Win32 `SendInput` keyboard and mouse backends without them. Install only if you explicitly want `pyautogui` or `pynput` compatibility backends. |
 | **Isolated YOLO Training & Inference** (`requirements_training.txt`) | `ultralytics`, `ultralytics-thop`, `torch`, `torchvision`, `polars` | **AGPL-3.0** (`ultralytics` / `ultralytics-thop`), Apache-2.0/BSD (`torch`), MIT (`polars`) | Installed **only** into a separate `.venv-training` subprocess environment—never into core `.venv`. If you install or deploy Ultralytics YOLO, you must comply with **AGPL-3.0** or obtain a commercial license from Ultralytics. |
 | **Optional MCP Server** (`requirements_mcp_adapter.txt`) | `mcp`, `pydantic`, `starlette`, `uvicorn` | MIT / BSD-3-Clause | Exposes Koyori's read-only introspection & proposal workflow to external MCP clients (`integration_workers/koyori_mcp_server.py`). |
 | **Optional Video Decoding** (`requirements_video_optional.txt`) | `av` (PyAV) | BSD-3-Clause (wheels bundle **FFmpeg**, LGPL-2.1+ / GPL depending on build) | Optional replay video decoding only. |

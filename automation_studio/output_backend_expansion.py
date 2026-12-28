@@ -35,6 +35,8 @@ _ACTION_CAPABILITY: dict[str, str] = {
     "mouse_move": "mouse",
     "mouse_move_relative": "relative_mouse",
     "mouse_click": "mouse",
+    "mouse_double_click": "mouse",
+    "mouse_press": "mouse",
     "mouse_down": "mouse",
     "mouse_up": "mouse",
     "mouse_drag": "drag",

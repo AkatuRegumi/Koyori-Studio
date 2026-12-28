@@ -126,7 +126,7 @@ def test_applied_ocr_observer_reaches_resident_and_brain_history_without_retimin
     from automation_studio.blueprint_v2 import load_blueprint_v2, save_blueprint_v2
     from automation_studio.runtime_adapters import OCRBackendRegistry
     from automation_studio.unified_perception import ObserverRuntimeRegistry
-    from tests.test_koyori_backend_bc3_ocr_unified_perception_adapter import _FakeOCRAdapter, _profile_payload
+    from tests.support.observation_fixtures import _FakeOCRAdapter, _profile_payload
     from tests.test_s4_grounded_action_preparation import setup
     adapter = _FakeOCRAdapter(text=text)
     registry = ObserverRuntimeRegistry(ocr_backend_registry=OCRBackendRegistry([adapter]))

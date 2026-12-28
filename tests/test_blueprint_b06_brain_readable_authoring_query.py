@@ -54,7 +54,7 @@ def test_b06_manifest_projects_canonical_nodespec_ports_params_resources_and_con
         item for item in ocr["resource_bindings"] if item["name"] == "region"
     )
     assert region["resource_type"] == "region"
-    assert region["required"] is True
+    assert region["required"] is False  # Conditional requirement checked at compilation.
     assert region["multiple"] is False
 
     output_names = {item["name"] for item in ocr["outputs"]}

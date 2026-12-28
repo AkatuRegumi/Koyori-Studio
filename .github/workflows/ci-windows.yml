@@ -1,0 +1,60 @@
+name: Windows CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      PYTHONNOUSERSITE: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements_qt.txt
+
+      - name: Install the desktop core only
+        run: |
+          python -m pip install -r requirements_qt.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c "import importlib.util as u; assert not any(u.find_spec(p) for p in ('pyautogui', 'pynput', 'pymsgbox', 'mouseinfo', 'ultralytics', 'torch'))"
+
+      - name: Architecture Guard
+        run: |
+          $report = python -B main.py architecture-guard --root .
+          $rc = $LASTEXITCODE
+          $report
+          if ($rc -ne 0 -or ($report -join ' ') -notmatch '\berrors=0\s+warnings=0\b') {
+            throw 'Architecture Guard must report zero errors and warnings'
+          }
+
+      - name: Cold start, input, ONNX, arenas and companion
+        run: |
+          $runs = New-Item -ItemType Directory -Path (Join-Path $PWD 'runs') -Force
+          $base = Join-Path $runs.FullName ("ci-" + [guid]::NewGuid().ToString("N"))
+          if (Test-Path -LiteralPath $base) { throw "pytest directory already exists" }
+          python -B -m pytest -p no:cacheprovider -q --basetemp $base `
+            tests/test_public_oss_cold_start.py::test_empty_profile_qt_startup_without_optional_packages `
+            tests/test_input_backend_authority_unification_closure.py `
+            tests/test_external_computer_use_mcp.py::test_external_scancode_through_canonical_runner `
+            tests/test_onnx_yolo_runtime.py `
+            tests/test_layer5h_real_model_roundtrip.py::test_model_prelabeling_default_uses_isolated_worker_source `
+            tests/test_boss_mechanic_evasion_and_arena_demo.py `
+            tests/test_perspective_3d_combat_evasion.py `
+            tests/test_companion_soul_loop_blueprint_draft_and_reuse.py

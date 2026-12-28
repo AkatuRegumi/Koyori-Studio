@@ -11132,7 +11132,8 @@ class ModularShellWindow(QMainWindow):
             proposal_store=self._blueprint_patch_store if request and not request.cleanup_project_snapshot else None)
         self.runtime_debug.skill_review.set_outcome(outcome, get_canonical_application_run_service())
         self.runtime_debug.task_agenda.accept_outcome(outcome)
-        if (repair.snapshot is not None or self.runtime_debug.skill_review.prepare.isEnabled()) and request is not None and request.cleanup_project_snapshot:
+        # The review panel remains disabled until the worker finishes cleanup.
+        if (repair.snapshot is not None or self.runtime_debug.skill_review.exports.count()) and request is not None and request.cleanup_project_snapshot:
             self._repair_snapshot_path = request.cleanup_project_snapshot
         self._runtime_worker_view_model = outcome.view_model
         reports = getattr(self, "_runtime_worker_reports", {})

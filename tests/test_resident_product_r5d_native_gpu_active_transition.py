@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.support.source_contracts import runner_source_text
+
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
@@ -326,7 +328,7 @@ def test_r5d_unsafe_terminal_keeps_resident_cruise_yielded_until_canonical_safet
 
 
 def test_r5d_architecture_guard_keeps_resident_host_and_unique_runner_backend_neutral() -> None:
-    runner = (ROOT / "automation_studio" / "runtime_plan" / "runner.py").read_text(encoding="utf-8")
+    runner = runner_source_text()
     host = (ROOT / "automation_studio" / "resident_application_host.py").read_text(encoding="utf-8")
     profile = (ROOT / "automation_studio" / "capture_activity_profile.py").read_text(encoding="utf-8")
 
@@ -352,7 +354,7 @@ def test_r5d_windows_gate_materializes_only_a_normal_saved_blueprint_hold_fixtur
     compiled = compile_saved_blueprint_product(path)
     assert compiled.plan.meta.get("compiler") == "blueprint_v2_to_runtime_plan"
     assert any(node.id == "r5d_hold" for node in compiled.plan.nodes)
-    runner = (ROOT / "automation_studio" / "runtime_plan" / "runner.py").read_text(encoding="utf-8")
+    runner = runner_source_text()
     assert "r5d_hold" not in runner
     assert "ACTIVE_WINDOW" not in runner
     assert "ACTIVE_DESKTOP" not in runner

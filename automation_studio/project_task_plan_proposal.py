@@ -86,44 +86,42 @@ class ProjectTaskPlanProposalService:
             available_route_owners=("project.task_plan.review_candidate",)))
         self.session = self.request = self.proposal = None
 
-    def _catalog(self):
+    def approved_choices(self):
         # A cached Registry declaration is not execution admission. Resolve its
         # exact Library identity through the original resolver as well. Registry
         # refresh remains Library-derived; no approval or publication is granted.
         if self.registry is None:
             return ()
-        from automation_studio.learned_capability_registry import LearnedCapabilityRegistryQuery
-        result = self.registry.query(LearnedCapabilityRegistryQuery.create("b3.authoring",
-            allowed_admission_states=("approved",), max_results=8), ensure_current=False)
+        from automation_studio.learned_capability_registry import LearnedCapabilityRegistryEntry
+        snapshot = self.registry.synchronize(persist=False)
         rows = []
-        for match in result.matches:
-            entry = match.entry
-            self.registry.resolve_exact_entry(entry, expected_registry_revision=result.registry_revision,
-                expected_root=self.registry.root)
+        for raw in snapshot["entries"]:
+            if raw["admission_state"] != "approved":
+                continue
+            entry = LearnedCapabilityRegistryEntry.from_dict(raw)
+            self.registry.resolve_exact_entry(entry, expected_registry_revision=snapshot["registry_revision"],
+                                              expected_root=self.registry.root, persist=False)
             rows.append({"capability_id": entry.capability_id, "revision": entry.revision,
                 "display_name": entry.display_name})
+            if len(rows) == MAX_PROPOSAL_ITEMS:
+                break
         return tuple(rows)
 
-    def prepare(self, goal, *, base=None):
-        if self.session is not None:
-            self.cancel()
+    def prepare_definition(self, *, base=None):
+        """Bind a read-only authoring inventory to this project and selection."""
         self.baseline = base.payload if base is not None else None
         if self.baseline and len(self.baseline["items"]) > MAX_PROPOSAL_ITEMS:
             raise TaskPlanError("B3_PLAN_EXCEEDS_BOUNDED_PROPOSAL_ITEMS")
         self.context_revision = self.service.context.load().context_revision
         self.project_id = self.service.manifest.manifest.project_id
-        selected = self.service.selected()
-        self.selected_hash = selected.payload["content_hash"] if selected else ""
+        self.selected_plan = self.service.selected()
+        self.selected_hash = self.selected_plan.payload["content_hash"] if self.selected_plan else ""
         self._current()
-        self.catalog = self._catalog()
+        self.catalog = self.approved_choices()
         self.template = deepcopy(self.baseline) if self.baseline else new_task_plan(self.project_id)
         self.existing_ids = {f"existing_{n}": row["item_id"] for n, row in
             enumerate(self.baseline["items"] if self.baseline else (), 1)}
-        contract = create_brain_context_source_fact(kind="USER_CONTEXT", ref="project.task-plan.authoring",
-            source_schema="project_task_plan_proposal_contract_v1", observed_at_ms=self.now_ms(),
-            freshness="NOT_APPLICABLE", required=True, priority=100,
-            summary="Propose an unreviewed TaskPlan definition. Only the user may edit and save it.",
-            payload={"arguments_schema": task_plan_arguments_schema(),
+        return {"arguments_schema": task_plan_arguments_schema(),
                 "mode": "REVISE" if base is not None else "CREATE",
                 "approved_skill_choices": list(self.catalog),
                 "scene_path_catalog": [], "execution_authorized": False,
@@ -133,15 +131,24 @@ class ProjectTaskPlanProposalService:
                     "Keep descriptions, explanation and uncertainties concise within the bounded response budget; do not repeat the schema.",
                     "Only listed capability_id/revision pairs may be referenced; omit skill_binding if none apply.",
                     "No new scene predicates without an authoritative scene-path catalog. Use MANUAL_REVIEW and uncertainties instead.",
-                    "Completion kinds are declarations, never evidence. Do not invent game mechanics, input keys or success facts."]})
+                    "Completion kinds are declarations, never evidence. Do not invent game mechanics, input keys or success facts."]}
+
+    def prepare(self, goal, *, base=None):
+        if self.session is not None:
+            self.cancel()
+        contract = create_brain_context_source_fact(kind="USER_CONTEXT", ref="project.task-plan.authoring",
+            source_schema="project_task_plan_proposal_contract_v1", observed_at_ms=self.now_ms(),
+            freshness="NOT_APPLICABLE", required=True, priority=100,
+            summary="Propose an unreviewed TaskPlan definition. Only the user may edit and save it.",
+            payload=self.prepare_definition(base=base))
         facts = [contract]
         if base is not None:
             fact = brain_source_fact_from_task_plan(base)
             if fact.payload["omitted_items"] or any(i["omitted_dependencies"] for i in fact.payload["items"]):
                 raise TaskPlanError("B3_PLAN_PROJECTION_INCOMPLETE")
             facts.append(self._local_plan_fact(base, fact))
-        elif selected is not None:
-            facts.append(self._local_plan_fact(selected, brain_source_fact_from_task_plan(selected)))
+        elif self.selected_plan is not None:
+            facts.append(self._local_plan_fact(self.selected_plan, brain_source_fact_from_task_plan(self.selected_plan)))
         self.session = self.kernel.create_session(goal_ref="project.plan.goal." + uuid4().hex,
             goal_summary=goal, constraints=("Only propose a TaskPlan for explicit human editing/review. No execution or input authorization.",),
             policy=BrainTaskPolicy(max_turns=2, turn_ttl_ms=90_000), now_ms=self.now_ms())
@@ -194,6 +201,26 @@ class ProjectTaskPlanProposalService:
             if actual["content_hash"] != self.baseline["content_hash"]:
                 raise TaskPlanError("B3_BASE_PLAN_CHANGED")
 
+    def materialize_arguments(self, args):
+        if not Draft202012Validator(task_plan_arguments_schema()).is_valid(args):
+            raise TaskPlanError("B3_PROPOSAL_SCHEMA_INVALID")
+        items, identities = self._materialize_items(args["items"])
+        draft = {**self.template, "goal": args["goal"], "items": items}
+        self._validate_bindings(draft, model_owned=True)
+        validate_task_plan_draft(draft)
+        return draft, identities
+
+    def check_review(self, draft):
+        self._current()
+        self._check_identity(draft)
+        self._validate_bindings(draft)
+        validate_task_plan_draft(draft)
+
+    def _check_identity(self, draft):
+        metadata = set(self.template) - {"goal", "items"}
+        if any(draft.get(k) != self.template[k] for k in metadata) or set(draft) != set(self.template):
+            raise TaskPlanError("B3_DRAFT_IDENTITY_CHANGED")
+
     def generate(self, provider_id, model_id, *, cloud_consent=False):
         request, session = self.request, self.session
         evidence = {"schema": PROPOSAL_SCHEMA, "request": request.to_dict(),
@@ -213,12 +240,7 @@ class ProjectTaskPlanProposalService:
             evidence["admission"] = admission.to_dict()
             if not admission.admitted: raise TaskPlanError(admission.reason)
             args = dict(admission.ticket.arguments)
-            if not Draft202012Validator(task_plan_arguments_schema()).is_valid(args):
-                raise TaskPlanError("B3_PROPOSAL_SCHEMA_INVALID")
-            items, identities = self._materialize_items(args["items"])
-            draft = {**self.template, "goal": args["goal"], "items": items}
-            self._validate_bindings(draft, model_owned=True)
-            validate_task_plan_draft(draft)
+            draft, identities = self.materialize_arguments(args)
             self.kernel.accept_route_ticket(session.session_id, request, admission.ticket, now_ms=self.now_ms())
             work = next(w for w in session.pending_work() if w.route_ticket_id == admission.ticket.route_ticket_id)
             evidence.update(state="UNREVIEWED", candidate_hash=_hash(draft), explanation=args["explanation"],
@@ -235,11 +257,12 @@ class ProjectTaskPlanProposalService:
             self._write(request.request_id, evidence)
 
     def _validate_bindings(self, draft, *, model_owned=False):
-        allowed = ({(r["capability_id"], r["revision"]) for r in self._catalog()}
-            & {(r["capability_id"], r["revision"]) for r in self.catalog})
-        for item in draft["items"]:
-            binding = item.get("skill_binding")
-            if binding and (binding["capability_id"], binding["revision"]) not in allowed:
+        requested = {(b["capability_id"], b["revision"]) for item in draft["items"]
+                     if (b := item.get("skill_binding"))}
+        if requested:
+            allowed = ({(r["capability_id"], r["revision"]) for r in self.approved_choices()}
+                       & {(r["capability_id"], r["revision"]) for r in self.catalog})
+            if not requested <= allowed:
                 raise TaskPlanError("B3_SKILL_NOT_IN_APPROVED_CATALOG")
         if model_owned:
             existing = [r["completion"] for r in ([self.baseline["goal"], *self.baseline["items"]] if self.baseline else [])]
@@ -257,9 +280,7 @@ class ProjectTaskPlanProposalService:
             if session.cancellation_event.is_set() or work.status != "PENDING":
                 raise TaskPlanError("B3_CANDIDATE_NOT_REVIEWABLE")
             if reviewed_hash != _hash(draft): raise TaskPlanError("B3_REVIEWED_DRAFT_CHANGED")
-            metadata = set(self.template) - {"goal", "items"}
-            if any(draft.get(k) != self.template[k] for k in metadata) or set(draft) != set(self.template):
-                raise TaskPlanError("B3_DRAFT_IDENTITY_CHANGED")
+            self._check_identity(draft)
             validate_task_plan_draft(draft)
             self._validate_bindings(draft)
             plan = self.service.save(draft, expected_revision=self.template["revision"],

@@ -108,7 +108,7 @@ def test_current_foreground_pyautogui_truthfully_supports_entire_dnf_action_fami
     assert spec["supports_scroll"] is True
     assert spec["supports_text"] is True
     assert spec["supports_hotkey"] is True
-    assert set(spec["supported_actions"]) == set(BROAD_DESKTOP_ACTIONS)
+    assert set(spec["supported_actions"]) == set(BROAD_DESKTOP_ACTIONS) | {"mouse_move_relative"}
 
     transport = OutputTransportResource(
         transport_id="output_transport",

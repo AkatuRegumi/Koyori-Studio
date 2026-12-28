@@ -236,9 +236,10 @@ def test_two_rearmed_events_in_one_canonical_run(owner, tmp_path, monkeypatch, c
     def visible(_count):
         nonlocal observed
         if "q" in ports.held:
-            return ("ack",)
+            # Acknowledgment does not clear the still-visible trigger.
+            return ("a", "ack")
         observed += 1
-        return ("a",) if observed <= 4 or observed >= 7 else ()
+        return ("a",) if observed <= 7 or observed >= 10 else ()
 
     pixels = PanelPixels(visible)
     services = recording_services(keys, pixels)

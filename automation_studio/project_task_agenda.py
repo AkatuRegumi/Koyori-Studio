@@ -155,6 +155,7 @@ class ProjectTaskAgenda:
         self.manual_confirmation_items = {}
         self._reconcile_retries = {}
         self.reconciliation_log = []
+        self._reported_outcomes = {}
         self._restore_history()
 
     def _history_identity(self):
@@ -310,7 +311,7 @@ class ProjectTaskAgenda:
             raise TaskPlanError("B2_HISTORY_FINGERPRINT_MISMATCH")
         d = json.loads(raw)
         identity = self._history_identity()
-        if (not isinstance(d, dict) or set(d) != {*identity, "schema", "revision", "records"} or d["schema"] != HISTORY_SCHEMA
+        if (not isinstance(d, dict) or set(d) - {"reconciliation"} != {*identity, "schema", "revision", "records"} or d["schema"] != HISTORY_SCHEMA
                 or any(d.get(k) != v for k, v in identity.items())
                 or type(d["plan_revision"]) is not int or entry.ownership != "internal"
                 or entry.authority != HISTORY_SCHEMA or entry.asset_kind != "task.completion_history"
@@ -326,6 +327,13 @@ class ProjectTaskAgenda:
             if any(dep not in seen for dep in item["dependencies"]):
                 raise TaskPlanError("B2_HISTORY_DEPENDENCY_EVIDENCE_MISSING")
             seen.add(record["item_id"])
+        reports = d.get("reconciliation", {})
+        if (not isinstance(reports, dict)
+                or not reports.keys() <= {i["item_id"] for i in self.definition["items"] if i["kind"] == "SUBTASK"}
+                or any(value not in (FACT_HISTORICAL_VERIFIED_RETAINED, FACT_WORLD_STATE_REGRESSED,
+                    FACT_UNCERTAIN_ACTION_MANUAL_CONFIRM, FACT_UNCERTAIN_ACTION_RETRY_ALLOWED,
+                    FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED) for value in reports.values())):
+            raise TaskPlanError("B2_HISTORY_RECONCILIATION_INVALID")
         return d
 
     def _restore_history(self):
@@ -334,6 +342,7 @@ class ProjectTaskAgenda:
             data = self._read_history(index)
             self._history_revision = data["revision"]
             self._history_records = data["records"]
+            self._reported_outcomes = data.get("reconciliation", {})
             # Validate all records before applying any historical completion.
             for record in self._history_records:
                 item_id = record["item_id"]
@@ -354,19 +363,40 @@ class ProjectTaskAgenda:
             self.history_status, self.history_reason = "UNAVAILABLE", self._history_error
             self.details["history"] = {"reason": self._history_error}
 
-    def _persist_completion(self, record):
-        self._validate_completion_record(record)
+    def _history_for_update(self):
         index = self.plan_service.index.load().index
         if self.plan_service.load("task.plan." + self.definition["plan_id"]).payload["content_hash"] != self.definition["content_hash"]:
             raise TaskPlanError("B2_PLAN_SELECTION_OR_REVISION_CHANGED_RELOAD_REQUIRED")
         data = self._read_history(index)
         if data["revision"] != self._history_revision: raise TaskPlanError("B2_HISTORY_REVISION_CONFLICT_RELOAD_REQUIRED")
+        return index, data
+
+    def _report_reconciliation(self, outcomes):
+        # Display facts only. Never restore a session, retry allowance or an EC3 completion from them.
+        if all(self._reported_outcomes.get(key) == value for key, value in outcomes.items()):
+            return
+        index, data = self._history_for_update()
+        data["reconciliation"] = {**self._reported_outcomes, **outcomes}
+        self._publish_history(index, data)
+
+    def _persist_completion(self, record):
+        self._validate_completion_record(record)
+        index, data = self._history_for_update()
         existing = next((r for r in data["records"] if r["item_id"] == record["item_id"]), None)
         if existing is not None:
             if existing["resolution_ref"] != record["resolution_ref"]:
                 raise TaskPlanError("B2_ITEM_ALREADY_HISTORICALLY_COMPLETED")
             return existing
-        data.update(revision=data["revision"] + 1, records=[*data["records"], record])
+        data["records"].append(record)
+        data.get("reconciliation", {}).pop(record["item_id"], None)
+        if record["evidence"].get("reconciliation_outcome") == FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED:
+            data.setdefault("reconciliation", {})[record["item_id"]] = FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED
+        self._publish_history(index, data)
+        self.history_status, self.history_reason = "SAVED", "B2_COMPLETION_EVIDENCE_DURABLY_COMMITTED"
+        return record
+
+    def _publish_history(self, index, data):
+        data["revision"] += 1
         relative = Path("task_plans") / self.definition["plan_id"] / "completion_history" / self.definition["content_hash"][7:] / f"r{data['revision']}-{uuid4().hex}.json"
         target = self.plan_service.manifest.project_root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -382,8 +412,7 @@ class ProjectTaskAgenda:
         self.plan_service.index.compare_and_swap_write(replace(index, index_revision=index.index_revision + 1,
             assets=tuple(a for a in index.assets if a.asset_id != entry.asset_id) + (entry,)), expected_revision=index.index_revision)
         self._history_revision, self._history_records = data["revision"], data["records"]
-        self.history_status, self.history_reason = "SAVED", "B2_COMPLETION_EVIDENCE_DURABLY_COMMITTED"
-        return record
+        self._reported_outcomes = data.get("reconciliation", {})
 
     def _current(self):
         if self._history_error: raise TaskPlanError(self._history_error)
@@ -443,6 +472,7 @@ class ProjectTaskAgenda:
             # Preserve the original immutable historical archive in Project Asset Index;
             # validate the fresh repair evidence and restore live EC3 completion for this session.
             self._validate_completion_record(record)
+            self._report_reconciliation({item_id: FACT_HISTORICAL_VERIFIED_RETAINED})
             if self.agenda.items[item_id].state != "COMPLETED":
                 if self.agenda.items[item_id].wait_ref:
                     self.ec3.clear_wait(self.agenda.agenda_id, item_id, wait_ref=self.agenda.items[item_id].wait_ref, resolution_ref=ref)
@@ -902,6 +932,8 @@ class ProjectTaskAgenda:
                 "observed_at_ms": timing.get("observed_at_ms"),
             }
             self.reconciliation_log.append(summary)
+            self._report_reconciliation({**dict.fromkeys(retained_items, FACT_HISTORICAL_VERIFIED_RETAINED),
+                                         **dict.fromkeys(regressed_items, FACT_WORLD_STATE_REGRESSED)})
             return summary
 
     def reconcile_uncertain_action(self, item_id, *, session_snapshot, episode, host=None):
@@ -957,6 +989,7 @@ class ProjectTaskAgenda:
                        if isinstance(truth_obj, dict) else {}),
                 }
                 self.reconciliation_log.append(rec)
+                self._report_reconciliation({item_id: rec["outcome"]})
             return rec
 
         if not run_id or raw_receipt.get("runner_started") is not True:
@@ -1076,6 +1109,7 @@ class ProjectTaskAgenda:
                 "effect_classification": "UNKNOWN",
             }
             self.reconciliation_log.append(rec)
+            self._report_reconciliation({item_id: rec["outcome"]})
         return rec
 
     def build_practice_handoff(
@@ -1599,7 +1633,7 @@ class ProjectTaskAgenda:
             "projection": self.task_status_projection(),
         }
 
-    def task_status_projection(self, *, registry=None, practice_session=None):
+    def task_status_projection(self, *, registry=None, practice_session=None, historical_report=False):
         """Read-only, path-free unified task status projection shared by Home, MCP, and Companion."""
         with self.kernel.transition_lock:
             try:
@@ -1617,6 +1651,9 @@ class ProjectTaskAgenda:
             last_effect_state = ""
             last_run_id = ""
             cleanup_confirmed = None
+            reports = self._reported_outcomes if historical_report else {}
+            regressed = self.regressed_items | {k for k, v in reports.items() if v == FACT_WORLD_STATE_REGRESSED}
+            manual = bool(self.manual_confirmation_items) or FACT_UNCERTAIN_ACTION_MANUAL_CONFIRM in reports.values()
 
             reg_repo = registry or self.registry_repository
             reg_entries = None
@@ -1639,7 +1676,7 @@ class ProjectTaskAgenda:
                 ev = detail.get("evidence") if isinstance(detail.get("evidence"), dict) else {}
                 kind = item["completion"]["kind"]
                 binding = deepcopy(item["skill_binding"]) if item.get("skill_binding") else None
-                if agenda_item.state == "COMPLETED":
+                if agenda_item.state == "COMPLETED" and item_id not in regressed:
                     rec_receipt = ev.get("canonical_receipt") if isinstance(ev.get("canonical_receipt"), dict) else None
                     rec_post = ev.get("postcondition_verification") if isinstance(ev.get("postcondition_verification"), dict) else None
                     eff = (
@@ -1663,19 +1700,20 @@ class ProjectTaskAgenda:
                 else:
                     blocked_by = [
                         dep for dep in item["dependencies"]
-                        if dep in self.agenda.items and self.agenda.items[dep].state != "COMPLETED"
+                        if dep in regressed or (dep in self.agenda.items and self.agenda.items[dep].state != "COMPLETED")
                     ]
                     row = {
                         "item_id": item_id,
                         "title": bounded_failure_summary_text(item["title"]),
-                        "state": agenda_item.state,
+                        "state": "REGRESSED" if item_id in regressed else agenda_item.state,
                         "completion_kind": kind,
                         "dependencies": list(item["dependencies"]),
                         "blocked_by": blocked_by,
                         **({"skill_binding": binding} if binding else {}),
                     }
                     remaining_subtasks.append(row)
-                    if current_item is None and agenda_item.state in {"IN_PROGRESS", "WAITING", "READY"}:
+                    if current_item is None and not blocked_by and (
+                            item_id in regressed or agenda_item.state in {"IN_PROGRESS", "WAITING", "READY"}):
                         current_item = dict(row)
                     reason_text = bounded_failure_summary_text(detail.get("reason", ""))
                     if reason_text and not stop_reason:
@@ -1738,8 +1776,15 @@ class ProjectTaskAgenda:
                     stop_reason = "B2_WAITING_MANUAL_REVIEW"
 
             reconciliation_state = ""
-            if self.manual_confirmation_items:
+            if manual:
                 reconciliation_state = FACT_UNCERTAIN_ACTION_MANUAL_CONFIRM
+                last_effect_state = "UNKNOWN"
+            elif regressed:
+                reconciliation_state = FACT_WORLD_STATE_REGRESSED
+            elif reports:
+                reconciliation_state = next((r for r in (FACT_UNCERTAIN_ACTION_RETRY_ALLOWED,
+                    FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED, FACT_HISTORICAL_VERIFIED_RETAINED)
+                    if r in reports.values()), "")
             elif self.reconciliation_log:
                 last_rec = self.reconciliation_log[-1]
                 if last_rec.get("kind") == "uncertain_action_reconciliation":
@@ -1767,12 +1812,12 @@ class ProjectTaskAgenda:
                 "stop_reason": stop_reason,
                 "last_effect_state": last_effect_state,
                 "last_run_id": last_run_id,
-                "cleanup_confirmed": cleanup_confirmed,
+                "cleanup_confirmed": None if manual and historical_report else cleanup_confirmed,
                 "missing_capabilities": missing_capabilities,
                 "missing_evidence": missing_evidence,
                 "retained_verified_items": [v["item_id"] for v in verified_subtasks],
-                "regressed_items": sorted(self.regressed_items),
-                "manual_confirmation_required": bool(self.manual_confirmation_items),
+                "regressed_items": sorted(regressed),
+                "manual_confirmation_required": manual,
                 "reconciliation_state": reconciliation_state,
             }
 
@@ -1811,7 +1856,7 @@ def read_active_project_task_summary(state_dir, *, registry=None, practice_sessi
         if service.selected() is None:
             return {"available": False, "read_only": True, "execution_authority": False, "reason": "NO_SELECTED_TASK_PLAN"}
         agenda = ProjectTaskAgenda(service, registry_repository=registry)
-        return agenda.task_status_projection(registry=registry, practice_session=practice_session)
+        return agenda.task_status_projection(registry=registry, practice_session=practice_session, historical_report=True)
     except (OSError, ValueError, RuntimeError) as exc:
         return {
             "available": False,

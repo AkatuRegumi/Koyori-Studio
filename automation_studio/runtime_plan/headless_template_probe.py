@@ -97,7 +97,8 @@ def _frame_to_bgr(frame: FrameSnapshot, np: Any, cv2: Any) -> tuple[Any | None, 
         return None, "invalid frame size"
     data = frame.data or b""
     fmt = str(frame.pixel_format or "bgra8").lower()
-    fmt = {"rgb": "rgb8", "bgr": "bgr8", "rgba": "rgba8", "bgra": "bgra8", "gray": "gray8"}.get(fmt, fmt)
+    fmt = {"rgb": "rgb8", "bgr": "bgr8", "rgba": "rgba8", "bgra": "bgra8", "gray": "gray8",
+           "rgb24": "rgb8", "bgr24": "bgr8", "rgba32": "rgba8", "bgra32": "bgra8"}.get(fmt, fmt)
     channels = {"bgra8": 4, "rgba8": 4, "bgr8": 3, "rgb8": 3, "gray8": 1}.get(fmt)
     if channels is None:
         return None, f"unsupported pixel_format={frame.pixel_format}"
@@ -107,7 +108,9 @@ def _frame_to_bgr(frame: FrameSnapshot, np: Any, cv2: Any) -> tuple[Any | None, 
     required = stride * height
     if len(data) < required:
         return None, f"frame data too small: got={len(data)} required={required}"
-    packed = b"".join(data[y*stride:y*stride+width*channels] for y in range(height))
+    packed = data[:required] if stride == width * channels else b"".join(
+        data[y*stride:y*stride+width*channels] for y in range(height)
+    )
     arr = np.frombuffer(packed, dtype=np.uint8).reshape((height, width, channels)) if channels > 1 else np.frombuffer(packed, dtype=np.uint8).reshape((height, width))
     if fmt == "bgra8":
         return cv2.cvtColor(arr, cv2.COLOR_BGRA2BGR), ""

@@ -1,9 +1,6 @@
-# Koyori Core Desktop & Runtime Environment (Apache-2.0 / MIT / BSD / HPND + PySide6 LGPL-3.0)
-# Supported interpreter: CPython 3.11.x (Windows 10/11 x64)
-# Install via setup_environment.bat into project-local .venv.
-#
-# Note: Optional input backends (PyAutoGUI / pynput) live in requirements_input_optional.txt
-# so the default core install remains free of GPL/AGPL packages.
+# Koyori core desktop and runtime. Optional input backends live in requirements_input_optional.txt.
+# Supported interpreter: CPython 3.11.x
+# Install only into the project-local .venv through setup_environment.bat.
 
 PySide6==6.11.1
 mss==10.1.0
@@ -11,8 +8,10 @@ windows-capture==2.0.0
 numpy==1.24.4
 opencv-python==4.8.0.76
 Pillow==10.0.0
+onnxruntime==1.26.0
 pytest==8.3.5
 pytest-xdist==3.6.1
+# Caller-owned JSON Schema validation, including external Typed Edit workers.
 jsonschema==4.26.0
 SpoutGL==0.1.2; sys_platform == "win32"
 websockets==16.1.1

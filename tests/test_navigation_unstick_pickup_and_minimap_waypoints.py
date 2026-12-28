@@ -20,7 +20,7 @@ from automation_studio.runtime_plan.diagnostics import RuntimePlanCompileError
 from automation_studio.temporal_scene_state import (
     TemporalSceneStateProfile, TemporalSceneStateTracker, directional_target_candidates,
 )
-from tests.test_continuous_differential_motion_control import _source_id
+from tests.support.observation_fixtures import _source_id
 from tests.test_continuous_move_to_2d import planar_plan
 from tests.test_n1_minimap_multiroom_navigation import _minimap_profile_value
 from tests.test_random_target_moveto_acceptance import PaintedProduct, app  # noqa: F401

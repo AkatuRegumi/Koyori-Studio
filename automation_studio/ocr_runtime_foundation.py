@@ -10,6 +10,7 @@ import time
 from automation_studio.blueprint_v2 import make_ocr_runtime_foundation_demo_project
 from automation_studio.nodes import default_registry
 from automation_studio.runtime_plan import compile_blueprint_v2_to_runtime_plan
+from automation_studio.runtime_plan.compiler import RuntimePlanCompileError
 from automation_studio.runtime_plan.ocr_runtime import (
     OCR_BACKEND_REQUEST_SCHEMA,
     OCR_BACKEND_RESULT_SCHEMA,
@@ -96,7 +97,7 @@ def run_ocr_runtime_foundation_matrix() -> OCRFoundationResult:
             spec.runtime is not None
             and spec.runtime.op == OCR_RUNTIME_OP
             and input_ports.get("region") is not None
-            and input_ports["region"].required is True
+            and not input_ports["region"].required  # Conditional on active_target_client.
             and {"result", "text", "confidence", "lines", "words", "boxes"}.issubset(output_ports)
             and "ocr_runtime_foundation_v0_1" in spec.capabilities
         ),
@@ -134,19 +135,23 @@ def run_ocr_runtime_foundation_matrix() -> OCRFoundationResult:
 
     missing_region = _project()
     missing_region.edges = [edge for edge in missing_region.edges if not (edge.dst_node == "ocr_read" and edge.dst_port == "region")]
-    missing_run = run_minimal_runtime_plan(_plan(missing_region), ocr_runtime_enabled=True, ocr_executor=_success_backend)
+    try:
+        _plan(missing_region)
+    except RuntimePlanCompileError as exc:
+        missing_error = exc.diagnostics[0].code
+    else:
+        missing_error = ""
     invalid_region = _project()
     invalid_region.node_map()["ocr_region"].params["width"] = 0
     invalid_run = run_minimal_runtime_plan(_plan(invalid_region), ocr_runtime_enabled=True, ocr_executor=_success_backend)
     scenarios.append(OCRFoundationScenario(
         "explicit_region_required",
         bool(
-            not missing_run.ok
-            and missing_run.error == "OCR_RUNTIME_REGION_REQUIRED: ocr_read"
+            missing_error == "OCR_RUNTIME_REGION_REQUIRED"
             and not invalid_run.ok
             and invalid_run.error == "OCR_RUNTIME_REGION_INVALID: ocr_read"
         ),
-        detail=f"missing={missing_run.error}; invalid={invalid_run.error}",
+        detail=f"missing={missing_error}; invalid={invalid_run.error}",
     ))
 
     run = run_minimal_runtime_plan(plan, ocr_runtime_enabled=True, ocr_executor=_success_backend)

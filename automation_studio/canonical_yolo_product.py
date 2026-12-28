@@ -73,6 +73,7 @@ def materialize_canonical_yolo_product(
         return None
 
     models = {}
+    backends_by_node = {}
     resolved_models = {}
     for request in requests:
         model = request.model
@@ -85,24 +86,36 @@ def materialize_canonical_yolo_product(
                     compiled.project, {"model_resource_id": model_id},
                     source_blueprint_path=source_blueprint_path,
                 )
-                resolved_models[key] = {"path": str(artifact.artifact_path), "device": artifact.device}
+                resolved_models[key] = {
+                    "path": str(artifact.artifact_path), "device": artifact.device,
+                    "backend_id": artifact.backend_id, "sha256": artifact.artifact_sha256,
+                    "class_names": artifact.class_names, "labels": [],
+                }
             else:
                 resolved_models[key] = {"path": str(_local_model_path(source_blueprint_path, model_path))}
         models[request.node_id] = {**model, **resolved_models[key]}
+        backend = request.backend_id
+        if model_id:
+            approved_backend = resolved_models[key]["backend_id"]
+            if backend not in {"auto", "host", approved_backend}:
+                raise ValueError("CANONICAL_YOLO_APPROVED_BACKEND_MISMATCH")
+            backend = approved_backend
+        backends_by_node[request.node_id] = backend
 
-    backends = tuple(dict.fromkeys(request.backend_id for request in requests))
+    backends = tuple(dict.fromkeys(backends_by_node.values()))
     capture = None
     registry = None
     if existing_executor is None:
         registry = backend_registry or YOLOBackendRegistry()
-        for backend_id in backends:
-            adapter, status = registry.resolve(backend_id)
+        for node_id, backend_id in backends_by_node.items():
+            adapter, status = registry.resolve(backend_id, model_path=models[node_id]["path"])
             if adapter is None or not status.available:
                 raise ValueError(f"CANONICAL_YOLO_BACKEND_UNAVAILABLE: {backend_id}: {status.detail}")
+            backends_by_node[node_id] = status.backend_id
         capture = CanonicalVisionCapture(compiled, services, capture_provider=capture_provider)
 
     def execute(request, node, runtime_plan):
-        request = replace(request, model=models[request.node_id])
+        request = replace(request, model=models[request.node_id], backend_id=backends_by_node[request.node_id])
         if existing_executor is not None:
             return existing_executor(request, node, runtime_plan)
 
@@ -117,8 +130,10 @@ def materialize_canonical_yolo_product(
         if not fresh_wgc_sample and frame.captured_at_monotonic < started:
             raise ValueError("CANONICAL_YOLO_STALE_CAPTURE")
         x, y = frame.region[:2] if frame.region is not None else (0, 0)
+        raw_frame = request.backend_id == "onnx_yolo"
         image = YOLOImageFrame(
-            png_bytes=frame_snapshot_to_png_bytes(frame),
+            png_bytes=b"" if raw_frame else frame_snapshot_to_png_bytes(frame),
+            snapshot=frame if raw_frame else None,
             width=frame.width, height=frame.height,
             frame_id=str(frame.frame_id), coordinate_space=frame.coordinate_space,
             origin_x=x, origin_y=y,

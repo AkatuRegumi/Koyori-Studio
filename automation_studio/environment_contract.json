@@ -14,7 +14,7 @@
     "verifier": "tools/bootstrap_environment.py"
   },
   "core": {
-    "requirements": "requirements.txt",
+    "requirements": "tools/requirements_stdlib.txt",
     "stdlib_only": true
   },
   "capture": {
@@ -25,22 +25,26 @@
       "windows-capture==2.0.0",
       "numpy==1.24.4",
       "opencv-python==4.8.0.76",
-      "Pillow==10.0.0",
-      "PyAutoGUI==0.9.54"
+      "Pillow==10.0.0"
     ]
   },
   "training": {
     "environment": ".venv-training",
     "requirements": "requirements_training.txt",
     "exact_pins_required": true,
-    "setup": "setup_layer5h_ultralytics_training_env_keep_open.bat",
+    "setup": "scripts/setup_layer5h_ultralytics_training_env_keep_open.bat",
     "torch_wheel_index_is_explicit_runtime_choice": true
   },
   "ocr": {
     "baseline_required": false,
     "setup": "setup_ocr_environment.bat",
-    "python_optional_packages": ["rapidocr", "onnxruntime"],
-    "external_optional_components": ["tesseract", "project-local tessdata"],
+    "python_optional_packages": [
+      "rapidocr"
+    ],
+    "external_optional_components": [
+      "tesseract",
+      "project-local tessdata"
+    ],
     "product_environment_authority": false,
     "note": "OCR host packages remain optional plugin dependencies and are not required to reproduce the sealed core/product regression baseline."
   },

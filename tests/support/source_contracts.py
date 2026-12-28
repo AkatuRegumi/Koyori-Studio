@@ -4,6 +4,17 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Iterator
+from pathlib import Path
+
+
+def runner_sources() -> tuple[Path, ...]:
+    """The entry point and every private part of the unique Runner."""
+    package = Path(__file__).resolve().parents[2] / "automation_studio" / "runtime_plan"
+    return (package / "runner.py", *sorted(package.glob("_runner_*.py")))
+
+
+def runner_source_text() -> str:
+    return "\n".join(path.read_text(encoding="utf-8") for path in runner_sources())
 
 
 def qualified_name(node: ast.AST) -> str:

@@ -36,6 +36,7 @@ from .yolo_backend_registry import (
     YOLOImageFrame,
     YOLOBackendStatus,
     YOLOBackendAdapter,
+    OnnxRuntimeYOLOAdapter,
     UltralyticsYOLOAdapter,
     YOLOBackendRegistry,
 )
@@ -69,6 +70,7 @@ __all__ = [
     "YOLOImageFrame",
     "YOLOBackendStatus",
     "YOLOBackendAdapter",
+    "OnnxRuntimeYOLOAdapter",
     "UltralyticsYOLOAdapter",
     "YOLOBackendRegistry",
 ]

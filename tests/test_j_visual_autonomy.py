@@ -30,7 +30,7 @@ from tests.test_stepwise_visual import (
 
 @pytest.mark.parametrize("text,expected", [("1 / 3", 2), ("3／3", 0), ("4/3", None), ("? / 3", None)])
 def test_accepted_ocr_counter(text, expected, monkeypatch):
-    from tests import test_koyori_backend_bc3_ocr_unified_perception_adapter as ocr
+    from tests.support import observation_fixtures as ocr
 
     profile = ocr._profile_payload()
     profile["observers"][0]["params"].update(match_mode="non_empty", expected_text="")

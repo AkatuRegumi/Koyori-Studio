@@ -550,9 +550,10 @@ def test_a2_explicit_zero_thresholds_preserved_through_param_spec_save_reopen_co
     tpl_png = tmp_path / "tiny_tpl.png"
     img = np.zeros((16, 16, 3), dtype=np.uint8)
     img[4:12, 4:12] = 200
+    img[5:7, 5:7] = 70  # Flat templates are rejected before threshold evaluation.
     cv2.imwrite(str(tpl_png), img[4:12, 4:12])
     raw_bgra = np.zeros((16, 16, 4), dtype=np.uint8)
-    raw_bgra[4:12, 4:12, :3] = 200
+    raw_bgra[:, :, :3] = img
     raw_bgra[:, :, 3] = 255
     frame = FrameSnapshot(
         width=16,

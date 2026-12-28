@@ -142,12 +142,18 @@ def new_task_plan(project_id):
         "items": [], "author": "USER", "approval": "DRAFT", "saved_at_ms": 0, "content_hash": ""}
 
 
+def _normalized_definition(d):
+    for row in (d["goal"], *d["items"]):
+        row["completion"] = normalize_completion(row["completion"])
+    d["content_hash"] = _hash({k: v for k, v in d.items() if k != "content_hash"})
+    return TaskPlanDefinition.from_dict(d)
+
+
 def validate_task_plan_draft(draft):
     """Apply the same definition contract before a candidate has a saved revision."""
     d = json.loads(_json(draft))
     d.update(revision=max(1, d["revision"]), saved_at_ms=max(1, d["saved_at_ms"]))
-    d["content_hash"] = _hash({k: v for k, v in d.items() if k != "content_hash"})
-    TaskPlanDefinition.from_dict(d)
+    _normalized_definition(d)
 
 
 class ProjectTaskPlanService:
@@ -182,6 +188,25 @@ class ProjectTaskPlanService:
         asset_id = state.selections.get(ROLE_TASK_PLAN)
         return self.load(asset_id) if asset_id else None
 
+    def matching_plan(self, instruction):
+        """An empty request explicitly opens the selected plan."""
+        query = instruction.strip().casefold()
+        if not query:
+            return self.selected()
+        matches = []
+        for asset in self.plans():
+            plan = self.load(asset.asset_id)
+            data = plan.payload
+            title = data["goal"]["title"].casefold()
+            if title == query:
+                return plan
+            if (title in query or query in title or query in data["goal"]["description"].casefold()
+                    or any(query in row["title"].casefold() for row in data["items"])):
+                matches.append(plan)
+        if len(matches) > 1:
+            raise TaskPlanError("匹配到多个项目计划，请输入完整计划名。")
+        return matches[0] if matches else None
+
     def select(self, asset_id, *, expected_context_revision):
         self.load(asset_id)
         return self.context.set_selection(ROLE_TASK_PLAN, asset_id, expected_revision=expected_context_revision)
@@ -199,11 +224,7 @@ class ProjectTaskPlanService:
                 or d["revision"] != expected_revision or d["content_hash"] != expected_content_hash):
             raise TaskPlanError("TASK_PLAN_REVISION_CONFLICT")
         d.update(revision=expected_revision + 1, saved_at_ms=int(time.time() * 1000))
-        d["goal"]["completion"] = normalize_completion(d["goal"]["completion"])
-        for item in d["items"]:
-            item["completion"] = normalize_completion(item["completion"])
-        d["content_hash"] = _hash({k:v for k,v in d.items() if k != "content_hash"})
-        plan = TaskPlanDefinition.from_dict(d)
+        plan = _normalized_definition(d)
         raw = (plan.payload_json + "\n").encode("utf-8")
         # Unique immutable file: failed index CAS cannot overwrite a published revision.
         relative = Path("task_plans") / d["plan_id"] / f"r{d['revision']}-{uuid4().hex}.json"

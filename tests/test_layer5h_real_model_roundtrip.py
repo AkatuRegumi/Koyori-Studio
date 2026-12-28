@@ -99,9 +99,17 @@ def test_isolated_inference_rejects_changed_model_before_worker(tmp_path: Path, 
     assert "model_hash_mismatch" in result.detail
 
 
-def test_model_prelabeling_default_uses_isolated_worker_source() -> None:
+def test_model_prelabeling_default_uses_isolated_worker_source(tmp_path: Path) -> None:
+    from automation_studio.model_prelabeling import ModelPrelabelingSession
+    from automation_studio.runtime_adapters import OnnxRuntimeYOLOAdapter
+    from tests.test_layer5e_yolo_prelabeling import _make_session
+
+    store, _, model_path, model_id, _ = _make_session(tmp_path)
+    registry = ModelPrelabelingSession(store.root, model_path, model_id).backend_registry
+    assert registry.backend_ids() == ["onnx_yolo", "ultralytics"]
+    assert isinstance(registry.resolve("ultralytics")[0], IsolatedUltralyticsYOLOAdapter)
+    assert isinstance(registry.resolve("onnx_yolo")[0], OnnxRuntimeYOLOAdapter)
     source = (Path(__file__).resolve().parents[1] / "automation_studio" / "model_prelabeling.py").read_text(encoding="utf-8")
-    assert "YOLOBackendRegistry([IsolatedUltralyticsYOLOAdapter()])" in source
     assert '"sha256": model.artifact_sha256' in source
 
 

@@ -30,6 +30,7 @@ APPROVED_MODEL_RUNTIME_CONTRACT = "approved_model_resource_readonly_runtime_admi
 APPROVED_RGB_LINEAR_ARTIFACT_KIND = "approved_rgb_linear_classifier_artifact_v0_1"
 APPROVED_RGB_LINEAR_MODEL_SCHEMA = "approved_rgb_linear_classifier_model_v0_1"
 YOLO_LOCAL_ARTIFACT_KIND = "yolo_local_artifact_v0_1"
+APPROVED_YOLO_BACKENDS = ("ultralytics", "onnx_yolo")
 APPROVED_YOLO_RUNTIME_CONTRACT = "approved_modelresource_persistent_isolated_yolo_observer_detectionbus_evidence_only_v0_1"
 APPROVED_YOLO_STACK_RUNTIME_CONTRACT = (
     "approved_modelresource_multi_binding_persistent_isolated_yolo_observer_stack_"
@@ -114,6 +115,18 @@ def _require_yolo_health(model: "LoadedYoloArtifact") -> None:
 
 
 def _start_persistent_yolo_session(factory: Callable[..., Any], model: "LoadedYoloArtifact") -> Any:
+    if model.backend_id == "onnx_yolo":
+        from automation_studio.device_health_admission import DeviceHealthAdmissionError
+        from automation_studio.runtime_adapters.yolo_backend_registry import OnnxRuntimeYOLOAdapter
+        try:
+            return OnnxRuntimeYOLOAdapter.open_session(
+                model.artifact_path, device=model.device, sha256=model.artifact_sha256,
+                class_names=model.class_names,
+            )
+        except DeviceHealthAdmissionError as exc:
+            raise ApprovedModelRuntimeError(exc.code, str(exc)) from exc
+        except (ImportError, OSError, ValueError) as exc:
+            raise ApprovedModelRuntimeError(MODEL_RUNTIME_YOLO_WORKER_START_FAILED, str(exc)) from exc
     _require_yolo_health(model)
     try:
         return factory(
@@ -266,6 +279,7 @@ class LoadedYoloArtifact:
     backend_id: str
     device: str
     class_map: dict[int, int]
+    class_names: tuple[str, ...] = ()
 
 
 @dataclass
@@ -337,7 +351,7 @@ class ApprovedYoloModelRuntime:
             "detection_count": int(self.detection_count),
             "observer_diagnostics": dict(self.last_observer_diagnostics),
             "loaded_once_before_runner": session_summary.get("model_load_count") == 1,
-            "persistent_isolated_worker": True,
+            "persistent_isolated_worker": self.model.backend_id == "ultralytics",
             "process_start_count": int(session_summary.get("process_start_count", 0) or 0),
             "model_load_count": int(session_summary.get("model_load_count", 0) or 0),
             "request_count": int(session_summary.get("request_count", 0) or 0),
@@ -866,7 +880,7 @@ class ApprovedYoloModelStackRuntime:
             "all_worker_hashes_reverified": all(
                 bool(item.get("worker_reverified_model_hash", False)) for item in summaries
             ) if summaries else False,
-            "persistent_isolated_worker": True,
+            "persistent_isolated_worker": all(m.backend_id == "ultralytics" for m in self.models_by_observer.values()),
             "runtime_registry_frozen": True,
             "model_output_direct_action": False,
             "real_input": False,
@@ -929,15 +943,28 @@ def _load_yolo_artifact(
         "kind", "path", "sha256", "backend_id", "device", "class_map",
         "dataset_snapshot_id", "dataset_snapshot_hash", "training_job_id",
     }
+    backend_id = str(descriptor.get("backend_id", "ultralytics") or "ultralytics").strip().lower()
+    if backend_id not in APPROVED_YOLO_BACKENDS:
+        raise ApprovedModelRuntimeError(MODEL_RUNTIME_BACKEND_UNSUPPORTED, backend_id)
+    device = str(descriptor.get("device", "auto") or "auto")
+    class_names = ()
+    if backend_id == "onnx_yolo":
+        from automation_studio.runtime_adapters.yolo_backend_registry import OnnxRuntimeYOLOAdapter
+        allowed.add("class_names")
+        if Path(str(descriptor.get("path", ""))).suffix.lower() != ".onnx":
+            raise ApprovedModelRuntimeError(MODEL_RUNTIME_ARTIFACT_DESCRIPTOR_INVALID, "ONNX_YOLO_LOCAL_ONNX_REQUIRED")
+        device = "cpu" if device == "auto" else device
+        if "class_names" in descriptor:
+            try:
+                class_names = OnnxRuntimeYOLOAdapter.class_names(descriptor["class_names"])
+            except ValueError as exc:
+                raise ApprovedModelRuntimeError(MODEL_RUNTIME_CLASS_MAP_INVALID, str(exc)) from exc
     extra = sorted(set(descriptor) - allowed)
     if extra:
         raise ApprovedModelRuntimeError(
             MODEL_RUNTIME_ARTIFACT_DESCRIPTOR_INVALID,
             f"artifact_descriptor contains unsupported fields: {extra}",
         )
-    backend_id = str(descriptor.get("backend_id", "ultralytics") or "ultralytics").strip().lower()
-    if backend_id != "ultralytics":
-        raise ApprovedModelRuntimeError(MODEL_RUNTIME_BACKEND_UNSUPPORTED, backend_id)
     expected_hash = _normalized_sha256(descriptor.get("sha256"))
     artifact_path = _safe_artifact_path(source_blueprint_path, str(descriptor.get("path", "") or ""))
     actual_hash = _sha256(artifact_path)
@@ -967,8 +994,9 @@ def _load_yolo_artifact(
         artifact_path=artifact_path,
         artifact_sha256=actual_hash,
         backend_id=backend_id,
-        device=str(descriptor.get("device", "auto") or "auto"),
+        device=device,
         class_map=class_map,
+        class_names=class_names,
     )
 
 

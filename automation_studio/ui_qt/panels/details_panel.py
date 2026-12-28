@@ -2441,7 +2441,7 @@ class DetailsPanel(QWidget):
         elif result.get("path_state") == "missing":
             headline = "模型文件不存在"
         else:
-            headline = "宿主 YOLO 后端不可用"
+            headline = "请检查所选的本地模型格式、推理后端与可用设备"
         lines = [
             headline,
             f"路径: {result.get('resolved_path') or '-'}",
@@ -2492,17 +2492,17 @@ class DetailsPanel(QWidget):
             file_filter="YOLO Models (*.pt *.onnx *.engine *.torchscript *.tflite *.pb *.yaml *.yml);;All Files (*.*)",
         )
 
-        self._resource_yolo_backend_edit = self._combo_with_values(["auto", "ultralytics", "host"], str(value.get("backend_id", "auto") or "auto"))
-        self._resource_yolo_backend_edit.setToolTip("auto=选择可用真实后端；ultralytics=明确使用 Ultralytics；host=兼容宿主自动解析别名。")
+        self._resource_yolo_backend_edit = self._combo_with_values(["auto", "onnx_yolo", "ultralytics", "host"], str(value.get("backend_id", "auto") or "auto"))
+        self._resource_yolo_backend_edit.setToolTip("自动模式下 .onnx 使用 ONNX Runtime（默认 CPU）。CUDA 和 DirectML 需要安装对应的运行时。")
         form.addRow("YOLO 后端", self._resource_yolo_backend_edit)
 
-        self._resource_yolo_device_edit = self._combo_with_values(["auto", "cpu", "cuda"], str(value.get("device", "auto") or "auto"))
+        self._resource_yolo_device_edit = self._combo_with_values(["auto", "cpu", "cuda", "dml"], str(value.get("device", "auto") or "auto"))
         form.addRow("推理设备", self._resource_yolo_device_edit)
 
         self._resource_yolo_labels_edit = QPlainTextEdit()
         self._resource_yolo_labels_edit.setMaximumHeight(90)
         self._resource_yolo_labels_edit.setPlainText(json.dumps(value.get("labels", []), ensure_ascii=False, indent=2))
-        self._resource_yolo_labels_edit.setToolTip("可选类别名称表，仅作为模型资源元数据；实际过滤仍由 YOLO 节点 class_filter 控制。")
+        self._resource_yolo_labels_edit.setToolTip("按类别编号从 0 开始填写名称列表。ONNX 本地路径模型优先使用此表，留空时读取模型内的 names。要筛选目标，请在检测节点设置类别过滤。")
         form.addRow("类别表 labels", self._resource_yolo_labels_edit)
 
         self._resource_yolo_enabled_edit = QCheckBox("启用此模型资源")

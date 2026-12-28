@@ -20,6 +20,7 @@ from typing import Any, Mapping
 from automation_studio.approved_model_runtime_product import (
     APPROVED_RGB_LINEAR_ARTIFACT_KIND,
     YOLO_LOCAL_ARTIFACT_KIND,
+    APPROVED_YOLO_BACKENDS,
 )
 from automation_studio.blueprint_v2.serializer import load_blueprint_v2
 from automation_studio.io_transport_resources import bound_project_resource, bound_project_resources
@@ -170,8 +171,10 @@ def _artifact_projection(
                 ISSUE_ARTIFACT_KIND_INCOMPATIBLE,
                 f"observer_type={observer_type!r}; artifact_kind={kind!r}",
             ))
-        if (backend_id or "ultralytics") != "ultralytics":
+        if (backend_id or "ultralytics") not in APPROVED_YOLO_BACKENDS:
             issues.append(_issue(ISSUE_BACKEND_UNSUPPORTED, backend_id or "<empty>", field="artifact_descriptor.backend_id"))
+        if backend_id == "onnx_yolo" and rel.suffix.lower() != ".onnx":
+            issues.append(_issue(ISSUE_ARTIFACT_KIND_INCOMPATIBLE, "ONNX_YOLO_LOCAL_ONNX_REQUIRED"))
         raw_map = descriptor.get("class_map")
         class_map_ok = isinstance(raw_map, Mapping) and bool(raw_map)
         if class_map_ok:

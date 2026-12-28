@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.support.source_contracts import runner_source_text
+
 from copy import deepcopy
 from dataclasses import replace
 import json
@@ -497,7 +499,7 @@ def test_phase10c_nodespec_and_architecture_guards_keep_attribution_explicit_and
     assert commit.runtime.op == "strategy_commit_candidate_dispatch_episode"
     assert "no_runner_memory_write" in commit.capabilities
 
-    runner = (ROOT / "automation_studio/runtime_plan/runner.py").read_text(encoding="utf-8")
+    runner = runner_source_text()
     arbiter = (ROOT / "automation_studio/intent_arbiter.py").read_text(encoding="utf-8")
     attribution = (ROOT / "automation_studio/strategy_candidate_episode.py").read_text(encoding="utf-8")
     evaluator = (ROOT / "automation_studio/declarative_candidate_evaluator.py").read_text(encoding="utf-8")

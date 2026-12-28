@@ -23,6 +23,7 @@ REQUIRED_IMPORTS = {
     "numpy": "numpy",
     "opencv-python": "cv2",
     "Pillow": "PIL",
+    "onnxruntime": "onnxruntime",
     "pytest": "pytest",
     "pytest-xdist": "xdist",
     "jsonschema": "jsonschema",

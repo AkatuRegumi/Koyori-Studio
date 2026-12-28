@@ -178,9 +178,13 @@ def _validated_saved_max_steps(raw: Any, *, code: str) -> int:
     return int(raw)
 
 
+class _SavedBudgetExceeded(ValueError):
+    """A valid graph exceeds the supported execution bound."""
+
+
 def _checked_budget_analysis(report) -> int:
     if report.required > MAX_SAVED_BLUEPRINT_MAX_STEPS:
-        raise ValueError("SAVED_BLUEPRINT_HIERARCHICAL_MAX_STEPS_EXCEEDED: " + report.describe())
+        raise _SavedBudgetExceeded("SAVED_BLUEPRINT_HIERARCHICAL_MAX_STEPS_EXCEEDED: " + report.describe())
     return int(report.required)
 
 
@@ -249,6 +253,8 @@ def resolve_saved_blueprint_execution_bounds(
             if _handoff is not None
             else _load_bounds()
         )
+    except _SavedBudgetExceeded:
+        raise
     except (OSError, ValueError, TypeError, json.JSONDecodeError):
         return replace(request, max_steps=explicit or DEFAULT_APPLICATION_MAX_STEPS)
     scope = resolve_execution_scope(settings)

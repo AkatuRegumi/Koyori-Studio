@@ -17,7 +17,7 @@ from automation_studio.resident_environment_context import ResidentEnvironmentCo
 from automation_studio.unified_perception import ObserverRuntimeRegistry
 from automation_studio.runtime_adapters import OCRBackendRegistry
 from automation_studio.services.window_service import RectInfo
-from tests.test_koyori_backend_bc3_ocr_unified_perception_adapter import _FakeOCRAdapter
+from tests.support.observation_fixtures import _FakeOCRAdapter
 from tests.test_cend_observation_source_ux import configured_product
 from tests.test_runtime_resources_dialog import isolated_product_data
 

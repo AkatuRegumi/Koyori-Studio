@@ -148,11 +148,13 @@ def test_bound_foreground_skips_reactivation_when_exact_hwnd_is_already_foregrou
     assert activation["applied_settle_ms"] == 0.0
 
 
+@pytest.mark.parametrize("minimized", [True, False])
 def test_bound_foreground_activates_and_uses_authored_settle_only_when_needed(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, minimized: bool,
 ) -> None:
     target = 4321
     user32 = _User32(before=999, target=target)
+    user32.IsIconic = lambda hwnd: hwnd == target and minimized
     monkeypatch.setattr(ctypes, "windll", SimpleNamespace(user32=user32), raising=False)
     sleeps: list[float] = []
     monkeypatch.setattr("automation_studio.services.input_service.time.sleep", sleeps.append)
@@ -167,7 +169,7 @@ def test_bound_foreground_activates_and_uses_authored_settle_only_when_needed(
     ok, error = backend._activate_window(target, metadata)  # type: ignore[attr-defined]
 
     assert ok is True and error == ""
-    assert user32.show_calls == [(target, 9)]
+    assert user32.show_calls == ([(target, 9)] if minimized else [])
     assert user32.set_calls == [target]
     assert sleeps == [0.012]
     activation = metadata["foreground_activation"]

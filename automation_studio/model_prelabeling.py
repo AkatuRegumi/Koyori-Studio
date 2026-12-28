@@ -21,7 +21,7 @@ import uuid
 
 from .blueprint_v2.serializer import load_blueprint_v2
 from .model_resource_registry import ModelResourceRegistry, ModelResourceMetadata
-from .runtime_adapters import YOLOBackendRegistry, YOLOImageFrame
+from .runtime_adapters import OnnxRuntimeYOLOAdapter, YOLOBackendRegistry, YOLOImageFrame
 from .runtime_plan.yolo_runtime import YOLOBackendRequest
 from .isolated_yolo_inference import IsolatedUltralyticsYOLOAdapter
 from .services.opencv_image_io import decode_cv_image_file
@@ -155,6 +155,7 @@ class ResolvedPrelabelModel:
     class_map: dict[int, int]
     device: str
     blueprint_path: Path
+    class_names: tuple[str, ...] = ()
 
     def provenance(self) -> dict[str, Any]:
         return {
@@ -220,6 +221,8 @@ def resolve_prelabel_model(model_blueprint_path: str | Path, model_resource_id: 
         artifact_sha256=actual_sha,
         class_map=class_map,
         device=str(descriptor.get("device", "auto") or "auto"),
+        class_names=(OnnxRuntimeYOLOAdapter.class_names(descriptor["class_names"])
+                     if backend_id == "onnx_yolo" and "class_names" in descriptor else ()),
         blueprint_path=blueprint_path,
     )
 
@@ -450,9 +453,10 @@ class ModelPrelabelingSession:
         self.project = self.store.load(verify_frame_files=True)
         self.model_blueprint_path = Path(model_blueprint_path).expanduser().resolve(strict=False)
         self.model_resource_id = str(model_resource_id or "").strip()
-        # Training Workbench real-model inference stays in the separate training
-        # environment instead of importing Torch/Ultralytics into the product .venv.
-        self.backend_registry = backend_registry or YOLOBackendRegistry([IsolatedUltralyticsYOLOAdapter()])
+        # ONNX runs locally. Only the separate training worker may import Torch/Ultralytics.
+        self.backend_registry = backend_registry or YOLOBackendRegistry([
+            OnnxRuntimeYOLOAdapter(), IsolatedUltralyticsYOLOAdapter(),
+        ])
         self.proposal_store = ModelPrelabelProposalStore(project_root)
         self.active_batch: ModelPrelabelBatch | None = None
         self.restore_latest_compatible_batch()
@@ -556,7 +560,8 @@ class ModelPrelabelingSession:
             request = YOLOBackendRequest(
                 node_id="training_workbench_model_prelabel",
                 backend_id=model.backend_id,
-                model={"path": str(model.artifact_path), "sha256": model.artifact_sha256, "device": model.device, "resource_id": model.model_resource_id},
+                model={"path": str(model.artifact_path), "sha256": model.artifact_sha256, "device": model.device,
+                       "resource_id": model.model_resource_id, "class_names": model.class_names},
                 region={"x": 0, "y": 0, "width": frame.width, "height": frame.height, "coordinate_space": "image"},
                 capture_source={"source_type": "annotation_project_frame"},
                 confidence_threshold=params.confidence_threshold,

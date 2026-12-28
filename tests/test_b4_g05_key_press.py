@@ -42,6 +42,19 @@ class NativePorts(_FakePyAutoGui):
 
 def isolated_inputs(monkeypatch):
     ports = NativePorts()
+    def move(x, y, *, relative, check):
+        check()
+        ports.moveTo(x, y)
+        return x, y
+
+    def buttons(button, phases, metadata):
+        for phase in phases:
+            (ports.mouseDown if phase == 0 else ports.mouseUp)(button=button)
+
+    ports.failSafeCheck = lambda: ports.pointer_events.append(("failSafeCheck",))
+    monkeypatch.setattr(inputs, "_move_windows_physical_pointer", ports.moveTo)
+    monkeypatch.setattr(inputs, "_move_windows_sendinput_pointer", move)
+    monkeypatch.setattr(inputs, "_send_windows_mouse_buttons", buttons)
     monkeypatch.setitem(sys.modules, "pyautogui", ports)
     monkeypatch.setattr(inputs, "_validated_target_process_id_for_integrity_check", lambda _: (9001, {}))
     monkeypatch.setattr(inputs, "project_process_integrity_parity", lambda _: {"status":"compatible"})

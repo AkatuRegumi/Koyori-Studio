@@ -129,8 +129,10 @@ def build_yolo_backend_request(node: RuntimeNode, plan: RuntimePlan) -> YOLOBack
         model["resource_id"] = model_id
     if "path" not in model:
         model["path"] = str(node.params.get("model_path", "") or "")
-    if "backend_id" not in model:
-        model["backend_id"] = str(node.params.get("backend_id", "auto") or "auto")
+    backend_id = str(node.params.get("backend_id") or "auto")
+    if backend_id in {"auto", "host"}:
+        backend_id = str(model.get("backend_id") or backend_id)
+    model.setdefault("backend_id", backend_id)
     region = _normalize_region(region_value, coordinate_space)
     if region_id:
         region["resource_id"] = region_id
@@ -150,7 +152,7 @@ def build_yolo_backend_request(node: RuntimeNode, plan: RuntimePlan) -> YOLOBack
         selection_mode = "best_confidence"
     return YOLOBackendRequest(
         node_id=str(node.id),
-        backend_id=str(node.params.get("backend_id", model.get("backend_id", "auto")) or "auto"),
+        backend_id=backend_id,
         model=model,
         region=region,
         capture_source=capture_source,

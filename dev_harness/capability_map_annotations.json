@@ -33,10 +33,16 @@
         {
           "path": "automation_studio/ui_qt/widgets/task_agenda_panel.py",
           "symbol": "TaskAgendaPanel"
+        },
+        {
+          "path": "automation_studio/ui_qt/panels/koyori_companion_panel.py",
+          "symbol": "KoyoriCompanionHubPanel.refresh_agenda"
         }
       ],
       "sources": [
         "automation_studio/project_task_agenda.py",
+        "automation_studio/companion_task_awareness.py",
+        "automation_studio/ui_qt/panels/koyori_companion_panel.py",
         "automation_studio/ui_qt/widgets/task_agenda_panel.py",
         "automation_studio/koyori_desktop_shell.py",
         "automation_studio/ui_qt/main_window.py",
@@ -56,6 +62,7 @@
       "tests": [
         "tests/test_b2_project_task_agenda.py",
         "tests/test_b2_persistent_task_continuity.py",
+        "tests/test_companion_multi_stage_task_plan_closure.py",
         "tests/test_ua_task_agenda_ap1_closure.py",
         "tests/test_ub_replan_and_side_effect_reconciliation.py",
         "tests/test_uc_starport_colony_exam.py",
@@ -73,6 +80,7 @@
         "outputs": "Project-indexed completion evidence plus existing EC3 READY/WAITING/BLOCKED/COMPLETED states, live world/uncertain-action reconciliation facts, and unified read-only task projection; historical completion time remains original",
         "invariants": [
           "Only original EC3 owns coordination states; no persistent task execution truth",
+          "Last reconciliation outcomes in the same project history CAS are display-only. They never authorize retries or restore input, sessions or completion evidence.",
           "Historical completion is fingerprint-verified and exact Project/Plan/revision/hash/item bound; old Session/ticket/input authorization never restored",
           "Manual review cannot substitute action/predicate/observation evidence",
           "Canonical terminal/cleanup/effect revalidated via terminal_receipt_truth(receipt, postcondition_verification=...) and exact Application Service; AP2 summary_only stripped records are rejected as causal proof",
@@ -143,7 +151,8 @@
         "brain.host"
       ],
       "tests": [
-        "tests/test_b1_project_task_plan.py"
+        "tests/test_b1_project_task_plan.py",
+        "tests/test_companion_multi_stage_task_plan_closure.py"
       ],
       "p0": [],
       "contract": {
@@ -213,10 +222,17 @@
         {
           "path": "automation_studio/ui_qt/dialogs/task_plan_dialog.py",
           "symbol": "TaskPlanDialog.request_brain"
+        },
+        {
+          "path": "automation_studio/ui_qt/panels/koyori_companion_panel.py",
+          "symbol": "KoyoriCompanionHubPanel._request_task"
         }
       ],
       "sources": [
         "automation_studio/project_task_plan_proposal.py",
+        "automation_studio/koyori_companion_service.py",
+        "automation_studio/ui_qt/panels/koyori_companion_panel.py",
+        "provider_workers/openai_brain_provider_worker.py",
         "automation_studio/ui_qt/dialogs/task_plan_dialog.py",
         "automation_studio/brain_embodiment_contract.py",
         "automation_studio/brain_intent_admission_routing.py",
@@ -231,6 +247,7 @@
       ],
       "tests": [
         "tests/test_b3_task_plan_proposal.py",
+        "tests/test_companion_multi_stage_task_plan_closure.py",
         "tests/test_b3_schema_repair.py",
         "tests/test_b1_project_task_plan.py",
         "tests/test_b2_project_task_agenda.py",
@@ -1980,11 +1997,21 @@
         "P0-05a"
       ],
       "tests": [
+        "tests/test_output_dispatch_final_admission.py",
+        "tests/test_t8_starport_defense.py",
+        "tests/test_default_behavior_handoff.py",
+        "tests/test_global_watcher_scheduler_production.py",
+        "tests/test_s3b_visual_anchors.py",
+        "tests/test_world_space_navigation.py",
+        "tests/test_v4332_phase10c_generic_strategy_episode_attribution.py",
         "tests/test_s3c2_move_action_composition.py",
         "tests/test_s3c0_bounded_reacquisition.py",
         "tests/test_runtime_plan*.py",
         "tests/test_practice_causal*.py",
         "tests/test_canonical_runner_truth_dispatch.py",
+        "tests/test_long_running_budget_contract.py",
+        "tests/test_event_driven_orchestrator_closure.py",
+        "tests/test_layer6m_external_reactive_latency_benchmark_foundation.py",
         "tests/test_run_control_pause_resume.py",
         "tests/test_canonical_failure_cause.py",
         "tests/test_runner_effect_contract_binding.py",
@@ -1994,6 +2021,20 @@
         "tests/test_runner_failure_attribution.py"
       ],
       "sources": [
+        "automation_studio/runtime_plan/_runner_actuation_ops.py",
+        "automation_studio/runtime_plan/_runner_conditions.py",
+        "automation_studio/runtime_plan/_runner_control_ops.py",
+        "automation_studio/runtime_plan/_runner_decision_ops.py",
+        "automation_studio/runtime_plan/_runner_goal_dispatch.py",
+        "automation_studio/runtime_plan/_runner_monitor_ops.py",
+        "automation_studio/runtime_plan/_runner_orchestrator.py",
+        "automation_studio/runtime_plan/_runner_probes.py",
+        "automation_studio/runtime_plan/_runner_result.py",
+        "automation_studio/runtime_plan/_runner_state.py",
+        "automation_studio/runtime_plan/_runner_target_ops.py",
+        "automation_studio/runtime_plan/_runner_values.py",
+        "automation_studio/runtime_plan/_runner_verification_ops.py",
+        "automation_studio/runtime_plan/_runner_vision_ops.py",
         "automation_studio/runtime_plan/runner.py",
         "automation_studio/runtime_plan/run_control.py",
         "automation_studio/runtime_plan/models.py"
@@ -2009,7 +2050,7 @@
       "chain_review": {
         "classification": "SOURCE_CONNECTED",
         "runner_requirement": "UNIQUE_CANONICAL_RUNNER",
-        "summary": "run_compiled只委托唯一runtime_plan/runner，按节点解析通用Services",
+        "summary": "run_compiled 只委托 runner.py 的 run_minimal_runtime_plan。主循环独占路由与终态处理，私有 _runner_* 模块共享单次运行上下文，按节点返回步进结果，_runner_result 组装 RuntimeRunResult。",
         "owner": [
           {
             "path": "automation_studio/runtime_plan/runner.py",
@@ -2271,9 +2312,9 @@
               {
                 "path": "automation_studio/runtime_plan/runner.py",
                 "symbol": "run_minimal_runtime_plan",
-                "semantic_sha256": "c66550203dbaba4e87f862c69d1f11d97113a9c541da631730a356509c4287c0",
-                "context_sha256": "c590d05aad8d1c55fb9142df786b33cd682875d6ec42896808bdf47091c2a7d3",
-                "source_sha256": "9af0728b788148db14718360a8e85f53d416295ccfd5f1a871c0f09de6233a6e"
+                "semantic_sha256": "1152c426d89874a6a43d711e34224a71e685f37006ed2244a35d3196966b5b78",
+                "context_sha256": "9cc8d33ddfb8c6953e9e6a80e7fbca916d852a7bfa9d3731e1de4c6a0a01b903",
+                "source_sha256": "45324af0d66abfa5afbd94e4afa78f4e1ea5bcf043cf0ac3c3265c89e248b351"
               }
             ],
             "static_target_basis": "Explicit V2 current-source direct-target pins; not retrospective runtime proof or authority"
@@ -6116,9 +6157,13 @@
       ],
       "tests": [
         "tests/test*model*binding*.py",
-        "tests/test_project_model_observation_reopen.py"
+        "tests/test_project_model_observation_reopen.py",
+        "tests/test_onnx_yolo_runtime.py"
       ],
       "sources": [
+        "automation_studio/approved_model_runtime_product.py",
+        "automation_studio/runtime_adapters/yolo_backend_registry.py",
+        "automation_studio/model_prelabeling.py",
         "automation_studio/model_resource*",
         "automation_studio/persistent_yolo*",
         "automation_studio/model_binding*",
@@ -13632,6 +13677,7 @@
           "Home 的 Resident 终态与 Studio 的通知均消费 Canonical Run 回执的验证轮次、失败节点、识别近失及有界恢复次数。恢复预算耗尽时提醒停在哪个阶段与已尝试次数。只有终态清理及释键均确认才能播报已安全停止。",
           "对话与本机主动搭话通过只读回调按需读取最近五条 Resident 或 Canonical 归档运行、已批准能力及待审提案数量，投影最多 1400 字且无本机绝对路径或像素的事实块。既有附带运行体检选项独立。事实块不能授予执行、审批或恢复权限。",
           "编蓝图依次查询已批准能力、已保存蓝图、待审提案和本地能力组合。云端文字同意不授权上传画面，计入已返回用量的失败回复也参与下一次请求的预算核验。改路径后须按当前路径审阅，保存不授权实跑。",
+          "陪伴编任务计划先查项目定义，未命中才经授权和预算校验草拟。议程只读展示对账结论，保存与选择须由用户在 Home 明确确认，不授权执行。",
           "专注陪画保留异常与到期提醒。进度与实跑均耗只读。记忆整理逐条确认，完整计划由用户交给 Home 送审。"
         ]
       },
@@ -13639,6 +13685,7 @@
         "tests/test_koyori_companion_foundation.py",
         "tests/test_koyori_companion_ui_qt.py",
         "tests/test_companion_soul_loop_blueprint_draft_and_reuse.py",
+        "tests/test_companion_multi_stage_task_plan_closure.py",
         "tests/test_public_oss_cold_start.py",
         "tests/test_companion_task_awareness.py",
         "tests/test_home_blueprint_review_and_capability_library_ui.py",
@@ -19489,6 +19536,20 @@
       "title": "唯一Runner步数与结果",
       "scope": "有限模式保留累计步数预算。Saved Blueprint 显式选择持续运行后，Runner 检查两次实际协作等待之间的步数及未完成的执行序列，并投影累计数与有界历史。经典视觉、YOLO 和 OCR 结果更新每节点在线统计。Canonical 归档支持精确相同的检测配置共享、识别健康、视觉对准观测摘要和旧版回读。",
       "sources": [
+        "automation_studio/runtime_plan/_runner_actuation_ops.py",
+        "automation_studio/runtime_plan/_runner_conditions.py",
+        "automation_studio/runtime_plan/_runner_control_ops.py",
+        "automation_studio/runtime_plan/_runner_decision_ops.py",
+        "automation_studio/runtime_plan/_runner_goal_dispatch.py",
+        "automation_studio/runtime_plan/_runner_monitor_ops.py",
+        "automation_studio/runtime_plan/_runner_orchestrator.py",
+        "automation_studio/runtime_plan/_runner_probes.py",
+        "automation_studio/runtime_plan/_runner_result.py",
+        "automation_studio/runtime_plan/_runner_state.py",
+        "automation_studio/runtime_plan/_runner_target_ops.py",
+        "automation_studio/runtime_plan/_runner_values.py",
+        "automation_studio/runtime_plan/_runner_verification_ops.py",
+        "automation_studio/runtime_plan/_runner_vision_ops.py",
         "automation_studio/runtime_plan/runner.py",
         "automation_studio/capability_recovery.py",
         "automation_studio/canonical_hierarchical_compiler.py",
@@ -19638,6 +19699,14 @@
         ]
       },
       "tests": [
+        "tests/test_output_dispatch_final_admission.py",
+        "tests/test_runner_failure_attribution.py",
+        "tests/test_t8_starport_defense.py",
+        "tests/test_default_behavior_handoff.py",
+        "tests/test_global_watcher_scheduler_production.py",
+        "tests/test_s3b_visual_anchors.py",
+        "tests/test_world_space_navigation.py",
+        "tests/test_v4332_phase10c_generic_strategy_episode_attribution.py",
         "tests/test_runtime_plan*.py",
         "tests/test_practice_causal*.py",
         "tests/test_continuous_run_budget.py",
@@ -19890,6 +19959,7 @@
       "sources": [
         "automation_studio/input_backend_registry.py",
         "automation_studio/output_backend_expansion.py",
+        "automation_studio/supervised_desktop_io.py",
         "automation_studio/services/input_service.py"
       ],
       "entries": [
@@ -19920,7 +19990,7 @@
           "原Owner authority / CAS / freshness / 权限不变；地图无执行权威",
           "前台输出传输按 pointer_mode 显式选择旧定位、Win32 虚拟桌面绝对 SendInput 或八次有界相对 SendInput。相对步进复核接管和实际落点，容差落点沿用作用域与窗口的最终准入。",
           "Windows Computer Use 以正式输出传输的 win32_scancode 模式派发按键、有界持键、序列和组合键。组合持键可中断并逆序释放，未获释放确认继续进入隔离。Unicode 文本使用文本输入契约。",
-          "精确绑窗 Win32 扫描码后端原生支持相对鼠标，bound 允许按策略激活，current 只核验前台。相对位移不读取绝对落点。",
+          "精确绑窗的纯 Win32 后端支持扫描码、相对移动、虚拟桌面定位、单击与双击、按下与松开、按住、拖拽和滚轮。bound 允许按策略激活，current 只核验前台。相对位移不读取绝对落点，定位与拖拽保留逐次准入和终态释放确认。",
           "input.mouse_move_relative 读取静态参数或数据端口的有界整数位移，每个非零 Win32 相对移动包均核验人工接管、前景窗口和 Final Admission。"
         ],
         "conditional_branches": [
@@ -21696,7 +21766,8 @@
       ],
       "owners": [
         {"path": "automation_studio/canonical_yolo_product.py", "symbol": "materialize_canonical_yolo_product"},
-        {"path": "automation_studio/runtime_adapters/yolo_backend_registry.py", "symbol": "YOLOBackendRegistry.execute"}
+        {"path": "automation_studio/runtime_adapters/yolo_backend_registry.py", "symbol": "YOLOBackendRegistry.execute"},
+        {"path": "automation_studio/runtime_adapters/yolo_backend_registry.py", "symbol": "OnnxRuntimeYOLOAdapter.detect"}
       ],
       "sources": [
         "automation_studio/classic_vision_product.py",
@@ -21707,6 +21778,7 @@
         "outputs": "同一 Runner 的 RecognitionResult、检测事件和检测服务清理诊断",
         "invariants": [
           "ModelResource 引用复用原审批与权重哈希校验，路径引用限定在蓝图目录内。",
+          "onnx_yolo 只加载本地固定输入尺寸的检测模型。会话创建需通过设备健康准入，显式设备不可用时拒绝。观察器复用正式模型准入与 SceneState。",
           "保留新鲜帧的坐标原点与证据，点击仍由通用 ActionTarget 和输入准入处理。",
           "独立检测只清理自有捕获源，自检不启动真实后端。"
         ]
@@ -21714,12 +21786,13 @@
       "tests": [
         "tests/test_canonical_yolo_action_target_product.py",
         "tests/test_yolo_runtime_foundation.py",
+        "tests/test_onnx_yolo_runtime.py",
         "tests/test_layer6a_persistent_yolo_observer_foundation.py"
       ],
       "depends_on": ["perception.models.registry", "observation.capture.materialize", "execution.compiler.product"],
       "p0": [],
       "evidence": [],
-      "limitations": ["隔离捕获与记录式输入已覆盖；真实 Ultralytics 权重、GPU 与物理输入待实机验证。"]
+      "limitations": ["隔离捕获、记录式输入与 ONNX Runtime CPU 合成图已覆盖。实际模型权重、GPU 与物理输入待实机验证。"]
     },
     {
       "id": "perception.admission.health",
@@ -26683,9 +26756,9 @@
               {
                 "path": "automation_studio/runtime_plan/runner.py",
                 "symbol": "run_minimal_runtime_plan",
-                "semantic_sha256": "c66550203dbaba4e87f862c69d1f11d97113a9c541da631730a356509c4287c0",
-                "context_sha256": "c590d05aad8d1c55fb9142df786b33cd682875d6ec42896808bdf47091c2a7d3",
-                "source_sha256": "9af0728b788148db14718360a8e85f53d416295ccfd5f1a871c0f09de6233a6e"
+                "semantic_sha256": "1152c426d89874a6a43d711e34224a71e685f37006ed2244a35d3196966b5b78",
+                "context_sha256": "9cc8d33ddfb8c6953e9e6a80e7fbca916d852a7bfa9d3731e1de4c6a0a01b903",
+                "source_sha256": "45324af0d66abfa5afbd94e4afa78f4e1ea5bcf043cf0ac3c3265c89e248b351"
               }
             ],
             "static_target_basis": "Explicit V2 current-source direct-target pins; not retrospective runtime proof or authority"
@@ -27794,6 +27867,7 @@
       "title": "已验证策略选择",
       "domain": "对话与推理",
       "sources": [
+        "automation_studio/runtime_plan/_runner_decision_ops.py",
         "automation_studio/bandit_parameter_tuning.py",
         "automation_studio/strategy_memory.py",
         "automation_studio/behavior_profile.py",
@@ -28260,6 +28334,8 @@
         }
       ],
       "sources": [
+        "automation_studio/runtime_plan/_runner_actuation_ops.py",
+        "automation_studio/runtime_plan/_runner_goal_dispatch.py",
         "automation_studio/semantic_navigation_target.py",
         "automation_studio/semantic_composition_planner.py",
         "automation_studio/cognition_semantic_composition_activation.py",
@@ -28372,6 +28448,8 @@
         {"path": "automation_studio/ui_qt/widgets/guided_resource_editor.py", "symbol": "WeightedActionPoolTable"}
       ],
       "sources": [
+        "automation_studio/runtime_plan/_runner_actuation_ops.py",
+        "automation_studio/runtime_plan/_runner_goal_dispatch.py",
         "automation_studio/formal_resource_authoring.py",
         "automation_studio/nodes/builtin.py",
         "automation_studio/ui_qt/widgets/key_capture.py",
@@ -28410,6 +28488,8 @@
         {"path": "automation_studio/controller_product.py", "symbol": "TimedDirectionalActionControllerExecutor"}
       ],
       "sources": [
+        "automation_studio/runtime_plan/_runner_control_ops.py",
+        "automation_studio/runtime_plan/_runner_goal_dispatch.py",
         "automation_studio/ui_qt/panels/details_panel.py",
         "automation_studio/active_goal_dispatch.py",
         "automation_studio/runtime_plan/runner.py",
@@ -28453,6 +28533,7 @@
         {"path": "automation_studio/supervised_desktop_io.py", "symbol": "SupervisedDesktopInputRuntime.default_reentry_block_reason"}
       ],
       "sources": [
+        "automation_studio/runtime_plan/_runner_orchestrator.py",
         "automation_studio/blueprint_runtime_product.py",
         "automation_studio/canonical_product_run_service.py",
         "automation_studio/desktop_actuation_product.py"
@@ -28492,6 +28573,8 @@
         {"path": "automation_studio/runtime_plan/state_machine.py", "symbol": "StateMachineRuntime.admitted_monitor_scope"}
       ],
       "sources": [
+        "automation_studio/runtime_plan/_runner_orchestrator.py",
+        "automation_studio/runtime_plan/_runner_vision_ops.py",
         "automation_studio/global_watcher_contract.py",
         "automation_studio/runtime_plan/compiler.py",
         "automation_studio/controller_product.py",

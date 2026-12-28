@@ -45,7 +45,16 @@ def test_ocr_node_spec_and_runtime_plan_contract() -> None:
     spec = registry.get(OCR_RUNTIME_SPEC)
     assert spec.runtime is not None
     assert spec.runtime.op == OCR_RUNTIME_OP
-    assert next(port for port in spec.inputs if port.name == "region").required is True
+    import pytest
+    from automation_studio.runtime_plan.compiler import RuntimePlanCompileError
+    assert next(port for port in spec.inputs if port.name == "region").required is False
+    project = make_ocr_runtime_foundation_demo_project()
+    project.edges = [e for e in project.edges if e.dst_port != "region"]
+    with pytest.raises(RuntimePlanCompileError) as exc:
+        compile_blueprint_v2_to_runtime_plan(project, registry)
+    assert exc.value.diagnostics[0].code == "OCR_RUNTIME_REGION_REQUIRED"
+    project.node_map()["ocr_read"].params["active_target_client"] = True
+    assert compile_blueprint_v2_to_runtime_plan(project, registry).node_map()["ocr_read"].params["active_target_client"]
 
     plan = compile_blueprint_v2_to_runtime_plan(make_ocr_runtime_foundation_demo_project(), registry)
     node = plan.node_map()["ocr_read"]

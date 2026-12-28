@@ -2126,6 +2126,8 @@ class SupervisedDesktopInputRuntime:
         )
         controller_guard = getattr(runtime_node, "dispatch_final_admission", None)
         scoped_desktop_action = self.desktop_scope_geometry is not None and action != EXTERNAL_NATIVE_INVOKE_ACTION
+        exact_pointer = (action in MOUSE_TARGET_ACTIONS and self.requires_foreground
+                         and self.backend_spec.get("actuation_target_scope") == "exact_window")
 
         def final_issue_admission(issue_boundary_monotonic, *, pointer_landing=None):
             # Host-injected predicates can only narrow the existing product
@@ -2143,6 +2145,9 @@ class SupervisedDesktopInputRuntime:
             if int(getattr(current, "hwnd", 0) or 0) != int(window.get("hwnd", 0) or 0):
                 return {"admitted": False, "outcome": "cancelled_before_issue",
                         "reason": "SUPERVISED_DESKTOP_IO_PRODUCT_TARGET_IDENTITY_MISMATCH"}
+            if exact_pointer and _window_snapshot(current)["client_rect"] != window["client_rect"]:
+                return {"admitted": False, "outcome": "cancelled_before_issue",
+                        "reason": "SUPERVISED_DESKTOP_IO_BOUND_CLIENT_CHANGED"}
             original = {"admitted": True, "ok": True}
             if action == EXTERNAL_NATIVE_INVOKE_ACTION:
                 original = evaluate_output_dispatch_final_admission(
@@ -2202,11 +2207,12 @@ class SupervisedDesktopInputRuntime:
                         except (OSError, ValueError) as exc:
                             return {'admitted': False, 'outcome': 'cancelled_before_issue',
                                     'reason': 'STRUCTURED_SOURCE_PROCESS_INVALID:'+str(exc)}
-                if self.desktop_scope_geometry is None:
-                    original = self._evaluate_dispatch_final_admission(request_metadata, issue_boundary_monotonic)
-                    admitted = original.get("admitted") if isinstance(original, Mapping) else original.admitted
-                    if admitted is not True:
-                        return original
+            # The same admission owner checks both drag endpoints as well as single targets.
+            if not scoped_desktop_action and (exact_pointer or isinstance(metadata.get("action_target"), Mapping)):
+                original = self._evaluate_dispatch_final_admission(request_metadata, issue_boundary_monotonic)
+                admitted = original.get("admitted") if isinstance(original, Mapping) else original.admitted
+                if admitted is not True:
+                    return original
             if callable(controller_guard):
                 try:
                     extra = controller_guard(issue_boundary_monotonic)
@@ -2258,12 +2264,12 @@ class SupervisedDesktopInputRuntime:
                 (scoped_desktop_action
                  and (action not in STATEFUL_UP_ACTIONS or bool(scope_points)
                       or (self.desktop_handoff is not None and self.desktop_handoff.active is not None)))
-                or action in {EXTERNAL_NATIVE_INVOKE_ACTION, "mouse_move_relative"}
+                or exact_pointer or action in {EXTERNAL_NATIVE_INVOKE_ACTION, "mouse_move_relative"}
                 or isinstance(metadata.get("action_target"), Mapping) or callable(controller_guard)) else None,
             interrupt_requested=(
                 self._key_hold_interrupted if action == "key_press" and params.get("duration") else
                 self._inflight_input_interrupted
-                if (self.desktop_scope_geometry is not None or action == "mouse_move_relative"
+                if (self.desktop_scope_geometry is not None or exact_pointer or action == "mouse_move_relative"
                     or (action == "hotkey" and metadata.get("hold_ms"))) else None
             ),
             pointer_landing_admitted=admit_pointer_landing if scope_points else None,

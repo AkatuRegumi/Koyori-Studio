@@ -5353,8 +5353,8 @@ def _build_builtin_specs() -> tuple[NodeSpec, ...]:
             params=[
                 ParamSpec("resource_id", "引用资源", "string", default="", description="可选：绑定 blueprint_v2.resources 中的 yolo_model 资源。"),
                 ParamSpec("path", "模型路径", "path", default="", description="显式本地模型文件路径。支持项目相对路径；不会自动下载模型。"),
-                ParamSpec("backend_id", "后端意图", "choice", default="auto", choices=["auto", "ultralytics", "host"], description="auto=选择可用真实后端；ultralytics=明确使用 Ultralytics；host=兼容宿主自动解析别名。"),
-                ParamSpec("device", "设备意图", "choice", default="auto", choices=["auto", "cpu", "cuda"]),
+                ParamSpec("backend_id", "后端意图", "choice", default="auto", choices=["auto", "onnx_yolo", "ultralytics", "host"], description="auto 按模型格式选择，.onnx 使用本地 ONNX Runtime；ultralytics=明确使用 Ultralytics；host=兼容宿主自动解析别名。"),
+                ParamSpec("device", "设备意图", "choice", default="auto", choices=["auto", "cpu", "cuda", "dml"]),
                 ParamSpec("labels", "类别表", "json", default=[]),
                 ParamSpec("enabled", "启用", "bool", default=True),
             ],
@@ -5745,7 +5745,7 @@ def _build_builtin_specs() -> tuple[NodeSpec, ...]:
                 _number_output("class_id", "类别ID"),
             ],
             params=[
-                ParamSpec("backend_id", "YOLO 后端", "choice", default="auto", choices=["auto", "ultralytics", "host"], description="auto=选择可用真实后端；ultralytics=明确使用本地 Ultralytics；host=宿主自动解析别名。"),
+                ParamSpec("backend_id", "YOLO 后端", "choice", default="auto", choices=["auto", "onnx_yolo", "ultralytics", "host"], description="auto 按模型格式选择，.onnx 使用本地 ONNX Runtime；ultralytics=明确使用本地 Ultralytics；host=宿主自动解析别名。"),
                 ParamSpec("backend_timeout_ms", "后端超时毫秒", "int", default=15000, min_value=100, max_value=120000),
                 ParamSpec("performance_budget_ms", "软性能预算毫秒", "int", default=15000, min_value=1, max_value=120000, description="只用于性能观测/诊断分类，不授予硬超时或取消权限。"),
                 ParamSpec("confidence_threshold", "置信度阈值", "float", default=0.25, min_value=0.0, max_value=1.0),
@@ -5811,7 +5811,7 @@ def _build_builtin_specs() -> tuple[NodeSpec, ...]:
                 _number_output("class_id", "类别ID"),
             ],
             params=[
-                ParamSpec("backend_id", "YOLO 后端", "choice", default="auto", choices=["auto", "ultralytics", "host"]),
+                ParamSpec("backend_id", "YOLO 后端", "choice", default="auto", choices=["auto", "onnx_yolo", "ultralytics", "host"]),
                 ParamSpec("backend_timeout_ms", "后端超时毫秒", "int", default=15000, min_value=100, max_value=120000),
                 ParamSpec("performance_budget_ms", "软性能预算毫秒", "int", default=15000, min_value=1, max_value=120000, description="只用于性能观测/诊断分类，不授予硬超时或取消权限。"),
                 ParamSpec("confidence_threshold", "置信度阈值", "float", default=0.25, min_value=0.0, max_value=1.0),

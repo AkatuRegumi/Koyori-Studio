@@ -1939,6 +1939,41 @@ class KoyoriCompanionService:
             raise ValueError(result.error_code or "COMPANION_CHAT_TEXT_RESPONSE_REQUIRED")
         return intent.summary
 
+    def draft_project_plan(self, instruction, owner, *, cloud_consent=False, force_llm=False):
+        """Return an existing definition or a validated, unsaved draft. Never execute."""
+        from automation_studio.project_task_plan import TaskPlanError
+
+        if not force_llm:
+            match = owner.service.matching_plan(instruction)
+            if match:
+                return {"draft": match.payload, "saved": True, "tokens": 0}
+        if not instruction.strip():
+            raise TaskPlanError("请先选择计划或输入多阶段任务目标。")
+        settings = self.settings
+        inventory = owner.prepare_definition()
+        before = self.usage_snapshot()
+        issues = []
+        for attempt in range(2):
+            if self._cancel_chat.is_set():
+                raise TaskPlanError("COMPANION_CLOSED")
+            raw = self._draft_llm_turn(instruction=instruction, inventory=inventory,
+                settings=settings, cloud_consent=cloud_consent, attach_bound_window=False,
+                repair_issues=issues, task_plan=True)
+            try:
+                args = json.loads(raw) if isinstance(raw, str) else raw
+                draft, _ = owner.materialize_arguments(args)
+            except (json.JSONDecodeError, TaskPlanError) as exc:
+                if attempt:
+                    raise
+                issues = [{"error": str(exc)[:180]}]
+                continue
+            after = self.usage_snapshot()
+            return {"draft": draft, "saved": False, "explanation": args["explanation"],
+                    "uncertainties": args["uncertainties"],
+                    "tokens": after.cloud_total_tokens + after.local_total_tokens
+                              - before.cloud_total_tokens - before.local_total_tokens,
+                    "estimated": after.last_estimated}
+
     def _draft_llm_turn(
         self,
         *,
@@ -1950,10 +1985,14 @@ class KoyoriCompanionService:
         repair_issues: list[dict[str, object]] | None = None,
         previous_draft: Mapping[str, object] | None = None,
         failure_feedback: str = "",
+        task_plan: bool = False,
     ) -> object:
+        prompt = ("只生成待人审的项目任务计划 JSON，严格遵循 inventory.arguments_schema。"
+                  "用中文描述目标、里程碑、子任务、依赖与不确定项。无已批准技能则省略绑定。"
+                  if task_plan else _BLUEPRINT_DRAFT_SYSTEM)
         user_payload: dict[str, object] = {
             "instruction": _sanitize_cloud_text(instruction, limit=600),
-            "inventory": _compact_inventory_for_llm(inventory),
+            "inventory": _cloud_context_value(inventory) if task_plan else _compact_inventory_for_llm(inventory),
         }
         if failure_feedback:
             user_payload["previous_run_failure"] = _sanitize_cloud_text(failure_feedback, limit=600)
@@ -1989,7 +2028,7 @@ class KoyoriCompanionService:
                         {"type": "text", "text": str(message["content"])},
                         {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}},
                     ]
-            messages = [{"role": "system", "content": _BLUEPRINT_DRAFT_SYSTEM}, message]
+            messages = [{"role": "system", "content": prompt}, message]
             payload: dict[str, object] = {"model": model, "messages": messages, "stream": False}
             if native_endpoint:
                 payload["format"] = "json"
@@ -2006,15 +2045,15 @@ class KoyoriCompanionService:
                 msg = data.get("message", {})
             else:
                 msg = data["choices"][0]["message"]
-            if msg.get("tool_calls") or msg.get("function_call") or not isinstance(msg.get("content"), str):
-                raise ValueError("COMPANION_BLUEPRINT_DRAFT_RESPONSE_INVALID")
             self._record_llm_usage(
                 is_cloud=False,
                 model_label=model,
                 raw_usage=data if native_endpoint else data.get("usage"),
                 fallback_input_chars=len(json.dumps(user_payload, ensure_ascii=False)),
-                fallback_output_chars=len(msg["content"]),
+                fallback_output_chars=len(str(msg.get("content", ""))),
             )
+            if msg.get("tool_calls") or msg.get("function_call") or not isinstance(msg.get("content"), str):
+                raise ValueError("COMPANION_BLUEPRINT_DRAFT_RESPONSE_INVALID")
             return msg["content"]
 
         provider_id, model_id = settings.chat_provider_id, settings.chat_model_id
@@ -2034,24 +2073,30 @@ class KoyoriCompanionService:
 
         kernel = BrainTaskKernel()
         constraints = (
-            _BLUEPRINT_DRAFT_SYSTEM,
+            prompt,
+            "Use only PROPOSE_TASK_PLAN with empty capability_handle. Put the task plan directly in intent.arguments."
+            if task_plan else
             "Use only RESPOND with empty capability_handle. Put a short Chinese summary in intent.summary "
             "and put the Blueprint draft object in intent.arguments.blueprint.",
         )
         session = kernel.create_session(
-            goal_ref="companion.blueprint_draft." + uuid4().hex,
+            goal_ref=("project.plan.goal." if task_plan else "companion.blueprint_draft.") + uuid4().hex,
             goal_summary=_sanitize_cloud_text(instruction, limit=600),
             constraints=constraints,
             policy=BrainTaskPolicy(max_turns=1, turn_ttl_ms=_CHAT_TIMEOUT_S * 1_000),
         )
         now_ms = int(time() * 1_000)
+        if task_plan:
+            user_payload = user_payload["inventory"]
+            if repair_issues:
+                user_payload["rules"].append("请修正上一次的结构错误 " + repair_issues[0]["error"])
         facts = [create_brain_context_source_fact(
             kind="USER_CONTEXT",
-            ref="companion.blueprint_draft.inventory",
-            source_schema="companion_blueprint_draft_v1",
+            ref="project.task-plan.authoring" if task_plan else "companion.blueprint_draft.inventory",
+            source_schema="project_task_plan_proposal_contract_v1" if task_plan else "companion_blueprint_draft_v1",
             freshness="NOT_APPLICABLE",
             observed_at_ms=now_ms,
-            summary="Koyori 自省可用蓝图工具与已学能力清单（只读，仅用于草拟待审蓝图）",
+            summary="任务计划格式与已批准能力（仅供人审草拟）" if task_plan else "Koyori 自省可用蓝图工具与已学能力清单（只读，仅用于草拟待审蓝图）",
             required=True,
             payload=_cloud_context_value(user_payload) if is_cloud else user_payload,
         )]
@@ -2086,8 +2131,12 @@ class KoyoriCompanionService:
                 fallback_input_chars=len(json.dumps(user_payload, ensure_ascii=False)),
                 fallback_output_chars=len(json.dumps(intent.arguments, ensure_ascii=False)) + len(intent.summary) if intent else 0,
             )
-        if intent is None or intent.intent_kind != "RESPOND" or intent.capability_handle:
-            raise ValueError(result.error_code or "COMPANION_BLUEPRINT_DRAFT_RESPONSE_INVALID")
+        expected = "PROPOSE_TASK_PLAN" if task_plan else "RESPOND"
+        if intent is None or intent.intent_kind != expected or intent.capability_handle:
+            raise ValueError(result.error_code or ("COMPANION_PLAN_RESPONSE_INVALID" if task_plan
+                                                   else "COMPANION_BLUEPRINT_DRAFT_RESPONSE_INVALID"))
+        if task_plan:
+            return dict(intent.arguments)
         if isinstance(intent.arguments, Mapping) and isinstance(intent.arguments.get("blueprint"), Mapping):
             return {"blueprint": dict(intent.arguments["blueprint"])}
         return intent.summary

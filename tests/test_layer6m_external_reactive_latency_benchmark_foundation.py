@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.support.source_contracts import runner_source_text, runner_sources
+
 import importlib.util
 import json
 from pathlib import Path
@@ -167,7 +169,7 @@ def test_layer6m_benchmark_tool_uses_canonical_application_service_not_runner_or
     assert "benchmark_specific_runtime_instrumentation\": False" in source
 
     runtime_sources = [
-        ROOT / "automation_studio" / "runtime_plan" / "runner.py",
+        *runner_sources(),
         ROOT / "automation_studio" / "controller_product.py",
         ROOT / "automation_studio" / "supervised_desktop_io.py",
         ROOT / "automation_studio" / "canonical_application_run_service.py",
@@ -879,7 +881,7 @@ def test_layer6m_native_contention_diagnostics_reuse_existing_terminal_accountin
     assert '"native_wgc_contention": native_wgc_contention' in source
 
     runtime_sources = [
-        ROOT / "automation_studio" / "runtime_plan" / "runner.py",
+        *runner_sources(),
         ROOT / "automation_studio" / "controller_product.py",
         ROOT / "automation_studio" / "unified_perception.py",
         ROOT / "automation_studio" / "native_wgc_gpu_surface.py",
@@ -957,7 +959,7 @@ def test_layer6m_latency_diagnostic_does_not_add_product_hotpath_instrumentation
     assert '"input_dispatch_started_at_monotonic"' in source
     assert '"input_dispatch_completed_at_monotonic"' in source
     runtime_sources = [
-        ROOT / "automation_studio" / "runtime_plan" / "runner.py",
+        *runner_sources(),
         ROOT / "automation_studio" / "controller_product.py",
         ROOT / "automation_studio" / "unified_perception.py",
         ROOT / "automation_studio" / "native_wgc_gpu_surface.py",
@@ -991,11 +993,11 @@ def test_layer6m_inflight_hotpath_projection_does_not_replay_terminal_history() 
 
 
 def test_layer6m_runner_uses_compact_inflight_projection_only_on_active_dispatch_hotpath() -> None:
-    runner_source = (ROOT / "automation_studio" / "runtime_plan" / "runner.py").read_text(encoding="utf-8")
+    runner_source = runner_source_text()
     inflight_source = (ROOT / "automation_studio" / "runtime_plan" / "inflight_task.py").read_text(encoding="utf-8")
 
     assert "def hotpath_snapshot(self)" in inflight_source
-    assert 'payload["terminal_history_count"] = len(self._terminal_history)' in inflight_source
+    assert 'payload["terminal_history_count"] = self._terminal_history.total' in inflight_source
     assert runner_source.count("inflight_task_supervisor.hotpath_snapshot()") >= 8
     # Final RuntimeRunResult keeps the authoritative full history.
     assert "**inflight_task_supervisor.snapshot()," in runner_source

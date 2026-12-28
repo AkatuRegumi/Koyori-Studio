@@ -26,7 +26,7 @@ from automation_studio.services.window_service import RectInfo
 from automation_studio.ui_qt.dialogs.runtime_resources_dialog import RuntimeResourcesDialog
 from tests.test_wgc_requested_fresh_observation import sdk
 from test_cend_observation_source_ux import configured_product
-from tests.test_koyori_backend_bc3_ocr_unified_perception_adapter import _FakeOCRAdapter
+from tests.support.observation_fixtures import _FakeOCRAdapter
 from tests.test_runtime_resources_dialog import qt, isolated_product_data
 from tests.test_s3_workbench_repair import _until
 from tests.test_s4_grounded_action_preparation import setup

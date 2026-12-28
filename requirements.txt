@@ -1,2 +1,0 @@
-# V4.9.0 clean core uses Python standard library only.
-# PySide6/Qt Shell will be introduced in a later package.

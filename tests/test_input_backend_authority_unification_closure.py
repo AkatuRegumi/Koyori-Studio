@@ -877,10 +877,10 @@ def test_exact_window_backends_fail_closed_without_exact_target(backend_id: str)
     "backend_id",
     (
         "current_foreground_pynput",
-        "current_foreground_sendinput_scancode",
+        "bound_foreground_pynput",
     ),
 )
-def test_current_foreground_keyboard_backends_truthfully_reject_mouse_actions(
+def test_keyboard_only_backends_truthfully_reject_mouse_actions(
     backend_id: str,
 ) -> None:
     service = _RecordingInputService(backend_id)
@@ -936,14 +936,271 @@ def test_exact_window_native_key_press_without_optional_packages(monkeypatch, ba
     assert result.metadata["key_press_release"]["up_confirmed"]
 
 
-def test_relative_motion_does_not_imply_absolute_pointer_capability():
+@pytest.fixture
+def win32_pointer(monkeypatch):
+    import builtins
+    import ctypes
+    import sys
+    from automation_studio.services import input_service as native
+
+    if sys.platform != "win32":
+        pytest.skip("Win32 SendInput packet layout")
+    seen_import = builtins.__import__
+
+    def without_optional(name, *args, **kwargs):
+        if name.split(".")[0] in {"pyautogui", "pynput"}:
+            pytest.fail("native pointer attempted optional import " + name)
+        return seen_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", without_optional)
+    state = SimpleNamespace(
+        position=(-400, -100), packets=[], focus=True, activations=[], fail_flag=None,
+        rect={"left": -1600, "top": -900, "right": 0, "bottom": 0},
+    )
+    metrics = {76: -1920, 77: -1080, 78: 4480, 79: 2520}
+
+    def send(count, ptr, size):
+        event = ptr[0] if isinstance(ptr, ctypes.Array) else ptr._obj
+        assert count == 1 and event.type == 0 and size == ctypes.sizeof(event)
+        mi = event.mi
+        state.packets.append((mi.dwFlags, mi.dx, mi.dy, ctypes.c_int32(mi.mouseData).value))
+        if mi.dwFlags == state.fail_flag:
+            return 0
+        if mi.dwFlags == 0xC001:
+            state.position = (metrics[76] + mi.dx * metrics[78] // 65536,
+                              metrics[77] + mi.dy * metrics[79] // 65536)
+        return 1
+
+    def position(ptr):
+        ptr._obj.x, ptr._obj.y = state.position
+        return True
+
+    def exact(hwnd, **kwargs):
+        assert hwnd == 4242
+        return state.focus, "lost focus"
+
+    def activate(hwnd, **kwargs):
+        state.activations.append(hwnd)
+        return exact(hwnd)
+
+    api = SimpleNamespace(SendInput=send, GetPhysicalCursorPos=position, GetSystemMetrics=metrics.__getitem__)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(user32=api))
+    monkeypatch.setattr(ctypes, "WinDLL", lambda *args, **kwargs: api)
+    monkeypatch.setattr(native, "_activate_foreground_window_bounded", activate)
+    monkeypatch.setattr(native, "_current_foreground_verify_only_check", exact)
+    monkeypatch.setattr(native, "_exact_foreground_preissue_check", exact)
+    monkeypatch.setattr(native, "_validated_target_process_id_for_integrity_check", lambda r: (0, {}))
+    return state
+
+
+def _native_request(state, action, backend="current_foreground_sendinput_scancode", **kwargs):
+    metadata = {"bound_window": {"hwnd": 4242, "client_rect": state.rect},
+                "real_input_confirmed": True, **kwargs.pop("metadata", {})}
+    return InputRequest(
+        action=action, backend=backend, hwnd=4242, coordinate_space=kwargs.pop("coordinate_space", "window_client"),
+        x=kwargs.pop("x", 111), y=kwargs.pop("y", 222), metadata=metadata,
+        dispatch_final_admission=kwargs.pop("admission", lambda now: {"ok": True, "admitted": True}), **kwargs,
+    )
+
+
+@pytest.mark.parametrize("backend", ["current_foreground_sendinput_scancode", "bound_foreground_sendinput_scancode"])
+@pytest.mark.parametrize("action, expected", [
+    ("mouse_move", [0xC001]), ("mouse_click", [0xC001, 2, 4]),
+    ("mouse_double_click", [0xC001, 2, 4, 2, 4]), ("mouse_down", [0xC001, 2]),
+    ("mouse_up", [0xC001, 4]), ("mouse_press", [0xC001, 2, 4]),
+    ("mouse_drag", [0xC001, 2, 0xC001, 0xC001, 4]), ("mouse_scroll", [0xC001, 0x800]),
+])
+def test_native_mouse_exact_window_actions(win32_pointer, backend, action, expected):
+    state = win32_pointer
+    service = InputService()
+    transport = OutputTransportResource(transport_id="pointer", backend_id=backend, settings={})
+    preflight_output_transport(transport, input_service=service, actions=(action,), real_requested=True,
+                               window_binding_present=True)
+    with pytest.raises(ValueError, match="exact bound window"):
+        preflight_output_transport(transport, input_service=service, actions=(action,), real_requested=True,
+                                   window_binding_present=False)
+    result = service.execute(_native_request(state, action, backend, coordinate_space="region", metadata={
+        "source_region": {"x": 10, "y": 20, "width": 160, "height": 230, "coordinate_space": "window_client"},
+        "to_xy": {"x": 400, "y": 650}, "to_coordinate_space": "window_client",
+        "duration_ms": 32, "clicks": -2,
+    }))
+    assert result.ok, result.error
+    assert [p[0] for p in state.packets] == expected
+    assert state.activations == ([] if backend.startswith("current_") else [4242])
+    assert state.packets[0][1:3] == ((441 * 65536 + 32768) // 4480, (422 * 65536 + 32768) // 2520)
+    assert state.position == ((-1200, -250) if action == "mouse_drag" else (-1479, -658))
+    assert result.resolved_xy == dict(zip(("x", "y"), state.position))
+    if action == "mouse_scroll":
+        assert state.packets[-1][3] == -240
+    if action in {"mouse_click", "mouse_double_click", "mouse_drag", "mouse_press"}:
+        assert result.metadata[action + "_release"] == {"down_accepted": True, "up_confirmed": True}
+
+
+@pytest.mark.parametrize("inside", [True, False])
+def test_native_current_pointer_click_never_moves_or_clicks_outside_the_bound_client(win32_pointer, inside):
+    state = win32_pointer
+    state.position = (-1, -1) if inside else (0, -1)
+    result = InputService().execute(_native_request(
+        state, "mouse_click", x=None, y=None, target_mode="current_pointer", button="right",
+    ))
+    assert result.ok is inside
+    assert [packet[0] for packet in state.packets] == ([8, 16] if inside else [])
+    assert not state.activations
+
+
+def test_native_click_rejects_point_outside_roi_even_inside_client(win32_pointer):
+    state = win32_pointer
+    target = {"source_region": {"x": 20, "y": 20, "width": 100, "height": 100,
+                                "coordinate_space": "window_client"}}
+    result = InputService().execute(_native_request(
+        state, "mouse_click", x=100, y=0, coordinate_space="region", metadata={"action_target": target},
+    ))
+    assert not result.ok and "OUTSIDE_SOURCE_REGION" in result.error
+    assert not state.packets
+    assert result.metadata["output_dispatch_lifecycle"]["issued_at_monotonic"] is None
+
+
+@pytest.mark.parametrize("fault", ["focus", "no_grant", "revoked", "outside", "bad_end", "placement", "mid_focus"])
+def test_native_mouse_refuses_unsafe_press(win32_pointer, fault):
+    state = win32_pointer
+    state.focus = fault != "focus"
+    if fault == "placement":
+        state.fail_flag = 0xC001
+
+    def admission(now):
+        if state.packets and fault == "mid_focus":
+            state.focus = False
+        return {"ok": True, "admitted": not (state.packets and fault == "revoked")}
+
+    request = _native_request(
+        state, "mouse_drag", x=1600 if fault == "outside" else 100,
+        metadata={"to_xy": {"x": 50, "y": 900 if fault == "bad_end" else 400}},
+        admission=None if fault == "no_grant" else admission,
+    )
+    result = InputService().execute(request)
+    assert not result.ok
+    assert [p[0] for p in state.packets] == ([0xC001] if fault in {"placement", "mid_focus", "revoked"} else [])
+    assert not state.activations
+    if state.packets:
+        assert result.metadata["mouse_drag_release"]["down_accepted"] is False
+
+
+@pytest.mark.parametrize("action", ["mouse_click", "mouse_press", "mouse_drag"])
+@pytest.mark.parametrize("release_failure", [False, True])
+def test_native_interrupt_releases_or_keeps_ownership(win32_pointer, action, release_failure):
+    from dataclasses import replace
+
+    state = win32_pointer
+    backend = "current_foreground_sendinput_scancode"
+    runtime, _ = _runtime(backend)
+    runtime.policy = replace(runtime.policy, allowed_actions=(action,), require_fresh_action_target=False)
+    runtime.input_service = InputService()
+    runtime.resolved_window.client_rect = SimpleNamespace(**state.rect)
+    runtime.human_takeover_requested = lambda: any(p[0] == 2 for p in state.packets)
+    if release_failure:
+        state.fail_flag = 4
+    node = _node(action)
+    node.params.update(x=-999, y=-450, __output_metadata={
+        "hold_ms": 100, "duration_ms": 100, "to_xy": {"x": -900, "y": -200},
+    })
+    result = runtime.execute(node, None)
+    assert not result.ok
+    assert [p[0] for p in state.packets] == [0xC001, 2, 4]
+    assert runtime.ownership.clean is not release_failure
+    runtime.close("human_takeover")
+    assert runtime.terminal_input_release_confirmed is not release_failure
+    assert [p[0] for p in state.packets] == [0xC001, 2, 4] + ([4] if release_failure else [])
+
+
+def test_native_drag_rechecks_both_target_policies_before_moving(win32_pointer):
+    from dataclasses import replace
+    from tests.test_output_dispatch_final_admission import _target_metadata
+
+    state = win32_pointer
+    runtime, _ = _runtime("current_foreground_sendinput_scancode")
+    runtime.policy = replace(runtime.policy, allowed_actions=("mouse_drag",), require_fresh_action_target=False)
+    runtime.input_service = InputService()
+    runtime.resolved_window.client_rect = SimpleNamespace(**state.rect)
+    node = _node("mouse_drag")
+    node.params.update(x=-1000, y=-400, __output_metadata={
+        "to_xy": {"x": -900, "y": -200},
+        "to_target": _target_metadata(deadline_ms=1)["action_target"],
+    })
+    result = runtime.execute(node, None)
+    assert not result.ok and not state.packets
+    assert runtime.dispatch_final_admission_cancelled_count == 1
+    runtime.close("terminal")
+    assert runtime.terminal_input_release_confirmed
+
+
+def test_native_drag_refuses_client_drift_during_hold_and_releases(win32_pointer):
+    from dataclasses import replace
+
+    state = win32_pointer
+    runtime, _ = _runtime("current_foreground_sendinput_scancode")
+    runtime.policy = replace(runtime.policy, allowed_actions=("mouse_drag",), require_fresh_action_target=False)
+    runtime.input_service = InputService()
+    runtime.resolved_window.client_rect = SimpleNamespace(**state.rect)
+
+    def observe():
+        if any(p[0] == 2 for p in state.packets):
+            runtime.resolved_window.client_rect.left += 50
+        return False
+
+    runtime.human_takeover_requested = observe
+    node = _node("mouse_drag")
+    node.params.update(x=-1000, y=-400, __output_metadata={"to_xy": {"x": -900, "y": -200}})
+    result = runtime.execute(node, None)
+    assert not result.ok and "BOUND_CLIENT_CHANGED" in result.detail
+    assert [p[0] for p in state.packets] == [0xC001, 2, 4]
+    runtime.close("terminal")
+    assert runtime.terminal_input_release_confirmed
+
+
+def test_native_pointer_revocation_precedes_first_packet(win32_pointer):
+    calls = []
+
+    def admit(boundary):
+        calls.append(boundary)
+        return {"admitted": len(calls) == 1, "reason": "revoked"}
+
+    state = win32_pointer
+    result = InputService().execute(_native_request(state, "mouse_click", admission=admit))
+    assert not result.ok and not state.packets
+    assert result.metadata["output_dispatch_lifecycle"]["issued_at_monotonic"] is None
+    assert result.metadata["input_not_issued"]
+
+
+def test_native_stateful_down_terminal_up_does_not_move(win32_pointer):
+    from dataclasses import replace
+
+    state = win32_pointer
+    runtime, _ = _runtime("bound_foreground_sendinput_scancode")
+    runtime.policy = replace(runtime.policy, allowed_actions=("mouse_down",), require_fresh_action_target=False)
+    runtime.input_service = InputService()
+    runtime.resolved_window.client_rect = SimpleNamespace(**state.rect)
+    node = _node("mouse_down")
+    node.params.update(x=-1, y=-1, button="right")
+    assert runtime.execute(node, None).ok
+    assert not runtime.ownership.clean
+    runtime.close("terminal")
+    assert runtime.terminal_input_release_confirmed and runtime.ownership.clean
+    assert [p[0] for p in state.packets] == [0xC001, 8, 16]
+
+
+def test_native_pointer_capabilities_are_explicit():
     service = InputService()
     uia = service.backend_spec("windows_ui_automation")
     assert "mouse" in uia["capabilities"] and "relative_mouse" not in uia["capabilities"]
     for backend_id in ("bound_foreground_sendinput_scancode", "current_foreground_sendinput_scancode"):
         spec = service.backend_spec(backend_id)
-        assert "relative_mouse" in spec["capabilities"] and "mouse" not in spec["capabilities"]
-        assert "mouse_click" not in spec["supported_actions"]
+        assert {"relative_mouse", "mouse", "drag", "scroll"} <= set(spec["capabilities"])
+        assert set(spec["supported_actions"]) == {
+            "mouse_move_relative", "mouse_move", "mouse_click", "mouse_double_click", "mouse_press",
+            "mouse_down", "mouse_up", "mouse_drag", "mouse_scroll", "key_press", "key_down", "key_up",
+        }
+        assert spec["actuation_target_scope"] == "exact_window"
+        assert spec["requires_foreground_activation"] == backend_id.startswith("bound_")
 
 
 @pytest.mark.parametrize("backend_id", [

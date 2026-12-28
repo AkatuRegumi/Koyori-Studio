@@ -2118,8 +2118,7 @@ class TimedDirectionalActionControllerExecutor:
                 if interruption():
                     bindings = self.profile.resolve_movement_group(eff_directions)
                     driver._record_pulse_cancellation(
-                        semantic=bindings[0].semantic_action,
-                        key=bindings[0].binding,
+                        bindings[0],
                         phase="cancelled_during_tap_gap",
                     )
                     return False
@@ -2133,8 +2132,7 @@ class TimedDirectionalActionControllerExecutor:
                     if task_cancellation.wait(wait_s):
                         bindings = self.profile.resolve_movement_group(eff_directions)
                         driver._record_pulse_cancellation(
-                            semantic=bindings[0].semantic_action,
-                            key=bindings[0].binding,
+                            bindings[0],
                             phase="cancelled_during_tap_gap",
                         )
                         return False

@@ -34,6 +34,7 @@ class TaskPlanDialog(QDialog):
         self.loading = False
         self.dirty = False
         self.brain_owner = proposal_owner
+        self.review_owner = None
         self.current_project_id = current_project_id or (lambda: self.service.manifest.manifest.project_id)
         self.brain_candidate = None
         self.brain_busy = False
@@ -74,6 +75,16 @@ class TaskPlanDialog(QDialog):
                 ("依赖任务（可多选）", self.dependencies), ("高级场景谓词声明", self.predicate)):
             fields.addRow(label, field)
         self.completion.currentIndexChanged.connect(self._completion_changed)
+        self.skill = QComboBox()
+        self.skill.addItem("未绑定")
+        self.policy = QComboBox()
+        self.policy.addItem("最多一次，结果不明需人工确认", "AT_MOST_ONCE")
+        self.policy.addItem("重复执行结果一致，可重试", "IDEMPOTENT")
+        self.policy.addItem("仅证实未生效后可重试", "RETRY_IF_CONFIRMED_UNAPPLIED")
+        fields.addRow("已批准技能", self.skill)
+        fields.addRow("中断对账", self.policy)
+        self.skill.currentIndexChanged.connect(self.mark_dirty)
+        self.policy.currentIndexChanged.connect(self.mark_dirty)
         row = QHBoxLayout(); root.addLayout(row)
         self.button(row, "添加里程碑", lambda: self.add_item("MILESTONE"), "AddTaskPlanMilestone")
         self.button(row, "添加子任务", lambda: self.add_item("SUBTASK"), "AddTaskPlanSubtask")
@@ -135,6 +146,10 @@ class TaskPlanDialog(QDialog):
 
     def _show(self):
         self.loading = True; self.current_id = ""
+        if self.review_owner and (self.draft["revision"] or self.draft["plan_id"] != self.review_owner.template["plan_id"]):
+            self.review_owner = None
+            self.skill.clear()
+            self.skill.addItem("未绑定")
         self.goal_title.setText(self.draft["goal"]["title"])
         self.goal_description.setText(self.draft["goal"]["description"])
         self._tree()
@@ -144,6 +159,16 @@ class TaskPlanDialog(QDialog):
         self.dirty = False
         self.status.setText(f"Plan {self.draft['plan_id']} · Revision {self.draft['revision']} · " +
             ("已保存（定义仍为 DRAFT，无执行权限）" if self.draft["revision"] else "未保存"))
+
+    def review_draft(self, owner, draft):
+        owner.check_review(draft)
+        self.review_owner = owner
+        for row in owner.catalog:
+            self.skill.addItem(f"{row['display_name']} · {row['capability_id']}@{row['revision']}",
+                               {k: row[k] for k in ("capability_id", "revision")})
+        self.draft = deepcopy(draft)
+        self._show()
+        self.mark_dirty()
 
     def new_plan(self):
         if not self._discard(): return
@@ -175,6 +200,17 @@ class TaskPlanDialog(QDialog):
         self.draft["goal"].update(title=self.goal_title.text(), description=self.goal_description.text())
         if not self.current_id: return
         item = next(i for i in self.draft["items"] if i["item_id"] == self.current_id)
+        if self.skill.isEnabled() and self.skill.currentIndex() >= 0:
+            if binding := self.skill.currentData():
+                item["skill_binding"] = binding
+            else:
+                item.pop("skill_binding", None)
+        if self.policy.isEnabled():
+            from automation_studio.project_task_agenda import _item_reconciliation_policy
+            value = self.policy.currentData()
+            if value != _item_reconciliation_policy(item)["reversibility"]:
+                policy = item.setdefault("parameters", {}).setdefault("reconciliation_policy", {})
+                policy.update(reversibility=value, max_reconcile_retries=int(value != "AT_MOST_ONCE"))
         kind = self.completion.currentData(); completion = {"kind": kind}
         if kind in {"SCENE_PREDICATE", "ACTION_THEN_SCENE"}: completion["predicate"] = json.loads(self.predicate.toPlainText())
         item.update(title=self.title.text(), description=self.description.toPlainText(),
@@ -191,6 +227,13 @@ class TaskPlanDialog(QDialog):
         self.current_id = node.data(0, Qt.ItemDataRole.UserRole)
         item = next(i for i in self.draft["items"] if i["item_id"] == self.current_id)
         self.title.setText(item["title"]); self.description.setPlainText(item["description"])
+        from automation_studio.project_task_agenda import _item_reconciliation_policy
+        self.policy.setEnabled(item["kind"] == "SUBTASK")
+        self.policy.setCurrentIndex(self.policy.findData(_item_reconciliation_policy(item)["reversibility"]))
+        self.skill.setEnabled(self.review_owner is not None and item["kind"] == "SUBTASK")
+        self.skill.setCurrentIndex(next((i for i in range(self.skill.count())
+            if self.skill.itemData(i) == item.get("skill_binding")), -1))
+        self.skill.setPlaceholderText("保留原技能绑定")
         self.parent_choice.clear(); self.parent_choice.addItem("目标（里程碑）", "")
         if item["kind"] == "SUBTASK":
             for i in self.draft["items"]:
@@ -247,6 +290,8 @@ class TaskPlanDialog(QDialog):
             self.brain_text.appendPlainText("用户批准保存成功；定义仍为 DRAFT。B2 须显式重载新版本，未自动执行。")
             self.reject_brain.setEnabled(False)
         else:
+            if self.review_owner:
+                self.review_owner.check_review(self.draft)
             plan = self.service.save(self.draft, expected_revision=self.draft["revision"],
                 expected_content_hash=self.draft["content_hash"])
         self.draft = plan.payload; self._show()

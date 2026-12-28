@@ -266,6 +266,15 @@ def _grounding_review_candidates(pending: Mapping[str, Any]) -> list[dict[str, A
     return candidates
 
 
+def _save_reviewed_project_plan(proposal, select):
+    owner, result = proposal
+    owner.check_review(result["draft"])
+    saved = owner.service.save(result["draft"], expected_revision=0, expected_content_hash="")
+    if select:
+        owner.service.select("task.plan." + saved.payload["plan_id"],
+                             expected_context_revision=owner.context_revision)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Koyori detachable desktop shell")
     parser.add_argument("--project-root", default="")
@@ -1374,6 +1383,8 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
                 proposals_changed=self.refresh_blueprint_proposals,
             )
             self.companion_host.panel.plan_review_requested.connect(self._queue_capability_plan)
+            self.companion_host.panel.configure_project_plans(controller.state_dir,
+                lambda: project_home.load().active_project_id, self._review_companion_plan, self._save_companion_plan)
             self.pinned_capabilities = PinnedCapabilityShortcuts(
                 self.companion_host.panel.capability_registry,
                 lambda: self.companion_host.service.settings, controller.submit_saved_blueprint, home_frame,
@@ -1884,6 +1895,7 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
                 self.project_home_teach_button.setEnabled(False)
                 self.project_home_blueprint_button.setEnabled(False)
                 self.project_home_task_plan_button.setEnabled(False)
+                self.companion_host.panel.refresh_agenda(None)
                 self.project_home_player2_button.setEnabled(False)
                 return
 
@@ -2000,6 +2012,8 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
             self.project_home_teach_button.setEnabled(project_active)
             self.project_home_blueprint_button.setEnabled(project_active)
             self.project_home_task_plan_button.setEnabled(project_active)
+            self.companion_host.panel.refresh_agenda(active.manifest_path if active else None,
+                                                      self._active_task_agenda_summary)
             self.project_home_player2_button.setEnabled(project_active)
             self._update_recent_selection_status()
 
@@ -2007,12 +2021,40 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
             self.open_runtime_resources_dialog(tab=1)
 
         def open_project_task_plans(self) -> None:
+            self._review_companion_plan(None)
+
+        def _review_companion_plan(self, proposal):
             from automation_studio.ui_qt.dialogs.task_plan_dialog import TaskPlanDialog
 
-            TaskPlanDialog(
+            dialog = TaskPlanDialog(
                 self, controller.koyori_project_manifest_path,
                 current_project_id=lambda: project_home.load().active_project_id,
-            ).exec()
+            )
+            if proposal:
+                owner, result = proposal
+                try:
+                    if result["saved"]:
+                        asset = "task.plan." + result["draft"]["plan_id"]
+                        dialog.reload_plans(asset)
+                        dialog._load(asset)
+                    else:
+                        dialog.review_draft(owner, result["draft"])
+                except (OSError, ValueError) as exc:
+                    QMessageBox.warning(self, "无法打开计划", str(exc))
+                    return
+            dialog.exec()
+            if proposal and dialog.draft["revision"]:
+                self.companion_host.panel.dismiss_task()
+            self.refresh_project_home()
+
+        def _save_companion_plan(self, proposal, select):
+            panel = self.companion_host.panel
+            try:
+                _save_reviewed_project_plan(proposal, select)
+                panel.dismiss_task()
+                panel.chat_status.setText("计划已保存，未启动执行。")
+            except (OSError, ValueError) as exc:
+                QMessageBox.warning(self, "保存或选择计划未完成", str(exc))
             self.refresh_project_home()
 
         def open_runtime_resources_dialog(self, tab: int = 0) -> None:
@@ -6355,6 +6397,8 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
 
         @observe_background_work('koyori_desktop_shell.run_desktop_shell.ShellWindow.refresh_status', counter='')
         def refresh_status(self) -> None:
+            if self.companion_host.panel.isVisible():
+                self.companion_host.panel.poll_agenda()
             if self._current_home_section == "system":
                 self.refresh_external_computer_use_grant()
                 self.refresh_blueprint_proposals()

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.support.source_contracts import runner_source_text
+
 import json
 from pathlib import Path
 
@@ -132,7 +134,7 @@ def test_g5_native_hosts_use_one_shared_observer_core_without_algorithm_copy() -
 def test_g5_contract_is_backend_neutral_and_runner_has_no_backend_branch() -> None:
     assert NATIVE_GPU_COLOR_OBSERVER_CONTRACT == "native_gpu_color_region_scalar_reduction_v0_2"
     assert NATIVE_GPU_COLOR_OBSERVER_CORE_CONTRACT == "native_gpu_color_observer_core_v0_2"
-    runner = Path("automation_studio/runtime_plan/runner.py").read_text(encoding="utf-8")
+    runner = runner_source_text()
     assert "native_wgc_gpu_surface" not in runner
     assert "native_dxgi_gpu_surface" not in runner
     assert "g5_backend_neutral" not in runner.lower()

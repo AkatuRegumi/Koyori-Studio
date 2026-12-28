@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.support.source_contracts import runner_source_text
+
 import json
 from pathlib import Path
 
@@ -528,7 +530,7 @@ def test_atomic_input_hotfix_has_no_graduation_or_second_runner_authority() -> N
     root = Path(__file__).resolve().parents[1]
     atomic_source = (root / "automation_studio" / "atomic_input_product.py").read_text(encoding="utf-8")
     runtime_source = (root / "automation_studio" / "blueprint_runtime_product.py").read_text(encoding="utf-8")
-    runner_source = (root / "automation_studio" / "runtime_plan" / "runner.py").read_text(encoding="utf-8")
+    runner_source = runner_source_text()
 
     for forbidden in (
         "Koyori Human Demonstration Graduation Target",

@@ -3,7 +3,7 @@
 from dataclasses import replace
 from pathlib import Path
 import re
-from time import time
+from time import monotonic, time
 from datetime import datetime
 from typing import Callable
 
@@ -249,6 +249,13 @@ class KoyoriCompanionHubPanel(QWidget):
         self._chat_reader.ready.connect(self._chat_ready)
         self._chat_reader.failed.connect(lambda exc: self._chat_ready(CompanionChatResult(False, error=str(exc))))
         self._draft_reader = SingleFlightRead(self)
+        self._task_reader = SingleFlightRead(self)
+        self._task_reader.ready.connect(self._task_ready)
+        self._task_reader.failed.connect(self._task_failed)
+        self._agenda_reader = SingleFlightRead(self)
+        self._agenda_reader.ready.connect(self._agenda_ready)
+        self._project_path = None
+        self._proposal = None
         self._draft_reader.ready.connect(self._draft_blueprint_ready)
         self._draft_reader.failed.connect(
             lambda exc: self._draft_blueprint_ready(CompanionBlueprintDraftResult(False, mode="error", error=str(exc)))
@@ -380,6 +387,32 @@ class KoyoriCompanionHubPanel(QWidget):
         card.addLayout(controls)
         root.addWidget(status)
 
+        self.agenda_bar = QFrame()
+        row = QHBoxLayout(self.agenda_bar)
+        self.agenda_text = QLabel(wordWrap=True, textFormat=Qt.PlainText)
+        row.addWidget(self.agenda_text, 1)
+        self.fill_step = _button("✨ 为此步骤编蓝图", self._fill_step)
+        row.addWidget(self.fill_step)
+        row.addWidget(_button("打开任务计划…", lambda: self._review_task(None)))
+        root.addWidget(self.agenda_bar)
+        self.agenda_bar.hide()
+        self.task_card = QFrame()
+        box = QVBoxLayout(self.task_card)
+        self.task_text = QPlainTextEdit(readOnly=True)
+        self.task_text.setMaximumHeight(150)
+        box.addWidget(self.task_text)
+        row = QHBoxLayout()
+        box.addLayout(row)
+        self.task_edit = _button("在计划编辑器中审阅…", lambda: self._review_task(self._proposal))
+        self.task_force = _button("仍让大模型起草新计划", lambda: self._request_task(True))
+        self.task_select = QCheckBox("设为当前计划")
+        self.task_save = _button("确认保存为项目计划", lambda: self._save_task(
+            self._proposal, self.task_select.isChecked()))
+        self.task_discard = _button("放弃提案", self.dismiss_task)
+        for widget in (self.task_edit, self.task_force, self.task_select, self.task_save, self.task_discard):
+            row.addWidget(widget)
+        root.addWidget(self.task_card)
+        self.task_card.hide()
         self.chat_history = QPlainTextEdit(readOnly=True, placeholderText="聊聊今天的事，或让 Koyori 陪你回顾刚才的运行。")
         self.chat_history.setMinimumHeight(130)
         root.addWidget(self.chat_history, 1)
@@ -469,6 +502,10 @@ class KoyoriCompanionHubPanel(QWidget):
         self.plan_preview.setToolTip("仅本地匹配已学能力，例如：先整理两次，然后归档。标量写作 count=2")
         self.plan_preview.setVisible(self._capability_registry is not None)
         compose.addWidget(self.plan_preview)
+        self.task_button = _button("编任务计划", lambda: self._request_task(False))
+        self.task_button.setToolTip("按目标查找项目多阶段计划，留空查看当前计划。未命中时仅起草文字提案。")
+        self.task_button.hide()
+        compose.addWidget(self.task_button)
         self.chat_input.textChanged.connect(self._invalidate_plan)
         compose.addWidget(self.chat_cancel_button)
         compose.addWidget(self.ptt_button)
@@ -1459,6 +1496,120 @@ class KoyoriCompanionHubPanel(QWidget):
         if self._plan is not None:
             self._dismiss_chat_capability()
 
+    def configure_project_plans(self, state_dir, current_id, review, save):
+        self._state_dir, self._project_id = state_dir, current_id
+        self._review_task, self._save_task = review, save
+
+    def refresh_agenda(self, path, summary=None):
+        if path != self._project_path:
+            self._project_path = path
+            self.dismiss_task()
+            self.agenda_bar.hide()
+            self.task_button.setVisible(bool(path))
+        self._next_agenda_read = monotonic() + 5
+        if path and summary:
+            self._agenda_ready((path, summary))
+
+    def poll_agenda(self):
+        from automation_studio.project_task_agenda import read_active_project_task_summary
+
+        path = self._project_path
+        if path and monotonic() >= self._next_agenda_read:
+            self._next_agenda_read = monotonic() + 5
+            self._agenda_reader.request(lambda: (path, read_active_project_task_summary(
+                self._state_dir, registry=self._capability_registry)))
+
+    def _agenda_ready(self, result):
+        from automation_studio.companion_task_awareness import missing_task_step, task_agenda_text
+
+        path, summary = result
+        if path != self._project_path:
+            return
+        self.agenda_bar.setVisible(bool(summary.get("available")))
+        if summary.get("available"):
+            self.agenda_text.setText(task_agenda_text(summary))
+            self._missing_step = missing_task_step(summary)
+            self.fill_step.setVisible(bool(self._missing_step))
+
+    def _fill_step(self):
+        self.chat_input.setText(self._missing_step)
+        self.chat_input.setFocus()
+
+    def dismiss_task(self):
+        self.task_card.hide()
+        self.task_text.clear()
+        self._proposal = None
+        self.task_select.setChecked(False)
+
+    def _request_task(self, force):
+        from automation_studio.project_task_plan import ProjectTaskPlanService
+        from automation_studio.project_task_plan_proposal import ProjectTaskPlanProposalService
+
+        path = self._project_path
+        instruction = self.chat_input.text()
+        if force and not instruction.strip():
+            instruction = self._proposal[1]["draft"]["goal"]["title"]
+        consent = self.cloud_consent.isChecked() or self.cloud_session_consent.isChecked()
+        settings = self.service.settings
+
+        def draft():
+            owner = ProjectTaskPlanProposalService(ProjectTaskPlanService(path), None,
+                current_project_id=self._project_id, registry=self._capability_registry)
+            return path, owner, self.service.draft_project_plan(instruction, owner,
+                cloud_consent=consent and settings is self.service.settings, force_llm=force)
+
+        if self._task_reader.request(draft):
+            self.dismiss_task()
+            self.cloud_consent.setChecked(False)
+            self.draft_busy = True
+            self._sync_ptt_controls()
+            self.chat_status.setText("正在查询项目计划与草拟步骤…")
+
+    def _task_failed(self, error):
+        self.draft_busy = False
+        self._sync_ptt_controls()
+        if str(error) == "BE2_CLOUD_PROJECTION_NOT_AUTHORIZED":
+            error = "请先勾选本次或本会话的云端文字授权，任务计划不会发送画面。"
+        self._show_chat_error(f"任务计划未生成 · {error}")
+
+    def _task_ready(self, response):
+        from automation_studio.ui_qt.dialogs.task_plan_dialog import COMPLETIONS
+
+        self.draft_busy = False
+        self._sync_ptt_controls()
+        self.chat_status.clear()
+        path, owner, result = response
+        if path != self._project_path:
+            return
+        self._proposal = owner, result
+        draft, saved = result["draft"], result["saved"]
+        goal = draft["goal"]
+        titles = {item["item_id"]: item["title"] for item in draft["items"]}
+        count = sum(i["kind"] == "SUBTASK" for i in draft["items"])
+        mode = "本地复用" if saved else "待审草稿"
+        cost = ("约 " if result.get("estimated") else "") + str(result["tokens"])
+        lines = [f"{mode} · {goal['title']} · {count} 步 · {cost} Token · 不会自动执行",
+                 goal["description"], "目标判定 · " + COMPLETIONS[goal["completion"]["kind"]]]
+        for item in draft["items"]:
+            name = titles.get(item["parent_id"], "阶段") + " / " + item["title"]
+            deps = "、".join(titles[d] for d in item["dependencies"])
+            kind = item["completion"]["kind"]
+            line = name + (" · 依赖 " + deps if deps else "") + " · " + COMPLETIONS[kind]
+            if binding := item.get("skill_binding"):
+                line += f" · 已绑定 {binding['capability_id']}@{binding['revision']}"
+            elif kind in {"ACTION_VERIFIED", "ACTION_THEN_SCENE"}:
+                line += " · 缺少技能"
+            lines.append(line + " " + item["description"])
+        if not saved:
+            lines.extend([result["explanation"], "风险与不确定项 · " + ("、".join(result["uncertainties"]) or "未提供")])
+        self.task_text.setPlainText("\n".join(lines))
+        self.task_edit.setText("打开任务计划…" if saved else "在计划编辑器中审阅…")
+        self.task_discard.setText("关闭" if saved else "放弃提案")
+        self.task_force.setVisible(saved)
+        self.task_save.setVisible(not saved)
+        self.task_select.setVisible(not saved)
+        self.task_card.show()
+
     def _preview_plan(self):
         from automation_studio.learned_capability_composition import draft_capability_plan
 
@@ -2067,6 +2218,8 @@ class KoyoriCompanionHubPanel(QWidget):
         self.ptt_button.setText("松开识别…" if held else "🎙️ 按住说话")
         self.chat_button.setEnabled(not (self.chat_busy or self.ptt_busy or self.draft_busy))
         self.draft_blueprint_button.setEnabled(not (self.chat_busy or self.ptt_busy or self.draft_busy))
+        self.task_button.setEnabled(self.draft_blueprint_button.isEnabled())
+        self.task_force.setEnabled(self.draft_blueprint_button.isEnabled())
         self.ptt_state_changed.emit()
 
     def start_push_to_talk(self, source, *, global_trigger: bool = False):
@@ -2521,6 +2674,8 @@ class KoyoriCompanionHubPanel(QWidget):
         self._asr_reader.close()
         self._chat_reader.close()
         self._draft_reader.close()
+        self._task_reader.close()
+        self._agenda_reader.close()
         self._warmup_reader.close()
         self._settings_reader.close()
         self._local_models_reader.close()

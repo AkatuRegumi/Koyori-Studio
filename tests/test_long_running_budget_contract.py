@@ -484,6 +484,45 @@ def test_step_budget_distinguishes_finite_cap_antispin_and_continuous_over_100k_
 # ---------------------------------------------------------------------------
 
 
+def _observe_runner_emission(monkeypatch, callback):
+    # The product observer drains a queue on a different thread. Measure emission,
+    # not delivery of pre-stop records from that queue.
+    from automation_studio.runtime_plan._runner_state import _RunnerContext
+    emit = _RunnerContext.emit_runtime_event
+
+    def observed(ctx, event, **kwargs):
+        emit(ctx, event, **kwargs)
+        callback({"event": event, **kwargs})
+
+    monkeypatch.setattr(_RunnerContext, "emit_runtime_event", observed)
+
+
+@pytest.mark.parametrize("trigger", ["node_enter", "active_goal_dispatch_started", "node_exit"])
+def test_h3_stop_at_dispatch_boundary(owner, tmp_path, monkeypatch, trigger):
+    path = _double_tap_project(tmp_path, direction="右", arrows=True, hold_ms=15,
+        tap_hold_ms=5, tap_gap_ms=5, execution_mode="continuous", run_budget_mode="continuous")
+    service, ports = isolated_inputs(monkeypatch)
+    ticket = owner.reserve(CanonicalApplicationRunRequest(project_path=path,
+        execution_mode=APPLICATION_MODE_LIVE_AUTO, operator_confirmed_real_input=True,
+        run_timeout_ms=3000, strategy_memory_commit_authorized=False))
+    stops, starts = [], []
+
+    def on_event(event):
+        if event["event"] == "active_goal_dispatch_started":
+            starts.append(time.perf_counter_ns())
+        if (not stops and event["event"] == trigger and event.get("node_id") == "invoke"
+                and len(ports.events) >= 4):
+            assert owner.command(ticket.run_id, "stop", reason="h3_boundary").accepted
+            stops.append(time.perf_counter_ns())
+
+    _observe_runner_emission(monkeypatch, on_event)
+    run = owner.execute(ticket, services=recording_services(service, PanelPixels("none")))
+    assert stops and starts and max(starts) < stops[0]
+    assert not [e for e in ports.events if e["action"] == "key_down" and e["ns"] >= stops[0]]
+    assert run.receipt.run_state == "stopped" and not ports.held
+    assert run.receipt.terminal_cleanup_receipt["terminal_input_release_confirmed"] is True
+
+
 def test_h3_event_driven_continuous_orchestrator_bounded_memory_and_clean_stop(
     owner, tmp_path, monkeypatch
 ):
@@ -554,7 +593,8 @@ def test_h3_event_driven_continuous_orchestrator_bounded_memory_and_clean_stop(
         strategy_memory_commit_authorized=False,
     )
     ticket = owner.reserve(request)
-    outcome = owner.execute(ticket, services=services, runtime_event_callback=on_event)
+    _observe_runner_emission(monkeypatch, on_event)
+    outcome = owner.execute(ticket, services=services)
     driver.join(timeout=5.0)
 
     assert outcome.receipt.run_state == "stopped", f"error={outcome.receipt.error!r} reason={outcome.receipt.terminal_reason!r}"

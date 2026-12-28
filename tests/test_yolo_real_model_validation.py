@@ -79,4 +79,4 @@ def test_resource_ui_contains_yolo_model_typed_fields_and_preflight() -> None:
     assert "def _add_yolo_model_fields" in details
     assert "def _refresh_yolo_model_preflight" in details
     assert "inspect_yolo_model_resource" in details
-    assert 'choices=["auto", "ultralytics", "host"]' in nodes
+    assert 'choices=["auto", "onnx_yolo", "ultralytics", "host"]' in nodes

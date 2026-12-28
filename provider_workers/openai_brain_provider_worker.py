@@ -13,7 +13,7 @@ if __name__ == "__main__":
     from computer_use_protocol import SYSTEM_PROMPT, candidate_schema, catalog
     from ollama_brain_provider_worker import (
         COMPANION_BLUEPRINT_DRAFT_PROMPT, COMPANION_TEXT_PROMPT, COMPANION_VISION_PROMPT,
-        companion_blueprint_draft_turn, companion_chat_turn, _candidate_schema,
+        companion_blueprint_draft_turn, companion_chat_turn, _candidate_schema, _task_plan_contract,
         NoProviderRedirect, WORKER_REQUEST_SCHEMA, WORKER_RESULT_SCHEMA, _bind_trusted_provider_candidate,
         _emit, _loopback_base_url, _validated_sensory_message_parts,
     )
@@ -21,7 +21,7 @@ else:
     from provider_workers.computer_use_protocol import SYSTEM_PROMPT, candidate_schema, catalog
     from provider_workers.ollama_brain_provider_worker import (
         COMPANION_BLUEPRINT_DRAFT_PROMPT, COMPANION_TEXT_PROMPT, COMPANION_VISION_PROMPT,
-        companion_blueprint_draft_turn, companion_chat_turn, _candidate_schema,
+        companion_blueprint_draft_turn, companion_chat_turn, _candidate_schema, _task_plan_contract,
         NoProviderRedirect, WORKER_REQUEST_SCHEMA, WORKER_RESULT_SCHEMA, _bind_trusted_provider_candidate,
         _emit, _loopback_base_url, _validated_sensory_message_parts,
     )
@@ -56,8 +56,11 @@ def main() -> int:
         request_id = turn["request_id"]
         desktop = catalog(turn)
         companion = not desktop and companion_chat_turn(turn)
-        if not (desktop or companion):
+        task_plan = not desktop and not companion and _task_plan_contract(turn) is not None
+        if not (desktop or companion or task_plan):
             raise ValueError("BE2_OPENAI_COMPUTER_USE_CATALOG_REQUIRED")
+        if task_plan and turn.get("sensory_attachment_count"):
+            raise ValueError("BE2_TASK_PLAN_TEXT_ONLY")
         root = settings["api_base_url"]
         scope = envelope["network_scope"]
         if scope != os.environ.get("AUTOMATION_STUDIO_BRAIN_PROVIDER_NETWORK_SCOPE"):
@@ -93,17 +96,18 @@ def main() -> int:
                 user,
             )
             parts = json.dumps(draft_payload, ensure_ascii=False, separators=(",", ":"))
-        schema = _candidate_schema(turn) if companion else candidate_schema(turn)
+        schema = candidate_schema(turn) if desktop else _candidate_schema(turn)
         system_prompt = (
             (COMPANION_BLUEPRINT_DRAFT_PROMPT if blueprint_draft
              else (COMPANION_VISION_PROMPT if images else COMPANION_TEXT_PROMPT))
-            if companion else SYSTEM_PROMPT
+            if companion else ("Propose a task plan for review using PROPOSE_TASK_PLAN. No tools or execution."
+                               if task_plan else SYSTEM_PROMPT)
         )
         payload = {
             "model": model_id, "stream": False,
             "messages": [{"role": "system", "content": system_prompt},
                          {"role": "user", "content": parts}],
-            "max_completion_tokens": 4096 if blueprint_draft else 1024,
+            "max_completion_tokens": 4096 if blueprint_draft or task_plan else 1024,
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": "companion_turn" if companion else "computer_use_turn", "strict": True, "schema": schema,
             }},
@@ -113,9 +117,9 @@ def main() -> int:
             # The compatible services may not implement OpenAI's strict JSON Schema dialect.
             schema = payload.pop("response_format")["json_schema"]["schema"]
             payload.pop("max_completion_tokens")
-            payload["max_tokens"] = 4096 if blueprint_draft else 2048
+            payload["max_tokens"] = 4096 if blueprint_draft or task_plan else 2048
             payload["messages"][0]["content"] += " Return only one JSON object matching this schema: " + json.dumps(schema, separators=(",", ":"))
-        elif blueprint_draft or (desktop and "mcp_call" in desktop["payload"]["allowed_actions"]):
+        elif blueprint_draft or task_plan or (desktop and "mcp_call" in desktop["payload"]["allowed_actions"]):
             # Strict structured output cannot express open node params / tool arguments objects.
             schema = payload["response_format"]["json_schema"]["schema"]
             payload["response_format"] = {"type": "json_object"}
@@ -144,7 +148,7 @@ def main() -> int:
         if (not isinstance(raw, dict) or raw.keys() != {"disposition", "summary", "intent", "error_code"}
                 or (raw["disposition"] != "CANDIDATE" and raw["intent"] is not None)):
             raise ValueError("BE2_OPENAI_CANDIDATE_INVALID")
-        if companion and not Draft202012Validator(schema).is_valid(raw):
+        if (companion or task_plan) and not Draft202012Validator(schema).is_valid(raw):
             raise ValueError("BE2_OPENAI_CANDIDATE_INVALID")
         candidate = _bind_trusted_provider_candidate(turn, raw)
         return _emit({"schema": WORKER_RESULT_SCHEMA, "ok": True, "provider_id": provider_id,

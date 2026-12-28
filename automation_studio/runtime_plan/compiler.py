@@ -1060,6 +1060,17 @@ def _validate_default_handoffs(plan: RuntimePlan) -> None:
         ))
 
 
+def _validate_ocr_regions(plan: RuntimePlan) -> None:
+    for node in plan.nodes:
+        if (node.enabled and node.op == "ocr_read" and not node.params.get("active_target_client")
+                and "region" not in node.input_bindings):
+            raise RuntimePlanCompileError((RuntimePlanCompileDiagnostic(
+                code="OCR_RUNTIME_REGION_REQUIRED", phase="resource_binding",
+                message="静态文字识别需要连接有效的识别区域。",
+                dst_node=node.id, dst_port="region",
+            ),))
+
+
 def compile_blueprint_v2_to_runtime_plan(
     project: BlueprintV2Project,
     registry: NodeRegistry,
@@ -1095,6 +1106,7 @@ def compile_blueprint_v2_to_runtime_plan(
             plan, project, capability_report, composition=None
         )
         _validate_bound_fixed_semantic_actions(plan)
+        _validate_ocr_regions(plan)
         _bind_weighted_action_pools(plan)
         _bind_minimap_grid_profiles(plan)
         _bind_task_flow_timed_actions(plan)
@@ -1151,6 +1163,7 @@ def compile_blueprint_v2_to_runtime_plan(
         raise _enrich_hierarchical_compile_error(exc, composition) from exc
     try:
         _apply_hierarchical_overrides(plan, composition)
+        _validate_ocr_regions(plan)
     except RuntimePlanCompileError as exc:
         raise _enrich_hierarchical_compile_error(exc, composition) from exc
     _apply_hierarchical_provenance(plan, composition)
@@ -1715,6 +1728,8 @@ def _compile_flat_blueprint_v2_to_runtime_plan(
                 continue
             src_spec = spec_by_node[edge.src_node]
             dst_spec = spec_by_node[edge.dst_node]
+            if dst_spec.spec_id == "vision.ocr_read" and edge.dst_port == "region" and not edge.enabled:
+                continue
             if dst_spec.spec_id == TASK_CAPABILITY_INVOCATION_SPEC_ID and edge.dst_port in {
                 "executor_bindings", "game_control_profile", "supervised_desktop_io_policy", "output_transport", POOL_TYPE,
             }:

@@ -14,6 +14,9 @@ class RunHistory(deque[T]):
     def __init__(self, limit: int | None = None, entries: Iterable[T] = ()) -> None:
         super().__init__(maxlen=limit)
         self.total = 0
+        self.extend(entries)
+
+    def extend(self, entries: Iterable[T]) -> None:
         for item in entries:
             self.append(item)
 

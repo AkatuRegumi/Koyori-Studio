@@ -156,6 +156,40 @@ def _run_lines(rows) -> list[str]:
     return lines or ["暂无记录"]
 
 
+def missing_task_step(summary):
+    missing = {m["item_id"] for m in summary.get("missing_capabilities", ())}
+    return next((row["title"] for row in summary.get("remaining_subtasks", ())
+                 if row["item_id"] in missing or (not row.get("skill_binding") and
+                     row["completion_kind"] in {"ACTION_VERIFIED", "ACTION_THEN_SCENE"})), "")
+
+
+def task_agenda_text(summary):
+    parts = [f"任务议程 {_fact(summary.get('plan_title') or summary.get('plan_id'), 28)}",
+             f"已验证 {summary['verified_count']}/{summary['total_subtasks']}"]
+    if cur := summary.get("current_item"):
+        parts.append(f"当前 {_fact(cur.get('title'), 24)}({cur.get('state')})")
+    parts.append(f"效果 {summary.get('last_effect_state') or 'UNVERIFIED'}")
+    state = summary.get("reconciliation_state")
+    if summary.get("manual_confirmation_required") or state == "MANUAL_CONFIRM_REQUIRED_UNKNOWN_SIDE_EFFECT":
+        parts.append("中断后副作用不确定，需人工确认")
+    if ids := summary.get("regressed_items"):
+        names = [_fact(r["title"], 18) for r in summary["remaining_subtasks"] if r["item_id"] in ids]
+        parts.append(f"世界状态回退待修 {len(ids)} 项（需重做）" + "、".join(names[:3]))
+    note = {"HISTORICAL_VERIFIED_RETAINED": "历史已验证成果已保留",
+            "RECONCILED_ALREADY_APPLIED": "对账确认动作已生效",
+            "RECONCILED_NOT_APPLIED_RETRY_ALLOWED": "对账确认未生效，允许重试"}.get(state)
+    if note:
+        parts.append(note)
+    if title := missing_task_step(summary):
+        parts.append("缺能力 " + _fact(title, 24))
+    if summary.get("missing_capabilities"):
+        miss = summary["missing_capabilities"][0]
+        parts.append(f"缺能力 {_fact(miss['capability_id'], 24)}@{_fact(miss['revision'], 16)}")
+    if summary.get("stop_reason"):
+        parts.append("停因 " + _fact(summary["stop_reason"], 36))
+    return " · ".join(parts)
+
+
 def read_companion_task_context(
     controller: KoyoriDesktopShellController,
     *,
@@ -187,25 +221,7 @@ def read_companion_task_context(
             from automation_studio.project_task_agenda import read_active_project_task_summary
             agenda_summary = read_active_project_task_summary(state_dir, registry=registry, practice_session=session)
             if agenda_summary.get("available"):
-                cur = agenda_summary.get("current_item")
-                parts = [
-                    f"任务议程 {_fact(agenda_summary.get('plan_title') or agenda_summary.get('plan_id'), 28)}",
-                    f"已验证 {agenda_summary['verified_count']}/{agenda_summary['total_subtasks']}",
-                ]
-                if cur:
-                    parts.append(f"当前 {_fact(cur.get('title'), 24)}({cur.get('state')})")
-                if agenda_summary.get("last_effect_state"):
-                    parts.append(f"效果 {agenda_summary['last_effect_state']}")
-                if agenda_summary.get("manual_confirmation_required"):
-                    parts.append("需人工确认")
-                elif agenda_summary.get("regressed_items"):
-                    parts.append(f"回退待修 {len(agenda_summary['regressed_items'])} 项")
-                if agenda_summary.get("stop_reason"):
-                    parts.append(f"停因 {_fact(agenda_summary['stop_reason'], 36)}")
-                if agenda_summary.get("missing_capabilities"):
-                    miss = agenda_summary["missing_capabilities"][0]
-                    parts.append(f"缺能力 {_fact(miss.get('capability_id'), 24)}@{_fact(miss.get('revision'), 16)}")
-                lines.append(_short(" · ".join(parts), 210))
+                lines.append(_short(task_agenda_text(agenda_summary), 260))
         except (OSError, RuntimeError, ValueError):
             pass
     try:
