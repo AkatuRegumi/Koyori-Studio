@@ -427,7 +427,7 @@ def test_ua_stops_truthfully_on_takeover_revoke_drift_or_release_failure(tmp_pat
     else:
         orig_start = reuse.session.start
         calls = {"n": 0}
-        def hooked_start(request):
+        def hooked_start(request, *, expected_target):
             calls["n"] += 1
             if calls["n"] == 2 and case == "revoke":
                 reuse.permission.set_enabled(
@@ -435,7 +435,8 @@ def test_ua_stops_truthfully_on_takeover_revoke_drift_or_release_failure(tmp_pat
                     enabled=False,
                     expected_profile_revision=profile.profile_revision,
                 )
-            res = orig_start(request)
+            assert expected_target is not None
+            res = orig_start(request, expected_target=expected_target)
             if calls["n"] == 2 and case == "takeover" and res.accepted:
                 reuse.session.takeover(session_id=res.session["session_id"])
             return res

@@ -117,7 +117,11 @@ class KoyoriCompanionHost(QObject):
         menu.addAction("打开陪伴与设置", lambda: self.open_companion_requested.emit(0))
         self._add_focus_action(menu)
         self._tray_actions = (pet, mute, stop, click_through)
+        menu.destroyed.connect(self._detach_tray)
         self._sync_tray(self.service.snapshot())
+
+    def _detach_tray(self):
+        self._tray_actions = None
 
     def _add_focus_action(self, menu):
         focus = menu.addAction("专注陪画（安静模式）")

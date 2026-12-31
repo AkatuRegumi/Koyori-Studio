@@ -2,9 +2,11 @@ from __future__ import annotations
 
 """Activity-ledger and supervised autonomous practice (PP1/AP1/AP2/LF1) IPC handlers."""
 
+import threading
 from typing import Any, Mapping
 
 from automation_studio.resident_control.common import UNHANDLED
+from automation_studio.runtime_plan.diagnostics import bounded_failure_summary_text
 from automation_studio.resident_local_control import (
     CONTROL_ACTIVITY_LEDGER_QUERY,
     CONTROL_ACTIVITY_LEDGER_RECENT,
@@ -27,6 +29,12 @@ from automation_studio.resident_local_control import (
     CONTROL_PRACTICE_SESSION_START,
     CONTROL_PRACTICE_SESSION_STATUS,
     CONTROL_PRACTICE_SESSION_TAKEOVER,
+    CONTROL_PRACTICE_TASK_AGENDA_START,
+    CONTROL_PRACTICE_TASK_AGENDA_STATUS,
+    CONTROL_PRACTICE_TASK_AGENDA_STOP,
+    CONTROL_PRACTICE_TASK_AGENDA_TAKEOVER,
+    CONTROL_PRACTICE_TASK_AGENDA_EMERGENCY_STOP,
+    CONTROL_PRACTICE_TASK_AGENDA_CONFIRM,
     PracticePermissionAdmissionRequest,
     PracticePermissionError,
     PracticeSessionRequest,
@@ -34,9 +42,125 @@ from automation_studio.resident_local_control import (
 )
 
 
+def _agenda_status(server):
+    agenda = server._practice_agenda
+    if agenda is None:
+        return {"active": False, "agenda_id": "", "read_only": True}
+    active = server._agenda_worker.is_alive()
+    result = server._agenda_result
+    projection = result.get("projection") or agenda.task_status_projection(check_registry=False)
+    summary = {k: projection[k] for k in (
+        "project_id", "plan_id", "plan_revision", "plan_content_hash", "plan_title", "current_item",
+        "verified_count", "total_subtasks", "all_subtasks_verified", "manual_confirmation_required",
+        "reconciliation_state", "cleanup_confirmed", "last_effect_state", "last_run_id")}
+    for key in ("missing_capabilities", "regressed_items", "unresolved_side_effects", "user_confirmed_subtasks"):
+        summary[key] = projection[key][:16]
+    return {"active": active, "agenda_id": agenda.session.session_id, "read_only": True,
+            "practice_session_id": agenda.practice_session_id, "projection": summary,
+            "stop_reason": result.get("stop_reason") or projection["stop_reason"],
+            "stopped_item": result.get("stopped_item", ""),
+            "sessions": result.get("sessions", []), "reopened_items": result.get("reopened_items", []),
+            "terminal_input_release_confirmed": result.get("terminal_input_release_confirmed")}
+
+
+def _advance_agenda(server, agenda, profile, target):
+    try:
+        # A first negative frame can precede the UI update. Let the original
+        # temporal verifier observe the effect without repeating the action.
+        outcome = agenda.advance_with_practice(permission_profile=profile, expected_target=target,
+            verification_policy={"verification_window_ms": 2500},
+            session_timeout_s=profile.budget.max_session_duration_ms / 1000)
+        sessions = outcome["sessions"]
+        releases = [s["terminal_input_release_confirmed"] for s in sessions if "terminal_input_release_confirmed" in s]
+        server._agenda_result = {
+            "projection": outcome["projection"], "stopped_item": outcome["stopped_item"],
+            "stop_reason": bounded_failure_summary_text(outcome["stop_reason"]),
+            "reopened_items": outcome["reopened_items"],
+            "sessions": [{**s, "reason": bounded_failure_summary_text(s["reason"]),
+                          "run_ids": s.get("run_ids", [])[-8:]} for s in sessions[-16:]],
+            "terminal_input_release_confirmed": all(releases) if releases else None}
+    except (OSError, ValueError, RuntimeError) as exc:
+        server._agenda_result = {"stop_reason": bounded_failure_summary_text(str(exc))}
+
+
+def _task_agenda_request(server, operation, payload):
+    if operation == CONTROL_PRACTICE_TASK_AGENDA_STATUS:
+        _strict_keys(payload, allowed=set())
+        return _agenda_status(server)
+    commands = {CONTROL_PRACTICE_TASK_AGENDA_STOP: "stop", CONTROL_PRACTICE_TASK_AGENDA_TAKEOVER: "takeover",
+                CONTROL_PRACTICE_TASK_AGENDA_EMERGENCY_STOP: "emergency_stop"}
+    if operation in commands:
+        _strict_keys(payload, allowed={"agenda_id"}, required={"agenda_id"})
+        agenda = server._practice_agenda
+        if agenda is None or payload["agenda_id"] != agenda.session.session_id:
+            raise ValueError("B2_TASK_AGENDA_ID_MISMATCH")
+        if server._agenda_worker.is_alive():
+            agenda.request_practice_stop(commands[operation])
+        return _agenda_status(server)
+    confirm = operation == CONTROL_PRACTICE_TASK_AGENDA_CONFIRM
+    if not confirm and operation != CONTROL_PRACTICE_TASK_AGENDA_START:
+        return UNHANDLED
+    fields = {"project_id", "plan_id", "plan_content_hash"} | (
+        {"item_id", "run_id", "receipt_hash", "decision", "note", "operator_confirmed_resolution",
+         "expected_history_revision"} if confirm else
+        {"permission_profile_id", "expected_permission_revision", "expected_permission_content_hash",
+         "operator_confirmed_real_input"})
+    _strict_keys(payload, allowed=fields, required=fields)
+    if payload["operator_confirmed_resolution" if confirm else "operator_confirmed_real_input"] is not True:
+        raise ValueError("B2_EXPLICIT_USER_CONFIRMATION_REQUIRED")
+    practice = server._practice_session_service
+    permissions = server._practice_permission_service
+    registry = server._learned_capability_registry_repository
+    if not confirm and (practice is None or permissions is None or registry is None):
+        raise ValueError("B2_PRACTICE_SERVICES_REQUIRED")
+    agenda = server._host.open_selected_task_agenda(state_dir=server._state_dir, identity=payload,
+                                                    practice_service=practice, registry=registry)
+    if confirm:
+        pending = agenda.manual_confirmation_items.get(payload["item_id"])
+        if (not pending or type(payload["expected_history_revision"]) is not int
+                or (pending["run_id"], pending["receipt_hash"]) != (payload["run_id"], payload["receipt_hash"])):
+            raise ValueError("B2_UNRESOLVED_ACTION_IDENTITY_MISMATCH")
+        agenda.resolve_manual_confirmation(payload["item_id"], decision=payload["decision"], note=payload["note"],
+                                           expected_history_revision=payload["expected_history_revision"])
+        server._practice_agenda = None
+        return {"decision": payload["decision"], "execution_authority": False}
+    health = server._host.health()
+    state = practice.status()
+    if (not health.accepting_submissions or health.active_run_id
+            or (state["state"] != "IDLE" and not state["terminal"])):
+        raise ValueError("B2_PRACTICE_HOST_BUSY_OR_UNAVAILABLE")
+    profile = permissions.get_profile(payload["permission_profile_id"])
+    if (type(payload["expected_permission_revision"]) is not int
+            or payload["expected_permission_content_hash"] != profile.content_hash):
+        raise ValueError("B2_PRACTICE_PERMISSION_CHANGED")
+    # Reuse PP1 for expiry, target identity, and the entire reviewed permission scope.
+    admitted = permissions.evaluate(PracticePermissionAdmissionRequest(
+        profile_id=profile.profile_id, expected_profile_revision=payload["expected_permission_revision"],
+        expected_profile_content_hash=profile.content_hash, capability_id=profile.capability_ids[0],
+        side_effect_policy=profile.allowed_side_effect_policies[0], requested_budget=profile.budget),
+        additional_capability_ids=profile.capability_ids[1:])
+    if not admitted.admitted:
+        raise ValueError(admitted.reason)
+    if min(admitted.binding_generation, admitted.window_generation) < 1:
+        raise ValueError("B2_WINDOW_TARGET_NOT_RESOLVED")
+    target = (admitted.target_profile_id, admitted.binding_generation, admitted.window_generation)
+    worker = threading.Thread(target=_advance_agenda, args=(server, agenda, profile, target),
+                              name="resident-task-agenda", daemon=True)
+    with server._lifecycle_condition:
+        if not server._accept_mutations:
+            raise ValueError("B2_RESIDENT_STOPPING")
+        server._agenda_result = {}
+        server._agenda_worker = worker
+        server._practice_agenda = agenda
+        worker.start()
+    return {"accepted": True, "active": True, "agenda_id": agenda.session.session_id}
+
+
 def dispatch_practice_and_ledger_operation(self: Any, operation: str, payload: Mapping[str, Any]) -> Any:
     if not operation.startswith(("activity_ledger_", "practice_")):
         return UNHANDLED
+    if operation.startswith("practice_task_agenda_"):
+        return _task_agenda_request(self, operation, payload)
     if operation == CONTROL_ACTIVITY_LEDGER_STATUS:
         _strict_keys(payload, allowed={"include_strategy_memory"})
         if self._activity_ledger_service is None:

@@ -1791,6 +1791,38 @@ class ResidentApplicationHost:
             self._authoritative_visual_handoff.resume_resident_projection()
         return snapshot
 
+    def open_selected_task_agenda(self, *, state_dir, identity, practice_service, registry):
+        """Reopen only the active Home selection. IPC supplies identities, never a path or plan."""
+        from automation_studio.koyori_project_home import KoyoriProjectHomeStore
+        from automation_studio.project_task_agenda import ProjectTaskAgenda
+        from automation_studio.project_task_plan import ProjectTaskPlanService, TaskPlanError
+
+        store = KoyoriProjectHomeStore(state_dir)
+
+        def active_manifest():
+            home = store.load()
+            entry = next((e for e in home.entries if e.project_id == home.active_project_id), None)
+            if entry is None or entry.project_id != identity["project_id"]:
+                raise TaskPlanError("B2_ACTIVE_PROJECT_REQUIRED")
+            return entry.manifest_path
+
+        manifest = active_manifest()
+        plans = ProjectTaskPlanService(manifest)
+
+        def selected():
+            return plans.selected() if active_manifest() == manifest else None
+
+        agenda = ProjectTaskAgenda(plans, selected_plan_supplier=selected,
+            observation_supplier=lambda: self.observe_environment_fresh_once().to_dict(),
+            application_service=self, host=self, practice_session_service=practice_service,
+            registry_repository=registry)
+        if (agenda.definition["project_id"] != identity["project_id"]
+                or agenda.definition["plan_id"] != identity["plan_id"]
+                or agenda.definition["content_hash"] != identity["plan_content_hash"]):
+            raise TaskPlanError("B2_PLAN_SELECTION_OR_REVISION_CHANGED_RELOAD_REQUIRED")
+        agenda._current()
+        return agenda
+
     def observe_environment_once(self) -> ResidentObservationResult:
         observed = self._environment_context.observe_once()
         self._activity_project_observation(observed, observation_kind="bounded_once")

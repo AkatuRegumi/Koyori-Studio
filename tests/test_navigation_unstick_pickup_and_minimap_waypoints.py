@@ -182,6 +182,10 @@ def test_nearest_pickup_uses_recorded_pixels_and_policy(tmp_path):
     frames = tmp_path / "frames"
     frames.mkdir()
     drops = (140, 225, 310)
+    # This sparse recording advances a whole pickup spacing in one frame.
+    # Declare that distance rather than relying on a singleton bypassing association.
+    temporal = next(r for r in project.resources if r.resource_type == "temporal_scene_profile")
+    temporal.value["association_distance_px"] = max(b - a for a, b in zip(drops, drops[1:]))
     poses = [
         (90, drops), (90, drops), (130, drops), (130, drops), (130, drops[1:]),
         (130, drops[1:]), (130, drops[1:]), (215, drops[1:]), (215, drops[2:]),

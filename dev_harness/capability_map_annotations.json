@@ -8,7 +8,7 @@
       "parent_id": "project.context",
       "domain": "Project",
       "title": "B2 TaskPlan → EC3 证据推进与跨重启历史完成",
-      "scope": "原 Project Asset Index CAS 发布计划版本绑定的不可变完成证据；新 BE4/EC3 会话恢复历史投影，不恢复执行权限或当前场景事实",
+      "scope": "Home 显式授权后由 Resident 交接 AP1 逐步推进。原项目索引 CAS 分开保存历史完成、展示摘要和未决副作用。重启保留阻断，不恢复实输授权。",
       "entries": [
         {
           "path": "automation_studio/project_task_agenda.py",
@@ -17,6 +17,10 @@
         {
           "path": "automation_studio/project_task_agenda.py",
           "symbol": "read_active_project_task_summary"
+        },
+        {
+          "path": "automation_studio/resident_control/practice_and_ledger_handlers.py",
+          "symbol": "dispatch_practice_and_ledger_operation"
         }
       ],
       "owners": [
@@ -27,6 +31,14 @@
         {
           "path": "automation_studio/brain_hierarchical_agenda.py",
           "symbol": "BrainHierarchicalAgendaKernel"
+        },
+        {
+          "path": "automation_studio/resident_application_host.py",
+          "symbol": "ResidentApplicationHost.open_selected_task_agenda"
+        },
+        {
+          "path": "automation_studio/supervised_autonomous_practice.py",
+          "symbol": "SupervisedAutonomousPracticeSessionService.start"
         }
       ],
       "user_entries": [
@@ -35,12 +47,22 @@
           "symbol": "TaskAgendaPanel"
         },
         {
+          "path": "automation_studio/koyori_desktop_shell.py",
+          "symbol": "run_desktop_shell.ShellWindow.open_project_task_agenda"
+        },
+        {
           "path": "automation_studio/ui_qt/panels/koyori_companion_panel.py",
           "symbol": "KoyoriCompanionHubPanel.refresh_agenda"
         }
       ],
       "sources": [
         "automation_studio/project_task_agenda.py",
+        "automation_studio/koyori_desktop_shell_controller.py",
+        "automation_studio/resident_local_control.py",
+        "automation_studio/resident_control/practice_and_ledger_handlers.py",
+        "automation_studio/resident_application_host.py",
+        "automation_studio/practice_permission.py",
+        "automation_studio/supervised_autonomous_practice.py",
         "automation_studio/companion_task_awareness.py",
         "automation_studio/ui_qt/panels/koyori_companion_panel.py",
         "automation_studio/ui_qt/widgets/task_agenda_panel.py",
@@ -62,6 +84,7 @@
       "tests": [
         "tests/test_b2_project_task_agenda.py",
         "tests/test_b2_persistent_task_continuity.py",
+        "tests/test_w_series_unattended_workday_graduation.py",
         "tests/test_companion_multi_stage_task_plan_closure.py",
         "tests/test_ua_task_agenda_ap1_closure.py",
         "tests/test_ub_replan_and_side_effect_reconciliation.py",
@@ -81,6 +104,8 @@
         "invariants": [
           "Only original EC3 owns coordination states; no persistent task execution truth",
           "Last reconciliation outcomes in the same project history CAS are display-only. They never authorize retries or restore input, sessions or completion evidence.",
+          "A revalidated unresolved side effect blocks advancement across restarts until newer fresh predicate evidence or an explicit user decision. MARK_APPLIED never earns verified learning credit. A single retry consumes a persisted decision before dispatch and requires valid run permission.",
+          "A single Resident progression owns AP1 handoffs within the confirmed plan, PP1 budget and pinned window generations. Companion only opens the panel. Stop, takeover and emergency stop use existing AP1 control.",
           "Historical completion is fingerprint-verified and exact Project/Plan/revision/hash/item bound; old Session/ticket/input authorization never restored",
           "Manual review cannot substitute action/predicate/observation evidence",
           "Canonical terminal/cleanup/effect revalidated via terminal_receipt_truth(receipt, postcondition_verification=...) and exact Application Service; AP2 summary_only stripped records are rejected as causal proof",
@@ -95,7 +120,7 @@
       "chain_review": {
         "classification": "UNKNOWN",
         "runner_requirement": "CONSUMES_EXISTING_CANONICAL_RUN_FOR_ACTION_ONLY",
-        "summary": "普通 Workbench 原 reservation/finished 回调交接 ticket/outcome；观察经原 Resident Owner；EC3 状态显示在原调试中心",
+        "summary": "Home 议程面板经本机控制面授权推进，AP1 通过唯一 Runner 执行，按 AP2 和正式终态回执核验。工作台仍可关联正式运行。陪伴仅显示进度和入口。",
         "steps": [],
         "terminal": "Project-indexed immutable completion evidence / new-session EC3 historical projection",
         "proof_limits": "SOURCE/FOCUSED 的隔离 Qt/正式 Runner 证据，不代签普通 Windows B2 验收；不自动完成父目标"
@@ -139,6 +164,8 @@
       "sources": [
         "automation_studio/project_task_plan.py",
         "automation_studio/ui_qt/dialogs/task_plan_dialog.py",
+        "automation_studio/learned_capability_registry.py",
+        "automation_studio/project_task_plan_proposal.py",
         "automation_studio/koyori_desktop_shell.py",
         "automation_studio/koyori_project_context.py",
         "automation_studio/brain_context_projection.py",
@@ -152,6 +179,7 @@
       ],
       "tests": [
         "tests/test_b1_project_task_plan.py",
+        "tests/test_w_series_unattended_workday_graduation.py",
         "tests/test_companion_multi_stage_task_plan_closure.py"
       ],
       "p0": [],
@@ -165,6 +193,7 @@
         "invariants": [
           "PJF2 indexes metadata, not plan contents; PJF3 verifies file fingerprint",
           "revision/index CAS preserves the previously published plan on conflict",
+          "Reopening a saved plan supports local skill filtering and rebinding. Save revalidates every exact approved revision against the current Registry.",
           "completion predicates reuse CanonicalSceneStatePredicate; no second evidence language",
           "USER_CONTEXT is NOT_APPLICABLE freshness and definition_only, never live task progress",
           "B1 save/selection never invokes a Provider or Runner and never grants execution, memory or skill approval; B3 proposal requests are explicit separate authoring operations."
@@ -230,6 +259,7 @@
       ],
       "sources": [
         "automation_studio/project_task_plan_proposal.py",
+        "automation_studio/learned_capability_registry.py",
         "automation_studio/koyori_companion_service.py",
         "automation_studio/ui_qt/panels/koyori_companion_panel.py",
         "provider_workers/openai_brain_provider_worker.py",
@@ -247,6 +277,8 @@
       ],
       "tests": [
         "tests/test_b3_task_plan_proposal.py",
+        "tests/test_y_series_verification_and_calibration.py",
+        "tests/test_w_series_unattended_workday_graduation.py",
         "tests/test_companion_multi_stage_task_plan_closure.py",
         "tests/test_b3_schema_repair.py",
         "tests/test_b1_project_task_plan.py",
@@ -268,6 +300,8 @@
           "DeepSeek B3 receives a planning-only context and three-field summary/confidence/plan output contract; the original Worker validates, normalizes and binds the canonical BE0 envelope locally",
           "Additional properties remain forbidden; diagnostics classify only fixed internal/protocol field names and count unknown names without logging them",
           "Unknown/unapproved/unadvertised skills, invented scene predicates, cycles and invalid schema are rejected",
+          "Project observation and enabled layers supply only declared fact paths, types and observer IDs. No execution authority.",
+          "Goal and base-plan terms rank up to 20 approved exact Registry choices, retaining the existing approved bindings first. This read-only inventory grants no execution authority.",
           "Source revision/context changes, expired/cancelled request or review work cannot save",
           "Candidate generation/rejection does not write the formal plan; user edits and approval bind exact draft hash",
           "No Runner, EC3 advancement, live input, memory commit or Library admission; credentials use existing Host/Worker boundary"
@@ -4672,7 +4706,8 @@
       ],
       "p0": [],
       "tests": [
-        "tests/test*framebus*.py"
+        "tests/test*framebus*.py",
+        "tests/test_x_series_dynamic_grounding_and_exploration.py"
       ],
       "sources": [
         "automation_studio/framebus*",
@@ -5413,6 +5448,7 @@
       "tests": [
         "tests/test_s3b_visual_anchors.py",
         "tests/test_rescue_deck_exam.py",
+        "tests/test_x_series_dynamic_grounding_and_exploration.py",
         "tests/test_intent_multi_instance_perception.py",
         "tests/test*unified*perception*.py",
         "tests/test_game_observation*.py",
@@ -5846,6 +5882,8 @@
       "tests": [
         "tests/test_g3_composite_pulse_budget.py",
         "tests/test_g3_action_identity_continuity.py",
+        "tests/test_continuous_differential_motion_control.py",
+        "tests/test_x_series_dynamic_grounding_and_exploration.py",
         "tests/test_s3c0_bounded_reacquisition.py",
         "tests/test_q_spatial_cognition_exam.py",
         "tests/test*temporal*.py",
@@ -5865,7 +5903,7 @@
           ]
         }
       ],
-      "scope": "G02限定范围成绩保留；不证明跨执行移交的实例连续性。G3 opt-in：同来源已释放动作、唯一外观证据及连续帧确认，可证明任务内Track迁移；受控RGB/recording通过，不构成Windows身份泛化证明。",
+      "scope": "G02 限定范围成绩保留。单个玩家的帧内实例不自动继承完整替换半径，间隔较长时按保留时限限制关联距离。G3 开启后需同来源已释放动作、唯一外观证据及连续帧确认才能迁移追踪身份。隔离 RGB 验证不证明跨运行或实机泛化。",
       "chain_review": {
         "classification": "SOURCE_CONNECTED",
         "runner_requirement": "NOT_REQUIRED",
@@ -9395,6 +9433,7 @@
         "tests/test_door_exam.py",
         "tests/test_starport_exam.py",
         "tests/test_t8_starport_defense.py",
+        "tests/test_y_series_discovery_and_transfer.py",
         "tests/test_stepwise_visual.py",
         "tests/test_j_visual_autonomy.py",
         "tests/test_k_autonomous_observation.py",
@@ -9425,6 +9464,7 @@
         "automation_studio/resident_application_host.py",
         "automation_studio/semantic_composition_planner.py",
         "automation_studio/semantic_composition_product_closure.py",
+        "automation_studio/self_authoring_behavior.py",
         "automation_studio/learned_capability_composition.py",
         "automation_studio/scene_state_postcondition_verification.py",
         "automation_studio/cognition_semantic_composition_activation.py",
@@ -9443,7 +9483,7 @@
       "chain_review": {
         "classification": "SOURCE_CONNECTED",
         "runner_requirement": "CANONICAL_EXECUTION",
-        "summary": "AP1 从 Resident 对应能力库选目标，SC3 与 SA2 使用同一 PP1 许可范围。单目标逐步模式允许已验证单键与窗口识别点击互为前置，终点仍匹配目标能力类型，逐步准入、计费与因果验效。视觉目标要求唯一命中，可声明可操作条件与剩余数量，进展不等于终点。Home 自主练习可从当前观察源及叠加层勾选最多 16 个只读观察器。按需补查候选前提，未覆盖的分支不阻断其他路线。目标、进度和所选动作验效仍须新鲜证据，换源不增加捕获权限。无可证实路线时停止，已证实失配且清理释键确认后按场景排除失败步骤。桌面教学转窗口草稿按节点/观察器/资源语义角色匹配（不写死导出节点 ID），须重新审阅、实跑验效并人工发布；SC4 单步识别点击支持模板与带显式 YOLO 模型资源的窗口检测。O 系列只读聚合 AP2 与 StrategyMemory 中已证实且清理释键确认的精确版本历史，支持基于场景特征的上下文条件化排序（Contextual Bandit）与可选 UCB1 探索；P1–P3 在 SC3 有界搜索内比较整条剩余路径期望尝试代价（剩余步数、可靠度与预计耗时），单会话内对有效已承诺路线施加滞回连续性（ROUTE_HYSTERESIS_MARGIN=0.35）避免微弱波动来回换路，并钉死到 SA2 复核包，同时将有界 decision_trace 持久化到 AP2 提案字段。会话启动时冻结历史快照避免会话内漂移，支持时效衰减与单次偶发失败再探索，不永久禁用、不自动改写能力库或策略记忆。D1 CognitiveState 提供只读信念更新、新鲜证据假设剪枝、时间窗衰减与香农信息增益主动侦察选择（OBSERVED 与 INFERRED 严格隔离，执行仍走既有 SC3/AP1 与唯一 Runner）。T5–T6 逐步监视可声明普通请求让行预算，按已验效动作计数，紧急请求优先。独立二值侦察问题按信息增益与成本仲裁，仅在新鲜场景中查验定位事实，查空后停在观察不确定。侦察动作受原 PP1 限制，经 SA2 复核并走唯一 Runner，AP2 记录让行和侦察评分。",
+        "summary": "经独立装置复验的交互只形成待审草稿。已批准动态步骤需窗口内新鲜观察、有界循环和因果验效出口。AP1 从 Resident 对应能力库选目标，SC3 与 SA2 使用同一 PP1 许可范围。单目标逐步模式允许已验证单键与窗口识别点击互为前置，终点仍匹配目标能力类型，逐步准入、计费与因果验效。视觉目标要求唯一命中，可声明可操作条件与剩余数量，进展不等于终点。Home 自主练习可从当前观察源及叠加层勾选最多 16 个只读观察器。按需补查候选前提，未覆盖的分支不阻断其他路线。目标、进度和所选动作验效仍须新鲜证据，换源不增加捕获权限。无可证实路线时停止，已证实失配且清理释键确认后按场景排除失败步骤。桌面教学转窗口草稿按节点/观察器/资源语义角色匹配（不写死导出节点 ID），须重新审阅、实跑验效并人工发布；SC4 单步识别点击支持模板与带显式 YOLO 模型资源的窗口检测。O 系列只读聚合 AP2 与 StrategyMemory 中已证实且清理释键确认的精确版本历史，支持基于场景特征的上下文条件化排序（Contextual Bandit）与可选 UCB1 探索；P1–P3 在 SC3 有界搜索内比较整条剩余路径期望尝试代价（剩余步数、可靠度与预计耗时），单会话内对有效已承诺路线施加滞回连续性（ROUTE_HYSTERESIS_MARGIN=0.35）避免微弱波动来回换路，并钉死到 SA2 复核包，同时将有界 decision_trace 持久化到 AP2 提案字段。会话启动时冻结历史快照避免会话内漂移，支持时效衰减与单次偶发失败再探索，不永久禁用、不自动改写能力库或策略记忆。D1 CognitiveState 提供只读信念更新、新鲜证据假设剪枝、时间窗衰减与香农信息增益主动侦察选择（OBSERVED 与 INFERRED 严格隔离，执行仍走既有 SC3/AP1 与唯一 Runner）。T5–T6 逐步监视可声明普通请求让行预算，按已验效动作计数，紧急请求优先。独立二值侦察问题按信息增益与成本仲裁，仅在新鲜场景中查验定位事实，查空后停在观察不确定。侦察动作受原 PP1 限制，经 SA2 复核并走唯一 Runner，AP2 记录让行和侦察评分。",
         "owner": [
           {
             "path": "automation_studio/supervised_autonomous_practice.py",
@@ -13677,7 +13717,7 @@
           "Home 的 Resident 终态与 Studio 的通知均消费 Canonical Run 回执的验证轮次、失败节点、识别近失及有界恢复次数。恢复预算耗尽时提醒停在哪个阶段与已尝试次数。只有终态清理及释键均确认才能播报已安全停止。",
           "对话与本机主动搭话通过只读回调按需读取最近五条 Resident 或 Canonical 归档运行、已批准能力及待审提案数量，投影最多 1400 字且无本机绝对路径或像素的事实块。既有附带运行体检选项独立。事实块不能授予执行、审批或恢复权限。",
           "编蓝图依次查询已批准能力、已保存蓝图、待审提案和本地能力组合。云端文字同意不授权上传画面，计入已返回用量的失败回复也参与下一次请求的预算核验。改路径后须按当前路径审阅，保存不授权实跑。",
-          "陪伴编任务计划先查项目定义，未命中才经授权和预算校验草拟。议程只读展示对账结论，保存与选择须由用户在 Home 明确确认，不授权执行。",
+          "陪伴编任务计划先查项目定义，未命中才经授权和预算校验草拟。议程卡片只读显示重启后仍生效的阻断和人工确认结果，只能跳转到 Home 议程面板。保存、真实输入授权与未决操作确认相互独立。",
           "专注陪画保留异常与到期提醒。进度与实跑均耗只读。记忆整理逐条确认，完整计划由用户交给 Home 送审。"
         ]
       },
@@ -13686,6 +13726,7 @@
         "tests/test_koyori_companion_ui_qt.py",
         "tests/test_companion_soul_loop_blueprint_draft_and_reuse.py",
         "tests/test_companion_multi_stage_task_plan_closure.py",
+        "tests/test_w_series_unattended_workday_graduation.py",
         "tests/test_public_oss_cold_start.py",
         "tests/test_companion_task_awareness.py",
         "tests/test_home_blueprint_review_and_capability_library_ui.py",
@@ -19583,6 +19624,18 @@
           "symbol": "visual_aim_step"
         },
         {
+          "path": "automation_studio/visual_aim.py",
+          "symbol": "bounded_aim_delta"
+        },
+        {
+          "path": "automation_studio/runtime_plan/_runner_target_ops.py",
+          "symbol": "target_from_scene_state"
+        },
+        {
+          "path": "automation_studio/runtime_plan/_runner_target_ops.py",
+          "symbol": "camera_navigation"
+        },
+        {
           "path": "automation_studio/semantic_navigation_target.py",
           "symbol": "evaluate_boss_mechanic_evasion"
         },
@@ -19690,6 +19743,7 @@
           "识别健康诊断不参与路由或准入。近失的阈值边缘区随剩余分数空间缩放，0.995 及以上不作边缘近失，历史命中基线骤降判定保留。",
           "近失、失配与多候选歧义每节点共最多 3 条、每 Run 共最多 20 条。记录匹配分差、候选数与已有超时证据。归档样本可保留已有 CPU 帧的缩略图，最大边 480px、每图 128 KiB。",
           "target.hazard_evasion_from_scene_state 与 control.camera_navigation_step 只读新鲜场景。后者按视口方位、目标框面积与危险提示输出限幅转向和相机相对走位。输入节点仍须单独准入。纯 RGB 演示只验证模拟后端。",
+          "跨帧选择只沿用目标身份，落点取同代最新观测。相机搜索默认关闭，开启后短时遮挡原地重观测，有覆盖的阴性证据才可建议扫描。提前截击需本帧可见和可靠连续跟踪。可选往返校准只用本轮同代回执与场景，动作后以新鲜可见证据核对效果，遮挡或断流保持未知。",
           "control.visual_aim_step 用采集帧物理尺寸与原点计算误差和有界整数位移，目标丢失或框越界走失败端口。作者化闭环使用既有循环闸门，默认 12 次相对移动、示例上限 20 次。近 21 次观测的误差随正式回执归档并在 Home、调试中心显示。",
           "已启用恢复的组合只从带实际帧证据的识别未命中或识别等待超时进入父图恢复分支，沿正式子调用清理与输入释放路径。接管、授权失效、窗口身份变化或其他安全阻断不重试。",
           "运行进度只读投影，续做只初始化正式循环闸门计数，不恢复旧执行现场。"
@@ -19701,6 +19755,9 @@
       "tests": [
         "tests/test_output_dispatch_final_admission.py",
         "tests/test_runner_failure_attribution.py",
+        "tests/test_y_series_verification_and_calibration.py",
+        "tests/test_y_series_discovery_and_transfer.py",
+        "tests/test_x_series_dynamic_grounding_and_exploration.py",
         "tests/test_t8_starport_defense.py",
         "tests/test_default_behavior_handoff.py",
         "tests/test_global_watcher_scheduler_production.py",
@@ -19793,6 +19850,7 @@
       },
       "tests": [
         "tests/test_runtime_plan*.py",
+        "tests/test_y_series_discovery_and_transfer.py",
         "tests/test_stepwise_visual.py",
         "tests/test_practice_causal*.py",
         "tests/test_b4_g0_control_baseline.py",
@@ -19957,7 +20015,10 @@
       "title": "InputRequest正式派发",
       "scope": "InputRequest正式派发的正式产品操作",
       "sources": [
+        "automation_studio/blueprint_runtime_product.py",
+        "automation_studio/desktop_actuation_product.py",
         "automation_studio/input_backend_registry.py",
+        "automation_studio/output_dispatch_final_admission.py",
         "automation_studio/output_backend_expansion.py",
         "automation_studio/supervised_desktop_io.py",
         "automation_studio/services/input_service.py"
@@ -19966,6 +20027,18 @@
         {
           "path": "automation_studio/services/input_service.py",
           "symbol": "InputService.execute"
+        },
+        {
+          "path": "automation_studio/desktop_actuation_product.py",
+          "symbol": "DryRunInputExecutor.execute"
+        },
+        {
+          "path": "automation_studio/output_dispatch_final_admission.py",
+          "symbol": "inspect_scene_target_evidence"
+        },
+        {
+          "path": "automation_studio/output_dispatch_final_admission.py",
+          "symbol": "evaluate_output_dispatch_final_admission"
         }
       ],
       "owners": [
@@ -19988,6 +20061,8 @@
         "outputs": "InputResult",
         "invariants": [
           "原Owner authority / CAS / freshness / 权限不变；地图无执行权威",
+          "派发前出现更新场景时，精确目标须仍有可见、匹配的身份和有效观测证据。对比两帧的观测锚点，避免点击偏移掩盖位移。窗口代际变化、目标丢失或位移超出容差时拒发。",
+          "模拟点击使用相同的目标复核逻辑。只有干跑可用宿主注入的回放时钟核对期限，真实输入仍按系统单调时间准入。",
           "前台输出传输按 pointer_mode 显式选择旧定位、Win32 虚拟桌面绝对 SendInput 或八次有界相对 SendInput。相对步进复核接管和实际落点，容差落点沿用作用域与窗口的最终准入。",
           "Windows Computer Use 以正式输出传输的 win32_scancode 模式派发按键、有界持键、序列和组合键。组合持键可中断并逆序释放，未获释放确认继续进入隔离。Unicode 文本使用文本输入契约。",
           "精确绑窗的纯 Win32 后端支持扫描码、相对移动、虚拟桌面定位、单击与双击、按下与松开、按住、拖拽和滚轮。bound 允许按策略激活，current 只核验前台。相对位移不读取绝对落点，定位与拖拽保留逐次准入和终态释放确认。",
@@ -20000,6 +20075,9 @@
       "tests": [
         "tests/test*input*guard*.py",
         "tests/test_practice_causal*.py",
+        "tests/test_x_series_dynamic_grounding_and_exploration.py",
+        "tests/test_canonical_application_dry_run_input_materialization.py",
+        "tests/test_canonical_runner_truth_dispatch.py",
         "tests/test_input_backend_authority_unification_closure.py",
         "tests/test_output_backend_expansion.py",
         "tests/test_output_dispatch_final_admission.py",
@@ -20693,7 +20771,7 @@
       "parent_id": "observation.capture",
       "domain": "观察与窗口",
       "title": "CaptureV2单生产会话",
-      "scope": "CaptureV2单生产会话的正式产品操作",
+      "scope": "CaptureV2 单生产会话、源帧停滞检测与交付统计",
       "sources": [
         "automation_studio/capture_backend_v2_runtime.py"
       ],
@@ -20701,6 +20779,10 @@
         {
           "path": "automation_studio/capture_backend_v2_runtime.py",
           "symbol": "CaptureBackendV2Session"
+        },
+        {
+          "path": "automation_studio/capture_backend_v2_runtime.py",
+          "symbol": "CaptureBackendV2Session.frame_delivery_metrics"
         }
       ],
       "owners": [
@@ -20718,11 +20800,11 @@
       "operation_entry": "内部正式服务：automation_studio/capture_backend_v2_runtime.py::CaptureBackendV2Session；普通UI入口是否已接线见独立chain_review",
       "contract": {
         "inputs": [
-          "构造或属性入口；详见精确符号"
+          "CaptureBackendV2Config"
         ],
-        "outputs": "未在签名声明；以原Owner结果契约为准（UNKNOWN细化）",
+        "outputs": "CaptureBackendV2Session / frame_delivery_metrics",
         "invariants": [
-          "原Owner authority / CAS / freshness / 权限不变；地图无执行权威"
+          "分开统计交付帧率、源新帧率、重复帧占比和已接收帧龄 P95。启用停滞时限后，连续相同源序号或相同像素沿用上次推进时间，超时停止交付。仅有 GPU 表面时按宿主帧号或表面令牌与生产者同步值判断，不回读像素。"
         ],
         "conditional_branches": [
           "由原Owner正式准入/资源条件决定；未审阅分支保持UNKNOWN"
@@ -20730,6 +20812,10 @@
       },
       "tests": [
         "tests/test*capture*backend*.py",
+        "tests/test_b_framebus_gpu_contention_and_slow_consumer.py",
+        "tests/test_x_series_dynamic_grounding_and_exploration.py",
+        "tests/test_core_health_closure.py",
+        "tests/test_vf1_continuous_visual_capture.py",
         "tests/test*wgc*.py"
       ],
       "depends_on": [
@@ -21297,9 +21383,23 @@
       "title": "同帧识别与证据发布",
       "scope": "同帧识别与证据发布的正式产品操作",
       "sources": [
+        "automation_studio/resolved_evidence_scene_projection.py",
+        "automation_studio/scene_state_source.py",
         "automation_studio/unified_perception.py"
       ],
       "entries": [
+        {
+          "path": "automation_studio/resolved_evidence_scene_projection.py",
+          "symbol": "ResolvedEvidenceSceneProjector.project"
+        },
+        {
+          "path": "automation_studio/scene_state_source.py",
+          "symbol": "compare_scene_state_recency"
+        },
+        {
+          "path": "automation_studio/unified_perception.py",
+          "symbol": "UnifiedPerceptionSceneSource.peek_latest_scene_state"
+        },
         {
           "path": "automation_studio/unified_perception.py",
           "symbol": "UnifiedPerceptionSceneSource._observe_cycle_snapshot"
@@ -21324,7 +21424,7 @@
         ],
         "outputs": "ToySceneStateSnapshot",
         "invariants": [
-          "原Owner authority / CAS / freshness / 权限不变；地图无执行权威"
+          "已采纳的视觉证据保留本帧目标框和模板外观来源。配置停滞时限时，场景有效期受最近一次源帧推进时间约束，重复轮询不续期。过期或已被更新的预取帧不得复用。"
         ],
         "conditional_branches": [
           "由原Owner正式准入/资源条件决定；未审阅分支保持UNKNOWN"
@@ -21332,6 +21432,9 @@
       },
       "tests": [
         "tests/test*unified*perception*.py",
+        "tests/test_x_series_dynamic_grounding_and_exploration.py",
+        "tests/test_generic_fresh_observation_barrier.py",
+        "tests/test_n2_scrolling_dungeon_trial.py",
         "tests/test_game_observation*.py",
         "tests/test_structured_state_input.py",
         "tests/test_world_space_navigation.py"
@@ -23388,6 +23491,7 @@
         "tests/test_ap2_indexed_evidence.py",
         "tests/test_ra1_ra2_product_cognition_activation_ingress.py",
         "tests/test_m_brain_agnostic_autonomy.py",
+        "tests/test_y_series_discovery_and_transfer.py",
         "tests/test_stepwise_visual.py",
         "tests/test_t8_starport_defense.py",
         "tests/test_t7a_practice_latency.py",
@@ -28387,6 +28491,7 @@
         "outputs": "ControllerResult / per-key receipts, layout fingerprint, verified corridor samples and versioned timed-hold projection",
         "invariants": [
           "Unique canonical Runner; no physical keys in Controller.",
+          "Last-known bearings cannot override blocked or already searched sectors.",
           "L2 recorder frames and controller freshness share the isolated replay clock; live runs retain the host monotonic clock.",
           "Orthogonal pair shares one deadline; sequential native events are never OS-atomic.",
           "Arrival, identity, permission and cleanup remain product facts; isolated RGB tests are not Windows input acceptance."
@@ -28402,6 +28507,7 @@
       "tests": [
         "tests/test_q_spatial_cognition_exam.py",
         "tests/test_r_lost_station_graduation_exam.py",
+        "tests/test_x_series_dynamic_grounding_and_exploration.py",
         "tests/test_goal_navigation_graduation.py",
         "tests/test_h_goal_independence.py",
         "tests/test_home_navigation_exam.py",

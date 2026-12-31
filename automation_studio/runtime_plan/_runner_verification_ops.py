@@ -255,7 +255,10 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
     barrier_attempts = 0
     latest_scene = dict(scene_state) if isinstance(scene_state, dict) else {}
     last_barrier_result: dict[str, Any] = {}
-    started_verify = time.monotonic()
+    change = None
+    visibility_path = node.params.get("visibility_path", "")
+    clock = ctx.observation_monotonic
+    started_verify = clock()
     causal_verification: dict[str, Any] = {}
     receipt_binding = node.input_bindings.get("action_receipt")
     owned_receipt = ctx.input_results.get(receipt_binding.source_node, {}) if receipt_binding else {}
@@ -355,7 +358,10 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
         receipt_identity = frame_identity_from_action_receipt(action_receipt)
         reference_identity = frame_identity_from_scene_state(latest_scene)
         expected_identity = reference_identity if identity_is_complete(reference_identity) else receipt_identity
-        if not verification.ok:
+        if visibility_path and not evaluate_action_effect(owned_baseline, {}, effect_kind="scene_path_equals",
+                                                          scene_path=visibility_path, expected_value=True).verified:
+            outcome, detail = "failure", "CAUSAL_BASELINE_NOT_VISIBLE"
+        elif not verification.ok:
             outcome = "failure"
             detail = verification.reason
         elif verification.verified:
@@ -368,7 +374,8 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
             deadline = started_verify + float(timeout_ms) / 1000.0
             outcome = "timeout"
             detail = "ACTION_EFFECT_VERIFICATION_TIMEOUT"
-            while time.monotonic() <= deadline:
+            wall_end = time.monotonic() + timeout_ms / 1000
+            while clock() <= deadline and time.monotonic() <= wall_end:
                 snapshot = ctx.control.snapshot()
                 if snapshot.get("cancel_requested") or snapshot.get("stop_requested"):
                     outcome = "failure"
@@ -388,7 +395,7 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
                     if previous_captured > float(anchor_monotonic)
                     else 0.0,
                 )
-                remaining_ms = max(1, int((deadline - time.monotonic()) * 1000.0))
+                remaining_ms = max(1, int((deadline - clock()) * 1000.0))
                 request = ObservationBarrierRequest(
                     anchor_monotonic=float(anchor_monotonic),
                     anchor_kind=str(anchor_kind or ""),
@@ -434,7 +441,15 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
                     detail = str(last_barrier_result.get("reason", "ACTION_EFFECT_VERIFICATION_OBSERVATION_FAILED") or "ACTION_EFFECT_VERIFICATION_OBSERVATION_FAILED")
                     causal_verification = {}
                     break
+                if last_barrier_result.get("observed_at_monotonic", 0) > deadline:
+                    break  # A late frame cannot change the last in-window verdict.
                 latest_scene = dict(last_barrier_result.get("scene_state", {}) or {})
+                if visibility_path and not evaluate_action_effect(
+                        latest_scene, {}, effect_kind="scene_path_equals", scene_path=visibility_path,
+                        expected_value=True).verified:
+                    causal_verification = {}
+                    outcome, detail = "failure", "CAUSAL_EFFECT_NOT_VISIBLE"
+                    break
                 verification = evaluate_action_effect(
                     latest_scene,
                     action_target,
@@ -442,10 +457,17 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
                     scene_path=scene_path,
                     expected_value=expected_value,
                 )
+                change = next((o["source_metadata"] for o in latest_scene.get("observations", {}).values()
+                               if o.get("observer_type") == "rgb_discovery" and o["matched"]
+                               and "first_change" in o["source_metadata"]
+                               and o["output"]["scene_path"] == scene_path), None)
+                if change and change["first_change"] <= anchor_monotonic:
+                    outcome, detail, causal_verification = "failure", "CHANGE_PREDATES_ACTION", {}
+                    break
                 verification_attempts += 1
                 boundary = causal_scene_boundary(scene_state, latest_scene,
                     run_id=str(ctx.control.run_id), action_id=str(canonical_action.get("action_id", "")),
-                    action_started_monotonic=float(anchor_monotonic),
+                    action_started_monotonic=float(anchor_monotonic), now_monotonic=clock(),
                     interrupted=bool(ctx.control.snapshot().get("cancel_requested") or ctx.control.snapshot().get("stop_requested")))
                 causal_verification = causal_effect_verdict(boundary,
                     effect_contract=effect_contract,
@@ -475,13 +497,21 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
                 effect_contract=effect_contract,
                 before_satisfied=False, after_satisfied=verification.verified, values_observed=False)
     payload = verification.to_dict()
+    if (outcome == "success" and causal_verification.get("outcome") == "CONFIRMED"
+            and anchor_kind == "input_dispatch_issued_at_monotonic"):
+        captured = latest_scene.get("perception", {}).get("frame_manifest", {}).get("captured_at_monotonic")
+        if change:
+            captured = change["first_change"]
+            payload["effect_region"] = change["region"]
+        if captured and captured > anchor_monotonic:
+            payload["observed_effect_latency_ms"] = round((captured - anchor_monotonic) * 1000, 3)
     payload.update({
         "status": "verified" if outcome == "success" else "timeout" if outcome == "timeout" else "failure",
         "verified": bool(outcome == "success" and verification.verified),
         "reason": str(detail),
         "verification_attempts": int(verification_attempts),
         "barrier_attempts": int(barrier_attempts),
-        "waited_ms": max(0.0, (time.monotonic() - started_verify) * 1000.0),
+        "waited_ms": max(0.0, (clock() - started_verify) * 1000.0),
         "last_barrier_result": dict(last_barrier_result),
         "causal_verification": dict(causal_verification),
     })

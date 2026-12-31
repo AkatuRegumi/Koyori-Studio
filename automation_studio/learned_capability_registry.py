@@ -122,6 +122,16 @@ def _tokens_from_text(value: str) -> tuple[str, ...]:
     return tuple(sorted(set(token for token in _TOKEN_RE.findall(text) if token)))
 
 
+def _authoring_terms(text: str) -> set[str]:
+    """Word and phrase overlap for ranking only. Keep exact index filters unchanged."""
+    terms = set(_tokens_from_text(text.replace("_", " ")))
+    for word in tuple(terms):
+        if "\u3400" <= word[0] <= "\u9fff":
+            for width in (2, 3, 4):
+                terms.update(word[i:i + width] for i in range(len(word) - width + 1))
+    return terms
+
+
 def _semantic_tokens(manifest: LearnedCapabilityManifest) -> tuple[str, ...]:
     fragments: list[str] = [
         manifest.capability_id,
@@ -942,14 +952,20 @@ class LearnedCapabilityRegistryRepository:
             "input_authority": False,
         }
 
-    def query(self, query: LearnedCapabilityRegistryQuery, *, ensure_current: bool = True) -> LearnedCapabilityRegistryResult:
-        if ensure_current:
-            self._synchronize_state_readonly(persist=True)
-        with self._lock:
+    def query(self, query: LearnedCapabilityRegistryQuery, *, ensure_current: bool = True,
+              rank_semantic_terms: bool = False, persist: bool = True) -> LearnedCapabilityRegistryResult:
+        if ensure_current and not persist:
+            # A freshly admitted skill may not be in the on-disk index yet.
+            live = self._synchronize_state_readonly(persist=False)
+            compiled = _compile_registry_state(self.path, live, (0, 0))
+        else:
+            if ensure_current:
+                self._synchronize_state_readonly(persist=True)
             compiled = None
-            if self.path.is_file():
-                with self._exclusive_file_lock():
-                    compiled = self._compiled_unlocked()
+            with self._lock:
+                if self.path.is_file():
+                    with self._exclusive_file_lock():
+                        compiled = self._compiled_unlocked()
         if compiled is None:
             state = _empty_state()
             entries: dict[str, LearnedCapabilityRegistryEntry] = {}
@@ -992,7 +1008,8 @@ class LearnedCapabilityRegistryRepository:
         for term in query.semantic_terms:
             semantic_tokens.extend(_tokens_from_text(term))
         semantic_tokens = sorted(set(semantic_tokens))
-        if semantic_tokens:
+        ranking = _authoring_terms(" ".join(semantic_tokens)) if rank_semantic_terms else set()
+        if semantic_tokens and not rank_semantic_terms:
             restrict("semantic_token", semantic_tokens, require_all=True)
 
         matches: list[LearnedCapabilityRegistryMatch] = []
@@ -1033,7 +1050,17 @@ class LearnedCapabilityRegistryRepository:
             if query.allowed_admission_states:
                 score += 20
                 reasons.append("admission_state")
-            if semantic_tokens:
+            if ranking:
+                cues = (entry.display_name, entry.capability_id, entry.intent_family,
+                        *entry.semantic_tags, *entry.role_tags)
+                shared = ranking & _authoring_terms(" ".join((*cues, entry.description)))
+                score += sum(min(len(term), 8) ** 2 for term in shared)
+                if not shared:
+                    continue
+                if any(cue.casefold() in text.casefold() for text in query.semantic_terms for cue in cues if cue):
+                    score += 100
+                reasons.append("semantic_overlap")
+            elif semantic_tokens and not rank_semantic_terms:
                 score += 25 * len(semantic_tokens)
                 reasons.append("semantic_tokens")
             matches.append(LearnedCapabilityRegistryMatch(entry=entry, score=score, reasons=tuple(reasons)))
@@ -1061,7 +1088,7 @@ class LearnedCapabilityRegistryRepository:
         """
         if self.root.resolve() != Path(expected_root).resolve():
             raise LearnedCapabilityRegistryError("LEARNED_CAPABILITY_REGISTRY_ROOT_CHANGED")
-        state = self.synchronize(persist=persist)
+        state = self._synchronize_state_readonly(persist=persist)
         if not expected_registry_revision or state.get("registry_revision") != expected_registry_revision:
             raise LearnedCapabilityRegistryError("LEARNED_CAPABILITY_REGISTRY_REVISION_CHANGED")
         current = next((raw for raw in state.get("entries", []) if raw.get("entry_key") == entry.entry_key), None)

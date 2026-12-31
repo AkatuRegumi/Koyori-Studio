@@ -930,6 +930,7 @@ def run_compiled_blueprint_product(
             sleep_fn=effective_services.input_sleep_fn or __import__("time").sleep,
             existing_goal_dispatch_executor=effective_services.goal_dispatch_executor,
             existing_input_executor=effective_services.input_executor,
+            replay_monotonic_fn=replay_clock,
             dry_run_input_requested=(
                 effective_services.dry_run_input_requested
                 and "input_executor" in declared_requirements.required_host_capabilities

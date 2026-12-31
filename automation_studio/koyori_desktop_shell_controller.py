@@ -36,6 +36,12 @@ from automation_studio.resident_local_control import (
     CONTROL_PRACTICE_PERMISSION_SET_ENABLED,
     CONTROL_PRACTICE_PERMISSION_EVALUATE,
     CONTROL_PRACTICE_SESSION_STATUS,
+    CONTROL_PRACTICE_TASK_AGENDA_START,
+    CONTROL_PRACTICE_TASK_AGENDA_STATUS,
+    CONTROL_PRACTICE_TASK_AGENDA_STOP,
+    CONTROL_PRACTICE_TASK_AGENDA_TAKEOVER,
+    CONTROL_PRACTICE_TASK_AGENDA_EMERGENCY_STOP,
+    CONTROL_PRACTICE_TASK_AGENDA_CONFIRM,
     CONTROL_PRACTICE_SESSION_START,
     CONTROL_PRACTICE_SESSION_PAUSE,
     CONTROL_PRACTICE_SESSION_RESUME,
@@ -971,6 +977,29 @@ class KoyoriDesktopShellController:
         return inspect_semantic_observation_blueprint(
             snapshot["source_blueprint_path"], observation_layer_paths=snapshot["observation_layer_paths"],
         ).observer_ids
+
+    def practice_task_agenda_status(self) -> dict[str, Any]:
+        return self._request_result(CONTROL_PRACTICE_TASK_AGENDA_STATUS)
+
+    def start_practice_task_agenda(self, *, plan, profile, operator_confirmed_real_input: bool) -> dict[str, Any]:
+        return self._request_result(CONTROL_PRACTICE_TASK_AGENDA_START, {
+            "project_id": plan["project_id"], "plan_id": plan["plan_id"], "plan_content_hash": plan["content_hash"],
+            "permission_profile_id": profile["profile_id"], "expected_permission_revision": profile["profile_revision"],
+            "expected_permission_content_hash": profile["content_hash"],
+            "operator_confirmed_real_input": operator_confirmed_real_input}, timeout_s=5)
+
+    def control_practice_task_agenda(self, *, agenda_id: str, command: str) -> dict[str, Any]:
+        operations = {"stop": CONTROL_PRACTICE_TASK_AGENDA_STOP, "takeover": CONTROL_PRACTICE_TASK_AGENDA_TAKEOVER,
+                      "emergency_stop": CONTROL_PRACTICE_TASK_AGENDA_EMERGENCY_STOP}
+        return self._request_result(operations[command], {"agenda_id": agenda_id}, timeout_s=2)
+
+    def confirm_practice_task_agenda(self, *, plan, pending, decision, note, operator_confirmed_resolution: bool):
+        return self._request_result(CONTROL_PRACTICE_TASK_AGENDA_CONFIRM, {
+            "project_id": plan["project_id"], "plan_id": plan["plan_id"], "plan_content_hash": plan["content_hash"],
+            "item_id": pending["item_id"], "run_id": pending["run_id"], "receipt_hash": pending["receipt_hash"],
+            "expected_history_revision": pending["history_revision"],
+            "decision": decision, "note": note, "operator_confirmed_resolution": operator_confirmed_resolution},
+            timeout_s=5)
 
     def practice_session_status(self) -> dict[str, Any]:
         """Read AP1 process-local practice-session status; never executes locally."""

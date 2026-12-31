@@ -534,7 +534,10 @@ def paint_dungeon(painter, world):
         painter.fillRect(lx - view_x - 7, ly - view_y - 7, 14, 14, QColor(*LOOT_RGB))
     compact_badge = spatial_roles or isinstance(world, CorridorDungeonRound)
     badge_half_width, badge_half_height = (4, 4) if compact_badge else (8, 7)
-    painter.fillRect(round(x) - badge_half_width, round(y - BADGE_OFFSET) - badge_half_height,
+    # The tactical trial uses a full door template. Keep its player HUD to
+    # the side so it cannot prolong the timed blackout during a vertical approach.
+    badge_x = round(x) + (40 if isinstance(world, TacticalDungeonRound) else 0)
+    painter.fillRect(badge_x - badge_half_width, round(y - BADGE_OFFSET) - badge_half_height,
                      2 * badge_half_width, 2 * badge_half_height, QColor("#eb28d2"))
     if world.in_range:
         painter.fillRect(360, 148, 420 - 20, 10, QColor("#303949"))

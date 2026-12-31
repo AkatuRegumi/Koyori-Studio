@@ -23,6 +23,8 @@
 
 两段录像分别来自 [3D 蓝图](examples/perspective_3d_combat_evasion_demo.blueprint_v2.json) 和 [2D 蓝图](examples/boss_mechanic_avoidance_demo.blueprint_v2.json) 的实际运行。Koyori 只看渲染后的 RGB 像素，竞技场在进程内模拟键鼠输入。
 
+[像素发现测试](tests/test_y_series_discovery_and_transfer.py)在合成场景中通过背景纹理测量镜头响应，并在两台装置上复验可逆交互后提交待审蓝图。
+
 ## 工作原理
 
 ```text
@@ -40,6 +42,7 @@
 复用已批准的本地能力时，可以完全不调用模型。陪伴助手或[外部智能体](docs/KOYORI_EXTERNAL_AGENT_GUIDE.md)可起草蓝图，交给你审阅。保存草稿和允许真实键鼠操作需要分别确认。
 
 用一句话起草多阶段任务时，陪伴助手会先查找项目中已保存的计划。中断后，议程会显示哪些成果仍有效、哪些步骤需要重做或由你确认。
+在 Home 审阅计划并授权后，常驻端可逐步推进。动作是否生效还不明确时，重启后仍会暂停该步骤，直到新画面能证明结果或你亲自确认。
 
 [执行器](docs/ARCHITECTURE.md)会分别记录流程有没有跑完、目标有没有达成。没执行到效果检查时记为 `UNVERIFIED`。经过检查后，效果得到证实记为 `VERIFIED`，明确未达成记为 `REJECTED`，证据不足记为 `UNKNOWN`。
 
@@ -54,6 +57,8 @@
 ```
 
 将运行模式换成 `--mode headless` 可直接查看成绩，换成 `--mode interactive` 可以自己玩。两座演示场都无需模型权重、接口密钥或桌面控制授权。
+
+运行 `.\.venv\Scripts\python.exe -B tools\dynamic_unfamiliar_arena_exam.py`，可用合成 RGB 画面、回放时钟和模拟输入，测试按钮重排后的定位与移动目标遮挡后的重寻。
 
 - 双击 [`start_koyori.bat`](start_koyori.bat) 启动 Koyori，从主页打开蓝图工作台，查看示例的节点与连线。
 - 使用结束后，双击 [`stop_koyori_resident.bat`](stop_koyori_resident.bat) 停止常驻进程。

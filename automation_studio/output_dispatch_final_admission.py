@@ -20,7 +20,7 @@ from automation_studio.intent_arbiter import (
     intent_candidate_rank_key,
     scene_identity_from_scene_state,
 )
-from automation_studio.target_bound_semantics import find_scene_target_entity
+from automation_studio.target_bound_semantics import find_scene_target_entity, target_entity_matches
 
 OUTPUT_DISPATCH_FINAL_ADMISSION_SCHEMA = "output_dispatch_final_admission_result_v0_1"
 OUTPUT_DISPATCH_FINAL_ADMISSION_CONTRACT = (
@@ -37,10 +37,10 @@ def inspect_scene_target_evidence(
     *,
     now_ms: float,
     expected_target_id: str = "",
+    reference_scene: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Read-only target-only evidence gate; no invented player or input authority."""
-    from automation_studio.scene_state_source import project_scene_state_age_validity
-    import math
+    from automation_studio.scene_state_source import compare_scene_state_recency, project_scene_state_age_validity
     perception=_mapping(scene.get('perception'));frame=_mapping(perception.get('frame_manifest'))
     observation=_mapping(perception.get('observation_manifest'))
     oid=str(observation.get('observation_id',''))
@@ -50,6 +50,14 @@ def inspect_scene_target_evidence(
     def reject(reason):return dict(ok=False,reason=reason,input_authority=False)
     if not project_scene_state_age_validity(scene,now_ms=now_ms).is_current:
         return reject('SCENE_TARGET_NOT_CURRENT')
+    if reference_scene is not None:
+        recency = compare_scene_state_recency(reference_scene, scene)
+        if not _generation_identity_matches(recency.reference_identity, recency.candidate_identity):
+            return reject("SCENE_TARGET_GENERATION_CHANGED")
+        if not recency.is_newer:
+            return reject("SCENE_TARGET_NOT_NEWER")
+        if not requested_id:
+            return reject("SCENE_TARGET_CURRENT_IDENTITY_REQUIRED")
     if (perception.get('scene_state_consumes_only_accepted_resolved_evidence') is not True
             or (not independent and (not fid or str(frame.get('frame_id',''))!=fid))
             or scene.get('coordinate_space') not in {'screen','window_client'}
@@ -63,6 +71,11 @@ def inspect_scene_target_evidence(
             and e.get('entity_id')==nav.get('target_id') and str(e.get('track_id') or '')==str(nav.get('target_track_id') or '')]
     if len(entities)!=1:return reject('SCENE_TARGET_CURRENT_IDENTITY_REQUIRED')
     entity=entities[0]
+    if reference_scene is not None:
+        selected = [e for e in reference_scene.get("entities", ())
+                    if e.get("role") == "target" and e.get("entity_id") == requested_id]
+        if len(selected) != 1 or not target_entity_matches(selected[0], entity):
+            return reject("SCENE_TARGET_CURRENT_IDENTITY_REQUIRED")
     position_matches = (
         isinstance(entity.get('position'), Mapping)
         and 'x' in entity['position']
@@ -704,8 +717,16 @@ def evaluate_output_dispatch_final_admission(
                     latest_scene_is_newer=latest_is_newer,
                     diagnostics={**base, "actual_scene_identity": actual_identity},
                 )
+            bound_proof = target_meta.get("entity_evidence_admission")
             if target_identity:
                 latest_entity = _find_scene_entity(latest, target)
+                if latest_is_newer and bound_proof:
+                    # Position alone is not current evidence. The track may be retained,
+                    # duplicated, or have lost its accepted observation at the same point.
+                    proof = inspect_scene_target_evidence(
+                        latest, now_ms=moment * 1000, expected_target_id=target_meta["target_entity_id"])
+                    if not proof["ok"]:
+                        latest_entity = None
                 if latest_is_newer and (
                     latest_entity is None or latest_entity.get("visible") is not True
                 ):
@@ -736,7 +757,9 @@ def evaluate_output_dispatch_final_admission(
                 and latest_observed_at_ms > 0.0
                 and (latest_expires_at_ms <= 0.0 or moment * 1000.0 < latest_expires_at_ms)
             )
-            source_point = _target_point(target)
+            # Compare the same observed anchor in both frames. The intended
+            # click can include an authored offset, which is not target motion.
+            source_point = _point(bound_proof["entity"]["position"]) if bound_proof else _target_point(target)
             latest_point = _point(latest_entity.get("position") if latest_entity else None)
             if source_point is not None and latest_point is not None:
                 dx = latest_point[0] - source_point[0]

@@ -249,6 +249,13 @@ class DeclarativeObserverProfile:
             params["component_max_depth"] = max(1, min(16, int(params.get("component_max_depth", 10) or 10)))
             raw_merge_gap = params.get("component_merge_gap_px")
             params["component_merge_gap_px"] = max(0, min(8, 1 if raw_merge_gap is None or raw_merge_gap == "" else int(raw_merge_gap)))
+        elif observer_type == "rgb_discovery":
+            if (
+                output.kind not in {"entity_position", "presence_flag"}
+                or params.get("motion", "any") not in {"left", "right", "any", "salient"}
+                or params.get("shape") not in {None, "square", "wide", "ring"}
+            ):
+                raise ValueError("invalid RGB discovery profile")
         elif observer_type == RGB_PATCH_TEMPLATE_OBSERVER:
             mode = params.get("template_match_mode", SCENE_ENTITY_TEMPLATE_MATCH_MODES[0])
             if mode not in SCENE_ENTITY_TEMPLATE_MATCH_MODES:
@@ -436,20 +443,25 @@ class SceneFactDemand:
         return ("STEPWISE_OBSERVATION_HELP_REQUIRED:missing=" + ",".join(sorted(missing))
                 + ";attempted=" + ",".join(sorted(attempted)))
 
+    @staticmethod
+    def declared_paths(observer):
+        output = observer.output
+        if output.kind == "entity_position":
+            return {f"observations.{observer.observer_id}.matched": "boolean"}
+        path = output.scene_path
+        if output.kind == "scalar_measurement":
+            return {path: "object", path + ".value": "number"}
+        if output.kind == "text_observation":
+            return {path: "object", path + ".value": "string", path + ".remaining": "number"}
+        return {path: "boolean"}
+
     def select(self, active):
         chosen = []
         for observer in active:
             key = observer.observer_id
             if not observer.enabled or key not in self.allowed or key in self.excluded:
                 continue
-            output = observer.output
-            path = f"observations.{key}.matched" if output.kind == "entity_position" else output.scene_path
-            # Use only declared scalar projections of accepted evidence.
-            outputs = {path}
-            if output.kind in ("scalar_measurement", "text_observation"):
-                outputs.add(path + ".value")
-            if output.kind == "text_observation":
-                outputs.add(path + ".remaining")
+            outputs = set(self.declared_paths(observer))
             needed = (self.paths | self.candidates) & outputs
             if needed.intersection(self.selected):
                 self.alternatives.update(needed.intersection(self.selected))
@@ -1806,6 +1818,182 @@ def _observe_ocr_text(
     )
 
 
+class _PixelDiscovery:
+    """One RGB stream. Keep the previous texture and bounded component history off receipts."""
+
+    def __init__(self):
+        self.sample_key = None
+        self.history = []
+        self.effect = None
+        self.flow = None
+
+    def _sample(self, frame, key):
+        import cv2
+        import numpy as np
+        from automation_studio.visual_aim import background_translation
+
+        w, h = frame.content_size
+        rgb = np.frombuffer(frame.payload, np.uint8).reshape(h, w, 3)
+        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        self.flow = None
+        if not self.sample_key or self.sample_key[2:] != key[2:] or key[0] <= self.sample_key[0]:
+            self.history.clear()
+        else:
+            delta = background_translation(self.gray, gray)
+            if delta:
+                self.flow = {"from": str(self.sample_key[1]), "x": delta[0], "y": delta[1]}
+        self.gray, self.sample_key = gray, key
+        # Segment chromatic outliers relative to this view, independent of hue.
+        chroma = np.ptp(rgb, axis=2)
+        mask = (chroma > max(16, np.percentile(chroma, 50) * 1.5)).astype(np.uint8)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+        boxes = {}
+        for idx in range(1, count):
+            x, y, bw, bh, size = map(int, stats[idx])
+            if size < 12 or size > w * h * 0.25:
+                continue
+            patch = labels[y : y + bh, x : x + bw] == idx
+            signature = cv2.resize(patch.astype(np.uint8), (8, 8), interpolation=cv2.INTER_NEAREST).tobytes()
+            boxes[(x, y, bw, bh)] = signature
+            if len(boxes) > 64:
+                break
+        if not self.flow or max(abs(self.flow["x"]), abs(self.flow["y"])) > 1:
+            self.history.clear()
+        if not self.history or (self.effect and boxes.get(self.effect[0]) != self.effect[1]):
+            self.effect = None
+        self.history = [*self.history[-3:], (boxes, frame.captured_at_monotonic)]
+
+    def __call__(self, frame, profile):
+        args = (profile.observer_id, profile.observer_type, profile.output)
+        w, h = frame.content_size
+        if (
+            frame.pixel_format.lower() not in {"rgb", "rgb24", "rgb8"}
+            or min(w, h) < 16
+            or len(frame.payload) != w * h * 3
+        ):
+            return ObserverResult(
+                False, *args, reason="RGB_FRAME_REQUIRED", component_extraction_complete=False
+            )
+        key = (
+            frame.captured_at_monotonic,
+            frame.frame_id,
+            frame.backend_id,
+            frame.materialization_id,
+            frame.window_generation,
+            frame.source_generation,
+            frame.device_generation,
+            frame.backend_generation,
+            frame.capture_region,
+            frame.content_size,
+        )
+        if self.sample_key != key:
+            self._sample(frame, key)
+        boxes = self.history[-1][0]
+        meta = {"background_flow": self.flow}
+        if len(boxes) > 64:
+            return ObserverResult(
+                False, *args, reason="TARGET_AMBIGUOUS", component_extraction_complete=False
+            )
+        if profile.output.kind == "presence_flag":
+            meta["components"] = list(boxes)
+            if profile.params.get("shape") == "ring":
+                present = any(sig[36] == 0 and sum(sig) >= 12 for sig in boxes.values())
+                return ObserverResult(
+                    present,
+                    *args,
+                    confidence=1.0,
+                    negative_confidence=1.0,
+                    authoritative_negative=not present,
+                    source_metadata=meta,
+                )
+            if len(self.history) < 2:
+                return ObserverResult(
+                    False,
+                    *args,
+                    reason="NO_STATIONARY_BASELINE",
+                    component_extraction_complete=False,
+                    source_metadata=meta,
+                )
+            # A new stationary component must survive a second capture and
+            # have no overlap with motion/noise in either baseline frame.
+            stable = []
+            if len(self.history) == 4:
+                (a, _), (b, _), (c, t), _ = self.history
+                for rect, sig in boxes.items():
+                    x, y, bw, bh = rect
+                    if (
+                        sum(sig) == 64
+                        and c.get(rect) == sig
+                        and not any(
+                            u < x + bw and v < y + bh and u + uw > x and v + vh > y
+                            for u, v, uw, vh in a.keys() | b.keys()
+                        )
+                    ):
+                        stable.append(rect)
+                if len(stable) == 1:
+                    self.effect = stable[0], boxes[stable[0]], t
+                if self.effect and len(stable) <= 1:
+                    rect, _, first = self.effect
+                    stable = [rect]
+                    meta.update(first_change=first, region=rect)
+            return ObserverResult(
+                len(stable) == 1,
+                *args,
+                confidence=1.0,
+                negative_confidence=1.0,
+                authoritative_negative=not stable,
+                source_metadata=meta,
+                component_extraction_complete=len(stable) <= 1,
+            )
+        prior = self.history[-2][0] if len(self.history) > 1 else {}
+        cue = profile.params.get("motion", "any")
+        candidates = []
+        stationary = self.flow and max(abs(self.flow["x"]), abs(self.flow["y"])) <= 1
+        for rect, sig in boxes.items():
+            x, y, bw, bh = rect
+            if profile.params.get("shape") == "wide" and bw < 3 * bh:
+                continue
+            if profile.params.get("shape") == "square" and abs(bw - bh) > 1:
+                continue
+            if cue == "salient":
+                candidates.append(rect)
+            elif stationary and rect not in prior:
+                nearby = [
+                    (x - u, y - v)
+                    for (u, v, uw, vh), old in prior.items()
+                    if old == sig and (uw, vh) == (bw, bh) and 0 < max(abs(x - u), abs(y - v)) <= max(bw, bh)
+                ]
+                if len(nearby) > 1:
+                    return ObserverResult(False, *args, reason="TARGET_AMBIGUOUS",
+                                          component_extraction_complete=False, source_metadata=meta)
+                if len(nearby) == 1 and (
+                    cue == "any"
+                    or (cue == "right" and nearby[0][0] > 0)
+                    or (cue == "left" and nearby[0][0] < 0)
+                ):
+                    candidates.append(rect)
+        if len(candidates) != 1:
+            reason = "TARGET_AMBIGUOUS" if candidates else "MOTION_PAIR_REQUIRED"
+            return ObserverResult(
+                False,
+                *args,
+                reason=reason,
+                component_extraction_complete=not candidates,
+                source_metadata=meta,
+            )
+        x, y, bw, bh = candidates[0]
+        return ObserverResult(
+            True,
+            *args,
+            point_x=x + bw / 2,
+            point_y=y + bh / 2,
+            bbox=(x, y, bw, bh),
+            match_count=1,
+            confidence=1.0,
+            source_metadata=meta,
+        )
+
+
 class ObserverRuntimeRegistry:
     """Dispatch CPU observers or the host-owned native GPU color slice.
 
@@ -1839,6 +2027,7 @@ class ObserverRuntimeRegistry:
             STRUCTURED_STATE_FILE_OBSERVER: self._structured_state_observer,
             STRUCTURED_STATE_MEMORY_OBSERVER: self._structured_state_observer,
             RGB_COLOR_REGION_OBSERVER: _observe_rgb_color,
+            "rgb_discovery": _PixelDiscovery(),
             RGB_PATCH_TEMPLATE_OBSERVER: _observe_rgb_patch_template,
             RGB_REGION_COVERAGE_OBSERVER: _observe_rgb_region_coverage,
             OCR_TEXT_OBSERVER: (
@@ -3725,6 +3914,12 @@ class UnifiedPerceptionSceneSource:
                 self._last_successful_frame_id = int(snapshot.frame_id)
                 published_at_monotonic = self.product_clock()
                 captured_mono = float(frame_manifest.get("captured_at_monotonic", 0.0) or 0.0)
+                if frame_manifest and self.capture_session.config.max_source_stall_ms > 0:
+                    # A polling cycle cannot extend the validity of the last distinct surface.
+                    expires = min(scene_state["expires_at_ms"],
+                                  captured_mono * 1000 + self.capture_session.config.max_source_stall_ms)
+                    scene_state["expires_at_ms"] = expires
+                    scene_state["fresh"] = scene_state["fresh"] and published_at_monotonic * 1000 <= expires
                 cycle_timestamps = {
                     "captured_at_monotonic": captured_mono,
                     "recognition_started_at_monotonic": float(recognition_started_at_monotonic),
@@ -3738,6 +3933,10 @@ class UnifiedPerceptionSceneSource:
                 cadence_stats["cumulative_observer_evals_saved"] = int(self._total_observer_evals_saved)
                 if has_cadence_features:
                     scene_state["perception"]["cadence_stats"] = dict(cadence_stats)
+                for observation in observation_records:
+                    if observation["observer_type"] == "rgb_discovery":
+                        scene_state["perception"]["background_flow"] = observation["source_metadata"].get("background_flow")
+                        break
                 self.last_scene_state = scene_state
             observer = self.scene_state_projection_observer
             if observer is not None:
@@ -4229,7 +4428,10 @@ class UnifiedPerceptionSceneSource:
         It has no behavior authority and never advances Capture/FrameBus state.
         """
 
-        return dict(self.last_scene_state)
+        scene = dict(self.last_scene_state)
+        if scene and self.product_clock() * 1000 > scene["expires_at_ms"]:
+            scene["fresh"] = False
+        return scene
 
     def provider_with_detached_frame(
         self, **_kwargs: Any
@@ -4290,16 +4492,17 @@ class UnifiedPerceptionSceneSource:
                 self._navigation_target_selection = (direction, scope)
                 self._navigation_entity_selector = selector
                 require_fresh_frame = True
-        if require_fresh_frame:
-            self._prefetched_scene_state = self._prefetched_snapshot = None
         if self._prefetched_scene_state is not None:
+            # Only hand off a still-current observation. A delayed consumer
+            # must not rewind the source or revive an expired prefetch.
             snapshot = self._prefetched_snapshot
-            self.last_snapshot = snapshot
-            self.last_scene_state = dict(self._prefetched_scene_state)
             self._prefetched_snapshot = None
             self._prefetched_scene_state = None
-            self._observation_barrier_prefetch_consumed_count += 1
-            return self._provider_payload(self.last_scene_state, prefetched=True)
+            if not require_fresh_frame and snapshot is self.last_snapshot:
+                latest = self.peek_latest_scene_state()
+                if latest["fresh"]:
+                    self._observation_barrier_prefetch_consumed_count += 1
+                    return self._provider_payload(latest, prefetched=True)
         scene_state = self.observe_scene_state(require_fresh_frame=require_fresh_frame)
         return self._provider_payload(scene_state, prefetched=False)
 

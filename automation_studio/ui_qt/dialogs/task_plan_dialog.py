@@ -24,7 +24,7 @@ COMPLETIONS = {
 
 
 class TaskPlanDialog(QDialog):
-    def __init__(self, parent, manifest_path, *, proposal_owner=None, current_project_id=None):
+    def __init__(self, parent, manifest_path, *, proposal_owner=None, current_project_id=None, registry=None):
         super().__init__(parent)
         self.service = ProjectTaskPlanService(manifest_path)
         self.setWindowTitle("跨运行任务计划 · 定义编辑")
@@ -34,6 +34,7 @@ class TaskPlanDialog(QDialog):
         self.loading = False
         self.dirty = False
         self.brain_owner = proposal_owner
+        self.registry = registry
         self.review_owner = None
         self.current_project_id = current_project_id or (lambda: self.service.manifest.manifest.project_id)
         self.brain_candidate = None
@@ -47,6 +48,7 @@ class TaskPlanDialog(QDialog):
         self.plans = QComboBox(self); self.plans.setObjectName("TaskPlanSelection")
         root.addWidget(self.plans)
         self._brain_ui(root)
+        self.registry = self.brain_owner.registry
         row = QHBoxLayout(); root.addLayout(row)
         self.button(row, "新建计划", self.new_plan, "NewTaskPlan")
         self.button(row, "打开选中计划", self.open_plan, "OpenTaskPlan")
@@ -75,13 +77,22 @@ class TaskPlanDialog(QDialog):
                 ("依赖任务（可多选）", self.dependencies), ("高级场景谓词声明", self.predicate)):
             fields.addRow(label, field)
         self.completion.currentIndexChanged.connect(self._completion_changed)
-        self.skill = QComboBox()
-        self.skill.addItem("未绑定")
+        skill_row = QHBoxLayout()
+        self.skill_filter = QLineEdit(self)
+        self.skill_filter.setPlaceholderText("搜索名称、编号或版本")
+        self.skill_filter.setClearButtonEnabled(True)
+        self.skill_filter.setObjectName("TaskPlanSkillSearch")
+        self.skill = QComboBox(self)
+        self.skill.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.skill_filter.textChanged.connect(self._filter_skills)
+        skill_row.addWidget(self.skill_filter, 2)
+        skill_row.addWidget(self.skill, 3)
+        self._skills = []
         self.policy = QComboBox()
         self.policy.addItem("最多一次，结果不明需人工确认", "AT_MOST_ONCE")
         self.policy.addItem("重复执行结果一致，可重试", "IDEMPOTENT")
         self.policy.addItem("仅证实未生效后可重试", "RETRY_IF_CONFIRMED_UNAPPLIED")
-        fields.addRow("已批准技能", self.skill)
+        fields.addRow("已批准技能", skill_row)
         fields.addRow("中断对账", self.policy)
         self.skill.currentIndexChanged.connect(self.mark_dirty)
         self.policy.currentIndexChanged.connect(self.mark_dirty)
@@ -148,8 +159,6 @@ class TaskPlanDialog(QDialog):
         self.loading = True; self.current_id = ""
         if self.review_owner and (self.draft["revision"] or self.draft["plan_id"] != self.review_owner.template["plan_id"]):
             self.review_owner = None
-            self.skill.clear()
-            self.skill.addItem("未绑定")
         self.goal_title.setText(self.draft["goal"]["title"])
         self.goal_description.setText(self.draft["goal"]["description"])
         self._tree()
@@ -163,9 +172,7 @@ class TaskPlanDialog(QDialog):
     def review_draft(self, owner, draft):
         owner.check_review(draft)
         self.review_owner = owner
-        for row in owner.catalog:
-            self.skill.addItem(f"{row['display_name']} · {row['capability_id']}@{row['revision']}",
-                               {k: row[k] for k in ("capability_id", "revision")})
+        self.registry = owner.registry
         self.draft = deepcopy(draft)
         self._show()
         self.mark_dirty()
@@ -194,7 +201,45 @@ class TaskPlanDialog(QDialog):
         self.current_id = ""
         if select in nodes: self.tree.setCurrentItem(nodes[select])
         elif nodes: self.tree.setCurrentItem(next(iter(nodes.values())))
-        else: self.title.clear(); self.description.clear(); self.dependencies.clear(); self.predicate.clear()
+        else:
+            self.title.clear(); self.description.clear(); self.dependencies.clear(); self.predicate.clear()
+            self._load_skills({})
+
+    def _load_skills(self, item):
+        enabled = item.get("kind") == "SUBTASK"
+        self.skill.setEnabled(enabled)
+        self.skill_filter.setEnabled(enabled)
+        self._skills = []
+        if enabled and self.registry is not None:
+            try:
+                self._skills = [r for r in self.registry.synchronize(persist=False)["entries"]
+                                if r["admission_state"] == "approved"]
+            except (OSError, ValueError) as exc:
+                self.status.setText(f"无法读取技能库，请重新载入计划。{exc}")
+        self.skill_filter.clear()
+        self._show_skills("", item.get("skill_binding"))
+
+    def _filter_skills(self, text):
+        self._show_skills(text.strip().casefold(), self.skill.currentData())
+
+    def _show_skills(self, term, selected):
+        self.skill.blockSignals(True)
+        self.skill.clear()
+        self.skill.addItem("未绑定")
+        index = 0
+        for row in self._skills:
+            binding = {k: row[k] for k in ("capability_id", "revision")}
+            text = f"{row['display_name']} · {row['capability_id']}@{row['revision']}"
+            if selected == binding:
+                index = self.skill.count()
+            elif term not in text.casefold():
+                continue
+            self.skill.addItem(text, binding)
+        if selected and not index:
+            index = self.skill.count()
+            self.skill.addItem(f"⚠ 已撤销或不可用 · {selected['capability_id']}@{selected['revision']}", selected)
+        self.skill.setCurrentIndex(index)
+        self.skill.blockSignals(False)
 
     def _flush(self):
         self.draft["goal"].update(title=self.goal_title.text(), description=self.goal_description.text())
@@ -230,10 +275,7 @@ class TaskPlanDialog(QDialog):
         from automation_studio.project_task_agenda import _item_reconciliation_policy
         self.policy.setEnabled(item["kind"] == "SUBTASK")
         self.policy.setCurrentIndex(self.policy.findData(_item_reconciliation_policy(item)["reversibility"]))
-        self.skill.setEnabled(self.review_owner is not None and item["kind"] == "SUBTASK")
-        self.skill.setCurrentIndex(next((i for i in range(self.skill.count())
-            if self.skill.itemData(i) == item.get("skill_binding")), -1))
-        self.skill.setPlaceholderText("保留原技能绑定")
+        self._load_skills(item)
         self.parent_choice.clear(); self.parent_choice.addItem("目标（里程碑）", "")
         if item["kind"] == "SUBTASK":
             for i in self.draft["items"]:
@@ -252,7 +294,19 @@ class TaskPlanDialog(QDialog):
         self.loading = False
 
     def _completion_changed(self):
-        self.predicate.setEnabled(self.completion.currentData() in {"SCENE_PREDICATE", "ACTION_THEN_SCENE"})
+        kind = self.completion.currentData()
+        self.predicate.setEnabled(kind in {"SCENE_PREDICATE", "ACTION_THEN_SCENE"})
+        # Only fill an empty field following an explicit choice in the editor.
+        if not self.loading and kind == "ACTION_THEN_SCENE" and not self.predicate.toPlainText().strip():
+            binding = self.skill.currentData()
+            for row in self._skills:
+                if binding == {k: row[k] for k in ("capability_id", "revision")}:
+                    effect = row["effect_signature"]
+                    if effect.get("scene_path") and "expected" in effect:
+                        declaration = {"scene_path": effect["scene_path"], "operator": effect.get("operator") or "eq",
+                                       "expected": effect["expected"], "require_fresh": True}
+                        self.predicate.setPlainText(json.dumps(declaration, ensure_ascii=False))
+                    break
 
     def add_item(self, kind):
         self._flush()
@@ -292,6 +346,9 @@ class TaskPlanDialog(QDialog):
         else:
             if self.review_owner:
                 self.review_owner.check_review(self.draft)
+            else:
+                from automation_studio.project_task_plan_proposal import validate_reviewed_bindings
+                validate_reviewed_bindings(self.registry, self.draft)
             plan = self.service.save(self.draft, expected_revision=self.draft["revision"],
                 expected_content_hash=self.draft["content_hash"])
         self.draft = plan.payload; self._show()
@@ -353,7 +410,8 @@ class TaskPlanDialog(QDialog):
         from automation_studio.learned_capability_registry import create_default_learned_capability_registry_repository
         host = BrainProviderHost.from_registry_file(Path(__file__).resolve().parents[3] / "config/resident_brain_provider_registry.json")
         self.brain_owner = ProjectTaskPlanProposalService(self.service, host,
-            current_project_id=self.current_project_id, registry=create_default_learned_capability_registry_repository())
+            current_project_id=self.current_project_id,
+            registry=self.registry or create_default_learned_capability_registry_repository())
 
     def configure_brain(self):
         if self.brain_busy: raise ValueError("请先结束当前请求。")

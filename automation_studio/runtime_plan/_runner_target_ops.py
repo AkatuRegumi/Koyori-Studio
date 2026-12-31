@@ -466,17 +466,20 @@ def target_from_scene_state(ctx: _RunnerContext, node: RuntimeNode) -> _NodeOutc
     outcome = "success"
     scene_state = _resolve_bound_value(node, "scene_state", ctx.data_outputs, ctx.recognition_results, ctx.input_results)
     exact_proof = {}
-    source_perception = scene_state.get('perception', {}) if isinstance(scene_state, dict) else {}
     expected_target_id = str(node.params.get("expected_target_id", "") or "").strip()
     path = str(node.params.get("navigation_path", "navigation.target_position") or "navigation.target_position")
-    if (node.params.get('require_exact_entity_evidence', False)
-            or source_perception.get('observation_manifest', {}).get('sources')):
-        from automation_studio.output_dispatch_final_admission import inspect_scene_target_evidence
-        exact_proof=inspect_scene_target_evidence(
-            scene_state if isinstance(scene_state,dict) else {},
-            now_ms=ctx.observation_monotonic()*1000,
-            expected_target_id=expected_target_id if path == "navigation.target_position" else "",
-        )
+    reference = None
+    if path == "navigation.target_position" and isinstance(scene_state, dict):
+        # A data edge can still name the selection made before a later observation.
+        # Use execution order (including failed observations), never the last success
+        # of a failed source or the order of nodes in the saved document.
+        positions = ctx.observation_trace_positions
+        latest = max(positions, key=positions.get, default=None)
+        if latest is not None and latest != node.input_bindings["scene_state"].source_node:
+            reference = scene_state
+            expected_target_id = expected_target_id or str(reference.get("navigation", {}).get("target_id") or "")
+            observed = ctx.data_outputs[latest]
+            scene_state = observed["scene_state"] if observed["result"]["ok"] else {}
     navigation = (
         dict(scene_state.get("navigation", {}) or {})
         if isinstance(scene_state, dict)
@@ -487,6 +490,20 @@ def target_from_scene_state(ctx: _RunnerContext, node: RuntimeNode) -> _NodeOutc
     require_fresh = bool(node.params.get("require_fresh", True))
     current_target_id = str(navigation.get("target_id", "") or "").strip()
     target_track_id_selected = str(navigation.get("target_track_id", "") or "")
+    perception = scene_state.get("perception", {}) if isinstance(scene_state, dict) else {}
+    tracked_target = (path == "navigation.target_position" and target_track_id_selected and any(
+        row.get("role") == "target" and row.get("track_id") == target_track_id_selected
+        for row in perception.get("temporal_scene_state", {}).get("current_entities", ())
+    ))
+    if (reference is not None or tracked_target or node.params.get("require_exact_entity_evidence", False)
+            or perception.get("observation_manifest", {}).get("sources")):
+        from automation_studio.output_dispatch_final_admission import inspect_scene_target_evidence
+        exact_proof = inspect_scene_target_evidence(
+            scene_state if isinstance(scene_state, dict) else {},
+            now_ms=ctx.observation_monotonic() * 1000,
+            expected_target_id=expected_target_id if path == "navigation.target_position" else "",
+            reference_scene=reference,
+        )
     evidence_ids_selected = list(navigation.get("evidence_ids", []) or [])
     target_identity_matches = (
         not expected_target_id or current_target_id == expected_target_id
@@ -566,7 +583,6 @@ def target_from_scene_state(ctx: _RunnerContext, node: RuntimeNode) -> _NodeOutc
         x = float(position.get("x", 0) or 0) + int(node.params.get("offset_x", 0) or 0)
         y = float(position.get("y", 0) or 0) + int(node.params.get("offset_y", 0) or 0)
         coordinate_space = str(scene_state.get("coordinate_space", "screen") or "screen")
-        perception = dict(scene_state.get("perception", {}) or {})
         frame_manifest = dict(perception.get("frame_manifest", {}) or {})
         frame_metadata = dict(frame_manifest.get("metadata", {}) or {})
         source_frame_captured_at = frame_manifest.get("captured_at_monotonic")
@@ -1631,17 +1647,63 @@ def target_from_event_bus(ctx: _RunnerContext, node: RuntimeNode) -> _NodeOutcom
     return _StepResult(outcome=outcome, detail=detail)
 
 
+def _camera_calibration(ctx, node, scene):
+    from automation_studio.visual_aim import identify_camera_response
+    from automation_studio.observation_barrier import frame_identity_from_scene_state
+
+    ports = node.input_bindings
+    if not {"probe_out", "probe_back", "probe_scene"} <= ports.keys():
+        return None
+    scenes, motions = [], []
+    for name in ("probe_out", "probe_back"):
+        receipt = ctx.input_results.get(ports[name].source_node, {})
+        if not receipt.get("ok") or receipt.get("action") != "mouse_move_relative":
+            return None
+        scenes.append(receipt["canonical_action"]["before_scene_state"])
+        motions.append(receipt["metadata"])
+    returned = ctx.scene_source_last_success_by_node.get(ports["probe_scene"].source_node, {})
+    if (frame_identity_from_scene_state(returned) != frame_identity_from_scene_state(scene)
+            or returned.get("perception", {}).get("frame_manifest", {}).get("capture_region")
+            != scene.get("perception", {}).get("frame_manifest", {}).get("capture_region")):
+        return None
+    params = identify_camera_response([*scenes, returned], motions, node.params["calibration_landmark"])
+    if params and "probe_effect" in ports:
+        source = ports["probe_effect"].source_node
+        if ctx.nodes[source].op != "verify_action_effect":
+            return None
+        output = ctx.data_outputs.get(source, {})
+        latency = output.get("verification_result", {}).get("observed_effect_latency_ms")
+        if (not latency or latency > 600
+                or frame_identity_from_scene_state(output["scene_state"]) != frame_identity_from_scene_state(scene)):
+            return None
+        params["prediction_ms"] = round(latency)
+    return params
+
+
 def camera_navigation(ctx: _RunnerContext, node: RuntimeNode) -> _NodeOutcome:
     from automation_studio.semantic_navigation_target import evaluate_camera_navigation_step
 
     scene = _resolve_bound_value(node, "scene_state", ctx.data_outputs, ctx.recognition_results, ctx.input_results)
     options = {name: node.params[name] for name, *_ in VISUAL_AIM_NUMERIC_PARAMS}
+    options.update(invert_x=node.params["invert_x"], invert_y=node.params["invert_y"],
+                   prediction_ms=node.params["prediction_ms"])
+    calibration = None
+    if node.params.get("calibration_landmark") or "probe_out" in node.input_bindings:
+        calibration = _camera_calibration(ctx, node, scene)
+        if not calibration:
+            ctx.data_outputs[ctx.current] = {"calibration": "UNKNOWN", "dx": 0, "dy": 0}
+            return _StepResult(outcome="failure", detail="CAMERA_CALIBRATION_UNKNOWN")
+        options.update(calibration)
+        options["previous_camera_step"] = ctx.data_outputs.get(ctx.current, {})
     step = evaluate_camera_navigation_step(
         scene, now_ms=ctx.runner_owned_now_ms(node)[0], **options,
-        invert_x=node.params["invert_x"], invert_y=node.params["invert_y"],
         target_role=node.params["target_role"], telegraph_fact_path=node.params["telegraph_fact_path"],
         far_area=node.params["far_area"], near_area=node.params["near_area"],
+        search_on_loss=node.params["search_on_loss"],
+        stationary_view=ctx.data_outputs.get(ctx.current, {}).get("decision") == "hold",
     )
+    if calibration:
+        step["calibration"] = calibration
     outcome = step["decision"]
     detail = (f"{step['reason']} frame={step['source_frame_id']} "
               f"error=({step['error_x']:.1f},{step['error_y']:.1f}) delta=({step['dx']},{step['dy']})")

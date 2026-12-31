@@ -7492,6 +7492,7 @@
         "blue": 210,
         "tolerance": 16,
         "min_pixels": 40,
+        "offset_x": -40,
         "offset_y": 72,
         "multi_instance": false
       },

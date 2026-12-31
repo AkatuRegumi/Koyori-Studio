@@ -1,4 +1,5 @@
 """Existing wake owners through real authenticated control; no model/input."""
+from threading import Event
 from types import SimpleNamespace
 
 import pytest
@@ -72,6 +73,7 @@ def test_original_poll_enters_new_due_wake_once_without_idle_retry_loop(tmp_path
     wake, brain, reentry, host, health = owners(tmp_path, registered=True, busy=busy)
     wake.schedule(task_ref='task.poll', goal_ref='goal:poll', due_at_ms=9999)
     process = ResidentProductProcess.__new__(ResidentProductProcess)
+    process._stop_event = Event()
     process._poll_system_continuity_once = lambda: None
     process._device_health_service = None
     process._temporal_wake_service = wake

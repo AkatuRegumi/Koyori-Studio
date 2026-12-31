@@ -875,7 +875,8 @@ class SupervisedAutonomousPracticeSessionService:
             return PRACTICE_SESSION_WINDOW_GENERATION_CHANGED
         return ""
 
-    def start(self, request: PracticeSessionRequest | Mapping[str, Any]) -> PracticeSessionStartResult:
+    def start(self, request: PracticeSessionRequest | Mapping[str, Any], *,
+              expected_target: tuple[str, int, int] | None = None) -> PracticeSessionStartResult:
         candidate = request if isinstance(request, PracticeSessionRequest) else PracticeSessionRequest.from_dict(request)
         with self._lock:
             if self._closed:
@@ -893,6 +894,9 @@ class SupervisedAutonomousPracticeSessionService:
             if rejected:
                 return PracticeSessionStartResult(False, rejected, self.status())
         target_error = self._reresolve_and_pin_target()
+        if expected_target is not None and not target_error and expected_target != (
+                self._pinned_target_profile_id, self._pinned_binding_generation, self._pinned_window_generation):
+            target_error = PRACTICE_SESSION_TARGET_NOT_RESOLVED
         if target_error:
             return PracticeSessionStartResult(False, target_error, self.status())
 
@@ -2312,7 +2316,8 @@ class SupervisedAutonomousPracticeSessionService:
                         continue
 
                     materialization = admitted.materialization
-                    if stepwise and materialization.resolved_steps[0].visual_click and not action_goal.verification_policy:
+                    step = materialization.resolved_steps[0]
+                    if stepwise and (step.visual_click or step.bounded_dynamic) and not action_goal.verification_policy:
                         action_goal = replace(action_goal, verification_policy={"verification_window_ms": 2500})
                     saved_path = _stable_text(
                         getattr(getattr(materialization, "authoring", None), "saved_path", "")
@@ -2325,7 +2330,7 @@ class SupervisedAutonomousPracticeSessionService:
                         if not self._pace_before_next_attempt(request):
                             return
                         continue
-                    if atom_key and not materialization.resolved_steps[0].visual_click:
+                    if atom_key and not (step.visual_click or step.bounded_dynamic):
                         files = _AtomicCompileHandoff.fingerprint(Path(saved_path))
                         if files:
                             atomic_source = _SessionAtomicSource(files)

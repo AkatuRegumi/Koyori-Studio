@@ -190,7 +190,7 @@ def test_fast_displacement_regression_old_policy_rejects_new_proof_continues(app
 @pytest.mark.parametrize('scene', [0, 1])
 @pytest.mark.parametrize('fault', ['', 'invisible'])
 def test_declared_relocation_recovers_fresh_identity_without_replaying_action(app, tmp_path, scene, fault):
-    out, c, scenes, events, held, _ = run_case(tmp_path, scene=scene, mode='teleport', fault=fault)
+    out, c, scenes, events, held, issues = run_case(tmp_path, scene=scene, mode='teleport', fault=fault)
     assert out.receipt.ok, (out.receipt.error, c.get('reason'))
     migration = next(r['identity_migration'] for r in c['reacquisition_records'] if 'identity_migration' in r)
     assert migration['mode'] == 'relocation'
@@ -202,7 +202,17 @@ def test_declared_relocation_recovers_fresh_identity_without_replaying_action(ap
         first = min(s['perception']['frame_manifest']['captured_at_monotonic'] for s in missing)
         recovered = next(s['perception']['frame_manifest']['captured_at_monotonic'] for s in scenes
                          if s['frame_id'] == migration['supporting_frames'][-1])
-        assert not any(e['down'] and first <= e['at'] <= recovered for e in events)
+        # A capture and the following key-down can share one Windows clock tick.
+        # Check the actual committed scene at each key-down, including both ties.
+        order = {s['frame_id']: i for i, s in enumerate(scenes)}
+        start = order[missing[0]['frame_id']]
+        confirmed = order[migration['supporting_frames'][-1]]
+        for event, issued in zip((e for e in events if e['down']), issues, strict=True):
+            assert issued['navigation']['control_readiness']['ok']
+            if order[issued['frame_id']] < start:
+                assert event['at'] <= first
+            else:
+                assert order[issued['frame_id']] >= confirmed and event['at'] >= recovered
     assert_clean(out, events, held)
 
 

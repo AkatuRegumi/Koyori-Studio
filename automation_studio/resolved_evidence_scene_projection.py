@@ -205,7 +205,7 @@ class ResolvedEvidenceSceneProjector:
                 )
                 if item.entity_attributes:
                     entity["attributes"] = dict(item.entity_attributes)
-                if item.resolved_bbox and is_structured and (
+                if item.resolved_bbox and (
                     float(item.resolved_bbox.get("width", 0.0)) > 1.0
                     or float(item.resolved_bbox.get("height", 0.0)) > 1.0
                 ):
@@ -215,6 +215,11 @@ class ResolvedEvidenceSceneProjector:
                     entity["class_label"] = class_labels[0]
                 if item.observation_id:
                     entity["last_seen_observation_id"] = item.observation_id
+                    entity["source_provenance"] = provenance
+                # A matched patch describes the whole crop. A colour component's
+                # bounding box can include a different, overlapping actor.
+                elif any(p.get("observer_type") == "rgb_patch_template" and "visual_identity" in p
+                         for p in provenance):
                     entity["source_provenance"] = provenance
                 if any(p.get("observer_type") == "yolo_detect" for p in provenance):
                     import json

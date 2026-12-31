@@ -52,13 +52,20 @@ def visual_aim_step(recognition, *, anchor_x=.5, anchor_y=.5, deadzone_px=12,
                              max_step_px=max_step_px, invert_x=invert_x, invert_y=invert_y)
 
 
-def bounded_aim_delta(error_x, error_y, *, deadzone_px, gain_x, gain_y, max_step_px, invert_x, invert_y):
-    """One viewport-space yaw/pitch correction. No sampling, timing or input authority."""
-    aligned = abs(error_x) <= deadzone_px and abs(error_y) <= deadzone_px
+def bounded_aim_delta(error_x, error_y, *, deadzone_px, gain_x, gain_y, max_step_px, invert_x, invert_y,
+                      lead_x=0., lead_y=0., tracked_intercept=False):
+    """A motion estimate can steer a turn, but cannot establish alignment on its own."""
+    def correction(error, lead):
+        if abs(error + lead) > deadzone_px:
+            return error + lead
+        return error if not tracked_intercept and abs(error) > deadzone_px else 0.
+
+    x, y = correction(error_x, lead_x), correction(error_y, lead_y)
+    aligned = x == y == 0
     dx = dy = 0
     if not aligned:
-        sx = error_x * gain_x * (-1 if invert_x else 1) if abs(error_x) > deadzone_px else 0.
-        sy = error_y * gain_y * (-1 if invert_y else 1) if abs(error_y) > deadzone_px else 0.
+        sx = x * gain_x * (-1 if invert_x else 1)
+        sy = y * gain_y * (-1 if invert_y else 1)
         scale = min(1., max_step_px / hypot(sx, sy))
         dx, dy = int(sx * scale), int(sy * scale)
         if dx == dy == 0:
@@ -154,3 +161,116 @@ def build_visual_aim_blueprint(*, template_path="target.png", max_steps=12):
             "backend_id": "dry_run", "enabled": True, "fallback_policy": "none", "settings": {},
         }),
     ])
+
+def identify_camera_response(scenes, motions, landmark):
+    """Measure signed pixels per unit against a landmark or coherent background motion.
+
+    Coordinates come from the two Runner-owned action baselines and the
+    returned view. No fit is retained outside this observation generation.
+    """
+    from automation_studio.observation_barrier import frame_identity_from_scene_state, identity_is_complete
+
+    identity = frame_identity_from_scene_state(scenes[0])
+    region = scenes[0].get("perception", {}).get("frame_manifest", {}).get("capture_region")
+    if not identity_is_complete(identity) or not region:
+        return None
+    positions = []
+    stamp = 0.0
+    for scene in scenes:
+        manifest = scene.get("perception", {}).get("frame_manifest", {})
+        captured = manifest.get("captured_at_monotonic", 0)
+        if (
+            not scene.get("fresh")
+            or captured <= stamp
+            or frame_identity_from_scene_state(scene) != identity
+            or manifest.get("capture_region") != region
+        ):
+            return None
+        stamp = captured
+        matches = [
+            e
+            for e in scene.get("entities", ())
+            if e.get("entity_id") == landmark
+            and e.get("visible")
+            and not e.get("missing_frames")
+            and str(e.get("last_seen_frame_id")) == str(scene["frame_id"])
+        ]
+        if len(matches) > 1:
+            return None
+        positions.append(matches[0]["position"] if matches else None)
+    if None in positions:
+        if any(p is not None for p in positions):
+            return None
+        positions = [dict(x=0.0, y=0.0)]
+        for before, after in zip(scenes, scenes[1:]):
+            flow = after["perception"].get("background_flow")
+            if not flow or flow["from"] != str(before["frame_id"]):
+                return None
+            positions.append({k: positions[-1][k] + flow[k] for k in ("x", "y")})
+    params = {}
+    for axis in ("x", "y"):
+        d, back = (m.get("d" + axis) for m in motions)
+        if not d or abs(d) > 24 or back != -d:
+            return None
+        start, middle, end = (p[axis] for p in positions)
+        outward, inward = start - middle, end - middle
+        if min(abs(outward), abs(inward)) < 4 or abs(end - start) > 1:
+            return None
+        sensitivity = (outward + inward) / (2 * d)
+        gain = .85 / abs(sensitivity)
+        if not .01 <= gain <= 3.:
+            return None
+        params["gain_" + axis] = gain
+        params["invert_" + axis] = sensitivity < 0
+    return params
+
+
+def intercept_window(history, dt, prediction_ms):
+    """Only defer a visible shot on evidence of repeated periodic occlusion."""
+    samples = [visible for _, visible in history]
+    for period in range(2, len(samples)//2 + 1):
+        cycle = samples[-period:]
+        if all(cycle) or cycle != samples[-2*period:-period]:
+            continue
+        if any(abs(t - s - dt) > .15 * dt for (s, _), (t, _) in zip(history[-2*period:], history[-2*period+1:])):
+            continue
+        horizon = max(1, int(prediction_ms / (dt * 1000)))
+
+        def visible(offset):
+            return cycle[(offset - 1) % period]
+
+        pair = next((offset for offset in range(2, period + 2)
+                     if visible(offset - 1) and visible(offset) and visible(offset + horizon)), 2)
+        return visible(horizon), pair
+    return True, 2
+
+
+def background_translation(before, after):
+    """Consensus of independent, textured patches. Ignore HUD and ambiguous repeats."""
+    import cv2
+    import numpy as np
+
+    h, w = before.shape
+    votes = []
+    for y in np.unique(np.linspace(8, h - 8, 4, dtype=int)):
+        for x in np.unique(np.linspace(8, w - 8, 6, dtype=int)):
+            patch = before[y - 7 : y + 7, x - 7 : x + 7]
+            if patch.std() < 6:
+                continue
+            left, top = max(0, x - 87), max(0, y - 87)
+            scores = cv2.matchTemplate(after[top : y + 87, left : x + 87], patch, cv2.TM_CCOEFF_NORMED)
+            _, peak, _, (i, j) = cv2.minMaxLoc(scores)
+            if peak < 0.88:
+                continue
+            scores[max(0, j - 2) : j + 3, max(0, i - 2) : i + 3] = -1
+            if scores.max() > peak - 0.1:
+                continue
+            votes.append((left + i + 7 - x, top + j + 7 - y))
+    moving = [v for v in votes if max(map(abs, v)) > 1]
+    pool = moving if len(moving) >= 5 else votes
+    if len(pool) < 5:
+        return None
+    center = np.median(pool, axis=0)
+    if np.mean(np.max(abs(np.asarray(pool) - center), axis=1) <= 1) < 0.7:
+        return None
+    return tuple(map(float, center))

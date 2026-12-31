@@ -680,22 +680,24 @@ class TemporalSceneStateTracker:
                             and not target_in_direction(position, player_position, target_direction, alignment=0)):
                         continue
                     distance = association_distance(track, position)
+                    # A single visible player is not an identity proof. In
+                    # particular, frame-local component ids change on displacement.
                     single_source_pair = (
-                        unique_pair
-                        and (
-                            role == "player"
-                            or (
-                                source_entity_id
-                                and ":" not in source_entity_id
-                                and track.source_entity_id == source_entity_id
-                            )
-                        )
+                        unique_pair and source_entity_id and ":" not in source_entity_id
+                        and track.source_entity_id == source_entity_id
                     )
                     max_distance = (
                         self.profile.replacement_distance_px
                         if single_source_pair
                         else self.profile.association_distance_px
                     )
+                    if role == "player" and unique_pair and self.profile.max_retained_age_ms:
+                        # A long sample gap can span a held movement. Scale the
+                        # singleton allowance by the elapsed fraction of the
+                        # retention window; older tracks were retired above.
+                        elapsed = int(observed_at_ms) - track.last_seen_ms
+                        max_distance = max(max_distance, self.profile.replacement_distance_px
+                                           * elapsed / self.profile.max_retained_age_ms)
                     if distance <= max_distance and may_continue(track, position):
                         vis_ok, vis_sim = visual_compatible(track, entity)
                         if not vis_ok:

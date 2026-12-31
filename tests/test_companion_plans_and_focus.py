@@ -77,6 +77,17 @@ def test_scalar_ports_require_declared_type_and_value():
             _input_gaps(manifest, {"count": invalid})
 
 
+def test_late_companion_update_after_tray_disposal(make_host, app):
+    from PySide6.QtCore import QEvent
+
+    host = make_host(visible=False)
+    menu = QMenu()
+    host.attach_tray_menu(menu)
+    menu.deleteLater()
+    app.sendPostedEvents(menu, QEvent.DeferredDelete)
+    host._render_state(host.service.snapshot())
+
+
 def test_focus_shortcuts_and_verified_reminder_handoff(tmp_path, make_host, app):
     service = KoyoriCompanionService(KoyoriCompanionSettings(
         proactive_checkin_enabled=True, pet_enabled=True, chat_backend="local_openai_http",

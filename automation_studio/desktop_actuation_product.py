@@ -103,9 +103,12 @@ class DryRunInputExecutor:
     run_id: str
     cancel_requested: Callable[[], bool] | None = None
     dispatch_count: int = 0
+    latest_scene_state_peek: Callable[[], Mapping[str, Any] | None] | None = None
+    replay_monotonic_fn: Callable[[], float] | None = None
 
     def execute(self, node: Any, plan: Any, recognition_results: Any = None):
         from automation_studio.runtime_plan.runner import RuntimeInputResult
+        from automation_studio.output_dispatch_final_admission import evaluate_output_dispatch_final_admission
         from automation_studio.services.input_service import InputRequest, InputResult
 
         action = str(getattr(node, "op", "") or "")
@@ -138,9 +141,19 @@ class DryRunInputExecutor:
             "dispatch_id": f"dry_input:{self.run_id}:{self.dispatch_count}",
             "simulated_dispatch": True,
         })
+
+        def admit_target(moment):
+            # Only the simulation executor uses the host's isolated replay clock.
+            return evaluate_output_dispatch_final_admission(
+                metadata,
+                issue_boundary_monotonic=self.replay_monotonic_fn() if self.replay_monotonic_fn else moment,
+                latest_scene_state=self.latest_scene_state_peek() if self.latest_scene_state_peek else None,
+            )
+
         request = InputRequest(
             action=action,
             backend="dry_run",
+            dispatch_final_admission=admit_target if metadata.get("action_target") else None,
             x=int(params["x"]) if params.get("x") is not None else None,
             y=int(params["y"]) if params.get("y") is not None else None,
             button=str(params.get("button", "left") or "left"),
@@ -455,6 +468,7 @@ def materialize_desktop_actuation_product(
     existing_goal_dispatch_executor: Callable[..., Any] | None = None,
     existing_input_executor: Callable[..., Any] | None = None,
     dry_run_input_requested: bool = False,
+    replay_monotonic_fn: Callable[[], float] | None = None,
     external_input_authorization: Any | None = None,
     atomic_input_authorization: Any | None = None,
     supervised_desktop_authorization: Any | None = None,
@@ -600,6 +614,8 @@ def materialize_desktop_actuation_product(
             input_service=effective_input_service,
             run_id=str(run_id),
             cancel_requested=cancel_requested,
+            latest_scene_state_peek=latest_scene_state_peek,
+            replay_monotonic_fn=replay_monotonic_fn,
         )
 
     bindings: list[ActuationFamilyBinding] = []

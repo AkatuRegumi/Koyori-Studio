@@ -208,6 +208,12 @@ CONTROL_PRACTICE_PERMISSION_UPSERT = "practice_permission_upsert"
 CONTROL_PRACTICE_PERMISSION_SET_ENABLED = "practice_permission_set_enabled"
 CONTROL_PRACTICE_PERMISSION_EVALUATE = "practice_permission_evaluate"
 CONTROL_PRACTICE_SESSION_STATUS = "practice_session_status"
+CONTROL_PRACTICE_TASK_AGENDA_START = "practice_task_agenda_start"
+CONTROL_PRACTICE_TASK_AGENDA_STATUS = "practice_task_agenda_status"
+CONTROL_PRACTICE_TASK_AGENDA_STOP = "practice_task_agenda_stop"
+CONTROL_PRACTICE_TASK_AGENDA_TAKEOVER = "practice_task_agenda_takeover"
+CONTROL_PRACTICE_TASK_AGENDA_EMERGENCY_STOP = "practice_task_agenda_emergency_stop"
+CONTROL_PRACTICE_TASK_AGENDA_CONFIRM = "practice_task_agenda_confirm"
 CONTROL_PRACTICE_SESSION_START = "practice_session_start"
 CONTROL_PRACTICE_SESSION_PAUSE = "practice_session_pause"
 CONTROL_PRACTICE_SESSION_RESUME = "practice_session_resume"
@@ -446,6 +452,12 @@ RESIDENT_LOCAL_CONTROL_OPERATIONS = {
     CONTROL_PRACTICE_PERMISSION_SET_ENABLED,
     CONTROL_PRACTICE_PERMISSION_EVALUATE,
     CONTROL_PRACTICE_SESSION_STATUS,
+    CONTROL_PRACTICE_TASK_AGENDA_START,
+    CONTROL_PRACTICE_TASK_AGENDA_STATUS,
+    CONTROL_PRACTICE_TASK_AGENDA_STOP,
+    CONTROL_PRACTICE_TASK_AGENDA_TAKEOVER,
+    CONTROL_PRACTICE_TASK_AGENDA_EMERGENCY_STOP,
+    CONTROL_PRACTICE_TASK_AGENDA_CONFIRM,
     CONTROL_PRACTICE_SESSION_START,
     CONTROL_PRACTICE_SESSION_PAUSE,
     CONTROL_PRACTICE_SESSION_RESUME,
@@ -682,6 +694,7 @@ RESIDENT_LOCAL_CONTROL_READ_ONLY_OPERATIONS = {
     CONTROL_PRACTICE_PERMISSION_STATUS,
     CONTROL_PRACTICE_PERMISSION_PROFILES,
     CONTROL_PRACTICE_SESSION_STATUS,
+    CONTROL_PRACTICE_TASK_AGENDA_STATUS,
     CONTROL_PRACTICE_EPISODE_STATUS,
     CONTROL_PRACTICE_EPISODE_RECENT,
     CONTROL_PRACTICE_EPISODE_QUERY,
@@ -1071,6 +1084,10 @@ class ResidentLocalControlServer:
         self._activity_ledger_service = activity_ledger_service
         self._practice_permission_service = practice_permission_service
         self._practice_session_service = practice_session_service
+        self._practice_start_lock = threading.Lock()
+        self._practice_agenda = None
+        self._agenda_worker = None
+        self._agenda_result = {}
         self._practice_episode_service = practice_episode_service
         self._practice_learning_feedback_service = practice_learning_feedback_service
         self._learned_capability_registry_repository = learned_capability_registry_repository
@@ -1195,6 +1212,9 @@ class ResidentLocalControlServer:
         deadline = time.monotonic() + max(0.0, float(timeout))
         self.begin_shutdown()
         self.drain_mutations(timeout=max(0.0, deadline - time.monotonic()))
+        if self._agenda_worker is not None and self._agenda_worker.is_alive():
+            self._practice_agenda.request_practice_stop("stop")
+            self._agenda_worker.join(timeout=max(0.0, deadline - time.monotonic()))
         self._stop_event.set()
         listener = self._listener
         self._listener = None
@@ -1369,7 +1389,7 @@ class ResidentLocalControlServer:
                     CONTROL_KOYORI_CHAT_OBSERVE, CONTROL_OBSERVE_ONCE, CONTROL_OBSERVE_FRESH_ONCE,
                     CONTROL_OBSERVE_ONCE_WITH_VISUAL, CONTROL_SUBMIT_SAVED_BLUEPRINT,
                     CONTROL_SUBMIT_NATURAL_LANGUAGE_GOAL, CONTROL_INSTALLED_SKILL_INVOKE,
-                    CONTROL_PRACTICE_SESSION_START, CONTROL_PRACTICE_SESSION_RESUME,
+                    CONTROL_PRACTICE_SESSION_START, CONTROL_PRACTICE_SESSION_RESUME, CONTROL_PRACTICE_TASK_AGENDA_START,
                 }:
                     return ResidentLocalControlResponse(request_id, operation, False, "OBSERVATION_CONFIGURATION_BUSY", {})
                 if (operation == CONTROL_CONFIGURE_OBSERVATION and isinstance(request.get("payload"), Mapping)
@@ -1386,7 +1406,7 @@ class ResidentLocalControlServer:
                     CONTROL_SUBMIT_SAVED_BLUEPRINT, CONTROL_SUBMIT_NATURAL_LANGUAGE_GOAL, CONTROL_REPLY_CLARIFICATION,
                     CONTROL_TEACHING_CONVERSATION_TURN, CONTROL_TEACHING_TURN_ADMIT, CONTROL_TEACHING_TURN_DISPATCH,
                     CONTROL_TEACHING_ACTION_ATTEMPT, CONTROL_INSTALLED_SKILL_INVOKE,
-                    CONTROL_PRACTICE_SESSION_START, CONTROL_PRACTICE_SESSION_RESUME,
+                    CONTROL_PRACTICE_SESSION_START, CONTROL_PRACTICE_SESSION_RESUME, CONTROL_PRACTICE_TASK_AGENDA_START,
                 }:
                     # Busy refusal only; stop/cancel and read-only controls remain
                     # available. No inference queue or Runner change is introduced.
@@ -2297,6 +2317,14 @@ class ResidentLocalControlServer:
             dispatch_practice_and_ledger_operation,
             dispatch_teaching_operation,
         )
+        if operation in {CONTROL_PRACTICE_TASK_AGENDA_START, CONTROL_PRACTICE_TASK_AGENDA_CONFIRM,
+                         CONTROL_PRACTICE_SESSION_START}:
+            # Serialize only acquisition of the AP1 slot. Stop/takeover never queue
+            # behind a running task or an evidence write.
+            with self._practice_start_lock:
+                if self._agenda_worker is not None and self._agenda_worker.is_alive():
+                    raise ValueError("B2_TASK_AGENDA_BUSY")
+                return dispatch_practice_and_ledger_operation(self, operation, payload)
         for _domain_dispatch in (
             dispatch_teaching_operation,
             dispatch_practice_and_ledger_operation,
@@ -4777,6 +4805,12 @@ __all__ = [
     "CONTROL_PRACTICE_PERMISSION_SET_ENABLED",
     "CONTROL_PRACTICE_PERMISSION_EVALUATE",
     "CONTROL_PRACTICE_SESSION_STATUS",
+    "CONTROL_PRACTICE_TASK_AGENDA_START",
+    "CONTROL_PRACTICE_TASK_AGENDA_STATUS",
+    "CONTROL_PRACTICE_TASK_AGENDA_STOP",
+    "CONTROL_PRACTICE_TASK_AGENDA_TAKEOVER",
+    "CONTROL_PRACTICE_TASK_AGENDA_EMERGENCY_STOP",
+    "CONTROL_PRACTICE_TASK_AGENDA_CONFIRM",
     "CONTROL_PRACTICE_SESSION_START",
     "CONTROL_PRACTICE_SESSION_PAUSE",
     "CONTROL_PRACTICE_SESSION_RESUME",

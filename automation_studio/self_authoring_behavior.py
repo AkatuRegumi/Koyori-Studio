@@ -798,3 +798,286 @@ __all__ = [
     "validate_goal_against_self_authoring_seed",
     "compose_self_authored_behavior",
 ]
+
+
+def discover_interaction(
+    *,
+    candidates,
+    reversible_keys,
+    approach_key,
+    leave_key,
+    instance_ids,
+    prompt_path,
+    effect_path,
+    max_actions,
+    timeout_s,
+    authorized,
+    irreversible_keys=(),
+):
+    """Yield dry-run probe blueprints. Only the caller's canonical host runs them.
+
+    Each response is (RuntimeRunResult, terminal_cleanup_receipt). No input or
+    persistence port is available here. Failure leaves no reusable hypothesis.
+    """
+    import time
+    from automation_studio.action_effect_verification import canonical_result_verification
+    from automation_studio.blueprint_v2 import BlueprintV2Node, BlueprintV2Edge, BlueprintV2Project
+    from automation_studio.observation_barrier import frame_identity_from_scene_state, identity_is_complete
+
+    if (
+        authorized is not True
+        or len(instance_ids) != 2
+        or len(set(instance_ids)) != 2
+        or {approach_key, leave_key, *candidates}.intersection(irreversible_keys)
+        or type(max_actions) is not int
+        or not 1 <= max_actions <= 32
+        or not 0 < timeout_s <= 120
+        or not 1 <= len(candidates) <= 6
+        or not {approach_key, leave_key, *candidates} <= set(reversible_keys)
+        or set(candidates) & {approach_key, leave_key}
+    ):
+        raise ValueError("EXPLORATION_REVIEW_REQUIRED")
+    deadline = time.monotonic() + timeout_s
+    evidence = []
+    actions = 0
+    winner = None
+
+    visited_runs = set()
+    for instance in instance_ids:
+        identity = None
+
+        def request(key="", *, verify=False, near=False):
+            nonlocal actions, identity
+            if time.monotonic() >= deadline or (key and actions >= max_actions):
+                raise ValueError("EXPLORATION_BUDGET_EXHAUSTED")
+            actions += int(bool(key))
+            nodes = []
+            edges = []
+
+            def add(name, spec, **params):
+                if nodes:
+                    edges.append(
+                        BlueprintV2Edge("to_" + name, "exec", nodes[-1].id, "success", name, "exec_in")
+                    )
+                nodes.append(BlueprintV2Node(name, spec, params=params))
+
+            for i in range(4):
+                add("view" + str(i), "orchestrator.scene_state_source", required_fresh=True)
+            if key:
+                add(
+                    "condition",
+                    "logic.scene_state_path_condition",
+                    path=prompt_path,
+                    operator="==",
+                    expected=near,
+                )
+                nodes.append(BlueprintV2Node("quiet", "logic.scene_state_path_condition",
+                                             params=dict(path=effect_path, operator="==", expected=False)))
+                nodes.append(BlueprintV2Node("probe", "input.key_press", params=dict(key=key, duration=0.04)))
+                edges.extend(
+                    [
+                        BlueprintV2Edge("prompt", "data", "view3", "scene_state", "condition", "scene_state"),
+                        BlueprintV2Edge("ready", "exec", "condition", "true", "quiet", "exec_in"),
+                        BlueprintV2Edge("idle", "data", "view3", "scene_state", "quiet", "scene_state"),
+                        BlueprintV2Edge("safe", "exec", "quiet", "true", "probe", "exec_in"),
+                    ]
+                )
+            if verify:
+                add(
+                    "effect",
+                    "perception.verify_action_effect",
+                    effect_kind="scene_path_equals",
+                    scene_path=effect_path,
+                    expected_value=True,
+                    timeout_ms=450,
+                )
+                nodes.append(BlueprintV2Node("negative", "core.fail", params={"reason": "PROBE_NO_EFFECT"}))
+                edges.append(BlueprintV2Edge("miss", "exec", "effect", "timeout", "negative", "exec_in"))
+                for source, port in (("view3", "scene_state"), ("probe", "action_receipt")):
+                    edges.append(BlueprintV2Edge(port, "data", source, port, "effect", port))
+            p = BlueprintV2Project(
+                name="hypothesis",
+                entry_node="view0",
+                nodes=nodes,
+                edges=edges,
+                settings={"dry_run": True, "real_input": False, "run_timeout_ms": 2000},
+            )
+            result, cleanup = yield instance, p
+            if (
+                key
+                and "probe" not in result.visited
+                or not cleanup.get("cleanup_complete")
+                or not cleanup.get("terminal_input_release_confirmed")
+                or result.run_id in visited_runs
+                or time.monotonic() >= deadline
+                or (not verify and not result.ok)
+            ):
+                raise ValueError("PROBE_INCOMPLETE_REVIEW_REQUIRED")
+            visited_runs.add(result.run_id)
+            views = [result.data_outputs.get("view" + str(i), {}).get("scene_state", {}) for i in range(4)]
+            stamp = 0.0
+            for view in views:
+                current = frame_identity_from_scene_state(view)
+                captured = (
+                    view.get("perception", {}).get("frame_manifest", {}).get("captured_at_monotonic", 0.0)
+                )
+                if (
+                    not view.get("fresh")
+                    or not identity_is_complete(current)
+                    or captured <= stamp
+                    or identity is not None
+                    and current != identity
+                ):
+                    raise ValueError("PROBE_OBSERVATION_UNKNOWN")
+                stamp, identity = captured, current
+
+            def fact(scene, path):
+                group, field = path.split(".", 1)
+                return scene.get(group, {}).get(field)
+
+            if (any(fact(v, effect_path) is not False for v in views[1:])
+                    or len({fact(v, prompt_path) for v in views}) != 1):
+                raise ValueError("PROBE_BASELINE_UNSTABLE")
+            ready = fact(views[-1], prompt_path)
+            if type(ready) is not bool:
+                raise ValueError("PROBE_OBSERVATION_UNKNOWN")
+            state = "OBSERVED"
+            if verify:
+                state = canonical_result_verification(result, run_id=result.run_id, project=p)[0]
+                if state not in ("VERIFIED", "REJECTED") or (state == "VERIFIED" and not result.ok):
+                    raise ValueError("PROBE_EFFECT_UNKNOWN_REVIEW_REQUIRED")
+            evidence.append(dict(instance=instance, run_id=result.run_id, key=key, ready=ready, state=state))
+            return views[-1], ready, state, result.data_outputs.get("effect", {}).get("result", {})
+
+        _, ready, _, _ = yield from request()
+        if ready:
+            raise ValueError("DISTANT_CONTROL_REQUIRED")
+        for key in [winner] if winner else candidates:
+            _, ready, state, _ = yield from request(key, verify=True)
+            if ready or state != "REJECTED":
+                raise ValueError("PROBE_PRECONDITION_NOT_CONFIRMED")
+        while not ready:
+            yield from request(approach_key)
+            _, ready, _, _ = yield from request()
+        for key in [winner] if winner else candidates:
+            _, near, state, effect = yield from request(key, verify=True, near=True)
+            if not near:
+                raise ValueError("PROBE_PRECONDITION_CHANGED")
+            if state == "VERIFIED":
+                winner = key
+                break
+        else:
+            raise ValueError("NO_CONFIRMED_INTERACTION")
+        yield from request(leave_key, near=True)
+        after, ready, _, _ = yield from request()
+        region = effect.get("effect_region")
+        if (
+            ready
+            or not region
+            or not any(
+                list(region) in [list(box) for box in o["source_metadata"].get("components", ())]
+                for o in after["observations"].values()
+                if o["output"].get("scene_path") == effect_path
+            )
+        ):
+            raise ValueError("PROBE_PERSISTENCE_UNCONFIRMED")
+    return dict(
+        key=winner, prompt_path=prompt_path, effect_path=effect_path, actions=actions, evidence=evidence
+    )
+
+
+def propose_discovered_interaction(
+    discovery, *, seed, target, store, capability_id, environment, learning_scope_id, created_at_ms
+):
+    """Fill a host-supplied bounded interaction seed. No publication or input authority."""
+    from dataclasses import replace
+    from tempfile import TemporaryDirectory
+    from automation_studio.blueprint_v2 import save_blueprint_v2
+    from automation_studio.blueprint_v2.models import (
+        BlueprintInterfaceDefinition,
+        BlueprintInterfacePort,
+        BlueprintInterfaceBinding,
+        ProjectCapabilityExport,
+    )
+    from automation_studio.project_capability_composition import canonical_port_contracts
+    from automation_studio.blueprint_live_patch import preview_new_blueprint
+    from automation_studio.learned_capability_manifest import build_promoted_learned_capability_manifest
+
+    verified = [
+        r
+        for r in discovery["evidence"]
+        if r["state"] == "VERIFIED" and r["ready"] and r["key"] == discovery["key"]
+    ]
+    if len({r["instance"] for r in verified}) != 2 or len({r["run_id"] for r in verified}) != 2:
+        raise ValueError("INDEPENDENT_CONFIRMATION_REQUIRED")
+    p = deepcopy(seed)
+    (verify,) = [n for n in p.nodes if n.spec == "perception.verify_action_effect"]
+    (condition,) = [n for n in p.nodes if n.spec == "logic.scene_state_path_condition"]
+    (action,) = [e.src_node for e in p.edges if e.dst_node == verify.id and e.dst_port == "action_receipt"]
+    (terminal,) = [e.dst_node for e in p.edges if e.src_node == verify.id and e.src_port == "success"]
+    p.node_map()[action].params["key"] = discovery["key"]
+    condition.params["path"] = discovery["prompt_path"]
+    verify.params["scene_path"] = discovery["effect_path"]
+    revision = sha256(_canonical_json(p.to_dict()).encode()).hexdigest()
+    interface = BlueprintInterfaceDefinition(
+        interface_id="interface." + capability_id,
+        definition_document_id="definition." + capability_id,
+        revision_or_hash=revision,
+        ports=[
+            BlueprintInterfacePort("start", "Start", "input", "exec", "exec", required=True),
+            BlueprintInterfacePort("completed", "Completed", "output", "exec", "exec"),
+        ],
+        bindings=[
+            BlueprintInterfaceBinding("start", p.entry_node, "exec_in"),
+            BlueprintInterfaceBinding("completed", terminal, "success"),
+        ],
+    )
+    p.blueprint_interface = interface
+    p.project_capability_exports = [
+        ProjectCapabilityExport(
+            capability_id,
+            interface.interface_id,
+            revision,
+            revision,
+            port_contracts=canonical_port_contracts(interface),
+            display_name=capability_id,
+            metadata={"side_effect_policy": "SEND_INPUT"},
+        )
+    ]
+    preview = preview_new_blueprint(p.to_dict(), source_path=target)
+    if not preview["ok"]:
+        raise ValueError(preview["issues"])
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / target.name
+        save_blueprint_v2(preview["candidate"], path)
+        draft = build_promoted_learned_capability_manifest(
+            project=preview["candidate"],
+            blueprint_path=path,
+            capability_id=capability_id,
+            behavior_revision_id=revision,
+            learning_scope_id=learning_scope_id,
+            goal_id=capability_id,
+            environment_contract={
+                **environment,
+                "composition_family": "bounded_dynamic",
+                "allowed_side_effect_policies": ["SEND_INPUT"],
+                "verification": dict(scene_path=discovery["effect_path"], operator="eq", expected=True),
+            },
+            source_blueprint_sha256=sha256(path.read_bytes()).hexdigest(),
+            source_behavior_definition_digest=revision,
+            source_catalog_revision=interface.revision_or_hash,
+            promotion_policy_id="review_required",
+            evidence_ids=[r["run_id"] for r in verified],
+            created_at_ms=created_at_ms,
+        )
+    proposal = store.create_proposal(
+        target,
+        [],
+        preview,
+        proposal_kind="new_blueprint",
+        source="self_authoring",
+        title=capability_id,
+        reason="两处独立试探通过。保存后仍需实跑验效与人工批准。",
+        step_evidence=discovery["evidence"],
+    )
+    return proposal, replace(draft, admission_state="draft")

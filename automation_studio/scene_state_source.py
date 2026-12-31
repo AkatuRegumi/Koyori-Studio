@@ -221,6 +221,9 @@ def compare_scene_state_recency(
             return finish(True, "capture_monotonic_newer")
         if candidate_captured < reference_captured - epsilon:
             return finish(False, "capture_monotonic_older")
+        manifest = _mapping(_mapping(candidate.get("perception")).get("frame_manifest"))
+        if _mapping(manifest.get("metadata")).get("source_content_changed") == "false":
+            return finish(False, "same_source_frame")
         return finish(identity_changed, "equal_capture_timestamp_distinct_identity" if identity_changed else "same_capture_observation")
 
     if reference_observed > 0.0 and candidate_observed > 0.0:

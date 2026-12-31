@@ -185,6 +185,7 @@ class ResolvedSemanticCompositionStep:
     exec_output_port: str
     side_effect_policy: str
     visual_click: bool = False
+    bounded_dynamic: bool = False
 
     def exact_ref(self) -> str:
         return f"{self.capability_id}@{self.revision}#{self.content_hash}"
@@ -205,6 +206,7 @@ class ResolvedSemanticCompositionStep:
             "exec_input_port": self.exec_input_port,
             "exec_output_port": self.exec_output_port,
             "side_effect_policy": self.side_effect_policy,
+            **({"bounded_dynamic": True} if self.bounded_dynamic else {}),
         }
 
 
@@ -359,6 +361,193 @@ def _validate_proposal_and_admission(
         raise SemanticCompositionProductClosureError("SC4_ADMISSION_SEMANTIC_INDEX_REVISION_MISMATCH")
 
 
+def _require_bounded_dynamic_skill(project, manifest, closure):
+    """One reviewed loop, one causal exit. Removing the gate must leave a DAG."""
+    from graphlib import TopologicalSorter, CycleError
+
+    def require(ok, reason):
+        if not ok:
+            raise SemanticCompositionProductClosureError("SC4_DYNAMIC_" + reason)
+
+    require(
+        manifest.admission_state == "approved"
+        and manifest.side_effect_policy == "SEND_INPUT"
+        and closure
+        and not project.subblueprint_instances,
+        "APPROVAL_REQUIRED",
+    )
+    nodes = project.node_map()
+    allowed = {
+        "orchestrator.bounded_cycle_gate",
+        "orchestrator.scene_state_source",
+        "control.camera_navigation_step",
+        "logic.scene_state_path_condition",
+        "input.mouse_move_relative",
+        "input.key_press",
+        "perception.verify_action_effect",
+        "core.wait",
+        "core.log",
+        "core.fail",
+    }
+    require(
+        all(n.enabled and (n.spec.startswith("resource.") or n.spec in allowed) for n in project.nodes),
+        "UNSUPPORTED_BODY",
+    )
+    gates = [n for n in project.nodes if n.spec == "orchestrator.bounded_cycle_gate"]
+    checks = [n for n in project.nodes if n.spec == "perception.verify_action_effect"]
+    require(
+        len(gates) == 1
+        and all(
+            type(gates[0].params.get(k)) is int and 0 < gates[0].params[k] <= cap
+            for k, cap in (("max_cycles", 100), ("max_dispatches", 100), ("max_elapsed_ms", 30000))
+        ),
+        "BOUND_REQUIRED",
+    )
+    require(
+        len(checks) == 1
+        and checks[0].params.get("effect_kind") == "scene_path_equals"
+        and checks[0].params.get("scene_path") == manifest.effect_signature.get("scene_path")
+        and checks[0].params.get("expected_value") == manifest.effect_signature.get("expected")
+        and checks[0].params.get("require_same_generation", True),
+        "EFFECT_REQUIRED",
+    )
+    gate, check = gates[0], checks[0]
+    edges = [e for e in project.edges if e.enabled]
+    resources = {r.id: r for r in project.resources}
+
+    def source(n, port, kind):
+        links = [
+            e
+            for e in edges
+            if e.dst_node == n.id and e.dst_port == port and e.kind == kind and e.src_port == port
+        ]
+        require(len(links) == 1, "BINDING_REQUIRED")
+        return nodes[links[0].src_node]
+
+    scenes = [n for n in project.nodes if n.spec == "orchestrator.scene_state_source"]
+    inputs = [n for n in project.nodes if n.spec.startswith("input.")]
+    require(scenes and inputs, "OBSERVED_INPUT_REQUIRED")
+    for n in scenes + inputs:
+        port = "capture_source" if n in scenes else "supervised_desktop_io_policy"
+        provider = source(n, port, "resource")
+        resource = resources.get(provider.params.get("resource_id"))
+        require(resource and resource.resource_type == port, "RESOURCE_REQUIRED")
+        v = resource.value
+        if n in scenes:
+            require(
+                n.params.get("required_fresh") is True
+                and v.get("source_kind") == "window_client"
+                and v.get("target_role") == "primary",
+                "FRESH_WINDOW_REQUIRED",
+            )
+        else:
+            require(
+                v.get("capture_scope") == "window"
+                and v.get("window_binding_id")
+                and v.get("allow_human_takeover", True),
+                "WINDOW_POLICY_REQUIRED",
+            )
+    action = source(check, "action_receipt", "data")
+    baseline = source(check, "scene_state", "data")
+    require(action in inputs and baseline in scenes, "CAUSAL_BINDING_REQUIRED")
+    flow = [e for e in edges if e.kind == "exec"]
+    # Only an explicitly bound, reversible pair can precede the loop.
+    probes = {}
+    for edge in edges:
+        if edge.dst_port in {"probe_out", "probe_back"}:
+            require(
+                edge.kind == "data"
+                and edge.src_port == "action_receipt"
+                and nodes[edge.dst_node].spec == "control.camera_navigation_step"
+                and nodes[edge.src_node].spec == "input.mouse_move_relative"
+                and edge.dst_port not in probes,
+                "INVALID_PROBE",
+            )
+            probes[edge.dst_port] = edge.src_node
+    if probes:
+        require(
+            set(probes) == {"probe_out", "probe_back"} and len(set(probes.values())) == 2, "INVALID_PROBE"
+        )
+        for axis in ("dx", "dy"):
+            d = nodes[probes["probe_out"]].params.get(axis)
+            require(
+                type(d) is int
+                and 0 < abs(d) <= 24
+                and nodes[probes["probe_back"]].params.get(axis) == -d
+                and not any(e.dst_node in probes.values() and e.dst_port == axis for e in edges),
+                "INVALID_PROBE",
+            )
+    dag = TopologicalSorter()
+    for e in flow:
+        if gate.id not in (e.src_node, e.dst_node):
+            dag.add(e.dst_node, e.src_node)
+    try:
+        dag.prepare()
+    except CycleError:
+        require(False, "GATE_BYPASS")
+    interface = project.blueprint_interface
+    require(interface and len(interface.bindings) == 2, "INTERFACE_REQUIRED")
+    ports = {b.interface_port_id: b for b in interface.bindings}
+    require(
+        len(manifest.typed_inputs) == len(manifest.typed_outputs) == 1
+        and set(ports) == {manifest.typed_inputs[0].port_id, manifest.typed_outputs[0].port_id},
+        "INTERFACE_REQUIRED",
+    )
+    start = ports[manifest.typed_inputs[0].port_id].internal_node_id
+    end = ports[manifest.typed_outputs[0].port_id]
+    require(
+        nodes[end.internal_node_id].spec == "core.log"
+        and end.internal_port_id == "success"
+        and [(e.src_node, e.src_port) for e in flow if e.dst_node == end.internal_node_id]
+        == [(check.id, "success")]
+        and [(e.src_node, e.src_port) for e in flow if e.dst_node == check.id] == [(action.id, "success")]
+        and not any(e.src_node == end.internal_node_id for e in flow),
+        "VERIFIED_EXIT_REQUIRED",
+    )
+    # Traverse all paths, including failure ports. An exit cannot bypass a
+    # fresh sample or the current iteration's continue branch.
+    pending = [(start, False, None, 0)]
+    seen = set()
+    while pending:
+        state = pending.pop()
+        if state in seen:
+            continue
+        seen.add(state)
+        node_id, gated, fresh, measured = state
+        if not gated and nodes[node_id] in inputs:
+            require(
+                measured < len(probes) and node_id == probes[("probe_out", "probe_back")[measured]],
+                "UNGATED_INPUT",
+            )
+            measured += 1
+        if node_id == gate.id:
+            require(measured == len(probes), "PROBE_BYPASS")
+        if nodes[node_id] in inputs:
+            require(fresh is not None, "FRESH_SAMPLE_REQUIRED")
+        if node_id == action.id:
+            require(gated and fresh == baseline.id, "GATE_BYPASS")
+        for e in flow:
+            if e.src_node != node_id:
+                continue
+            if e.src_port in {"failure", "timeout", "cancelled_before_issue"} or (
+                node_id == gate.id and e.src_port != "continue"
+            ):
+                require(nodes[e.dst_node].spec == "core.fail", "FAILURE_MUST_STOP")
+            pending.append(
+                (
+                    e.dst_node,
+                    gated or node_id == gate.id,
+                    node_id
+                    if nodes[node_id] in scenes
+                    else None
+                    if node_id == gate.id or nodes[node_id] in inputs
+                    else fresh,
+                    measured,
+                )
+            )
+    require((action.id, True, baseline.id, len(probes)) in seen, "UNREACHABLE_ACTION")
+
+
 def _require_visual_click(project, manifest, closure):
     """One approved, window-scoped recognition action per AP1 budget unit."""
     if (manifest.admission_state != "approved" or manifest.side_effect_policy != "SEND_INPUT"
@@ -456,14 +645,18 @@ def _resolve_step(
         raise SemanticCompositionProductClosureError("SC4_SELECTED_MANIFEST_IDENTITY_MISMATCH")
     project = validate_manifest_blueprint_integrity(manifest, blueprint_path, load_project=True)
     from automation_studio.body_vocabulary import observed_key_press
-    visual_click = stepwise and not (
+    dynamic = stepwise and manifest.applicability.get("composition_family") == "bounded_dynamic"
+    visual_click = stepwise and not dynamic and not (
         manifest.applicability.get("composition_family") == "verified_atomic_side_effect"
         and not project.subblueprint_instances
         and ([n.spec for n in project.nodes if not n.spec.startswith("resource.")] == ["input.key_press"]
              or observed_key_press(project) is not None)
     )
+    if dynamic:
+        _require_bounded_dynamic_skill(project, manifest, closure)
     if visual_click:
         _require_visual_click(project, manifest, closure)
+    if visual_click or dynamic:
         # Hierarchical template references must stay inside the new parent root.
         target.parent.mkdir(parents=True, exist_ok=True)
         local = Path(mkdtemp(prefix="visual_", dir=target.parent)) / blueprint_path.name
@@ -508,7 +701,7 @@ def _resolve_step(
         exec_input_port=exec_inputs[0].port_id,
         exec_output_port=exec_outputs[0].port_id,
         side_effect_policy=manifest.side_effect_policy,
-        visual_click=visual_click,
+        visual_click=visual_click, bounded_dynamic=dynamic,
     )
     return resolved, manifest, blueprint_path.resolve(strict=False)
 
@@ -592,7 +785,7 @@ def materialize_semantic_composition_proposal(
         # Always resolve and integrity-check the exact manifest and asset above.
         # Visual bundles are relocated per action and must never reuse paths.
         key = resolved_rows[0]
-        reusable = _catalogs is not None and len(resolved_rows) == 1 and not key.visual_click
+        reusable = _catalogs is not None and len(resolved_rows) == 1 and not (key.visual_click or key.bounded_dynamic)
         structural_plan = plan_generalized_multi_stage_composition(
             proposal.goal_ref,
             node_registry,

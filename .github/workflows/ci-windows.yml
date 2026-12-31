@@ -44,17 +44,31 @@ jobs:
             throw 'Architecture Guard must report zero errors and warnings'
           }
 
-      - name: Cold start, input, ONNX, arenas and companion
+      - name: Cold start, input, ONNX, arenas, companion, workday and dynamic grounding
         run: |
           $runs = New-Item -ItemType Directory -Path (Join-Path $PWD 'runs') -Force
-          $base = Join-Path $runs.FullName ("ci-" + [guid]::NewGuid().ToString("N"))
-          if (Test-Path -LiteralPath $base) { throw "pytest directory already exists" }
-          python -B -m pytest -p no:cacheprovider -q --basetemp $base `
-            tests/test_public_oss_cold_start.py::test_empty_profile_qt_startup_without_optional_packages `
-            tests/test_input_backend_authority_unification_closure.py `
-            tests/test_external_computer_use_mcp.py::test_external_scancode_through_canonical_runner `
-            tests/test_onnx_yolo_runtime.py `
-            tests/test_layer5h_real_model_roundtrip.py::test_model_prelabeling_default_uses_isolated_worker_source `
-            tests/test_boss_mechanic_evasion_and_arena_demo.py `
-            tests/test_perspective_3d_combat_evasion.py `
-            tests/test_companion_soul_loop_blueprint_draft_and_reuse.py
+          $job = 'core', 'workday' | ForEach-Object -Parallel {
+            $base = Join-Path $using:runs.FullName ("ci-$_-" + [guid]::NewGuid().ToString("N"))
+            if (Test-Path -LiteralPath $base) { throw "pytest directory already exists" }
+            if ($_ -eq 'core') {
+              python -B -m pytest -p no:cacheprovider -q --basetemp $base `
+                tests/test_public_oss_cold_start.py::test_empty_profile_qt_startup_without_optional_packages `
+                tests/test_input_backend_authority_unification_closure.py `
+                tests/test_external_computer_use_mcp.py::test_external_scancode_through_canonical_runner `
+                tests/test_onnx_yolo_runtime.py `
+                tests/test_layer5h_real_model_roundtrip.py::test_model_prelabeling_default_uses_isolated_worker_source `
+                tests/test_boss_mechanic_evasion_and_arena_demo.py `
+                tests/test_perspective_3d_combat_evasion.py `
+                tests/test_companion_soul_loop_blueprint_draft_and_reuse.py `
+                tests/test_companion_multi_stage_task_plan_closure.py
+            } else {
+              python -B -m pytest -p no:cacheprovider -q -s --basetemp $base `
+                tests/test_w_series_unattended_workday_graduation.py `
+                tests/test_x_series_dynamic_grounding_and_exploration.py `
+                tests/test_y_series_verification_and_calibration.py `
+                tests/test_y_series_discovery_and_transfer.py
+            }
+            if ($LASTEXITCODE -ne 0) { throw "$_ tests failed ($LASTEXITCODE)" }
+          } -AsJob
+          $job | Receive-Job -Wait
+          if ($job.State -ne 'Completed') { throw 'Windows tests failed' }

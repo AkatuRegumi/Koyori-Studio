@@ -211,6 +211,7 @@ class KoyoriCompanionHubPanel(QWidget):
     warmup_busy_changed = Signal(bool)
     capability_run_submitted = Signal(str, str)
     plan_review_requested = Signal(object)
+    agenda_requested = Signal()
     _chat_progress = Signal(str)
 
     def __init__(self, service: KoyoriCompanionService, self_authoring_panel: QWidget | None = None, *,
@@ -394,6 +395,7 @@ class KoyoriCompanionHubPanel(QWidget):
         self.fill_step = _button("✨ 为此步骤编蓝图", self._fill_step)
         row.addWidget(self.fill_step)
         row.addWidget(_button("打开任务计划…", lambda: self._review_task(None)))
+        row.addWidget(_button("查看任务议程…", lambda: self.agenda_requested.emit()))
         root.addWidget(self.agenda_bar)
         self.agenda_bar.hide()
         self.task_card = QFrame()

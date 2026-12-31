@@ -80,8 +80,8 @@ class CaptureBackendV2Config:
             raise ValueError("provider_mode must be synthetic, mss, or injected")
         if float(self.max_age_ms) <= 0:
             raise ValueError("max_age_ms must be positive")
-        if float(self.max_source_stall_ms) < 0:
-            raise ValueError("max_source_stall_ms must be non-negative")
+        if not math.isfinite(float(self.max_source_stall_ms)) or float(self.max_source_stall_ms) < 0:
+            raise ValueError("max_source_stall_ms must be finite and non-negative")
         if self.provider_mode in {"mss", "injected"} and not self.allow_real_capture:
             raise ValueError(f"{self.provider_mode} provider requires explicit allow_real_capture=True")
 
@@ -265,24 +265,22 @@ class CaptureEvent:
         }
 
 
-def _source_frame_fingerprint(frame: HeadlessFrameSnapshot) -> tuple[str, Any] | None:
-    metadata = dict(frame.metadata or {})
+def _source_frame_fingerprint(frame: HeadlessFrameSnapshot, *, check_content: bool):
+    """A new callback number alone cannot prove that an opt-in pixel source moved."""
+    metadata = frame.metadata
     sequence = metadata.get("source_sequence")
-    if sequence not in (None, "") and not isinstance(sequence, bool):
-        return ("seq", str(sequence))
-    if frame.data:
-        mv = memoryview(frame.data)
-        return ("crc32", len(mv), zlib.crc32(mv))
-    if frame.gpu_surface is not None:
-        return (
-            "gpu",
-            (
-                str(frame.gpu_surface.surface_id),
-                int(frame.gpu_surface.frame_sequence),
-                float(frame.gpu_surface.acquired_at_monotonic),
-            ),
-        )
-    return None
+    source_id = str(sequence) if sequence not in (None, "") and not isinstance(sequence, bool) else None
+    content = None
+    if check_content:
+        if frame.data:
+            content = ("rgb", len(frame.data), zlib.crc32(frame.data))
+        elif frame.gpu_surface is not None:
+            # WGC and DXGI report host_frame_id in metadata. Without a host
+            # number only the opaque surface and its producer fence are observable.
+            surface = frame.gpu_surface
+            revision = metadata.get("host_frame_id", (surface.surface_token, surface.sync.producer_value))
+            content = ("gpu", surface.native_host_session_id, revision)
+    return source_id, content
 
 
 def _percentile_ms(samples: list[float], ratio: float) -> float:
@@ -449,11 +447,12 @@ class CaptureBackendV2Session:
         )
         self._max_source_stall_ms = max(0.0, float(config.max_source_stall_ms))
         self._delivered_frame_count = 0
+        self._first_delivery_at: float | None = None
         self._distinct_source_frame_count = 0
         self._duplicate_source_frame_count = 0
         self._consecutive_duplicate_count = 0
         self._source_stall_rejection_count = 0
-        self._last_source_fingerprint: tuple[str, Any] | None = None
+        self._last_source_fingerprint: tuple[str | None, Any] | None = None
         self._last_distinct_source_at_monotonic = 0.0
         self._recent_frame_ages_ms: deque[float] = deque(maxlen=512)
         self._real_capture_performed = False
@@ -701,6 +700,7 @@ class CaptureBackendV2Session:
                 self.source_generation += 1
                 self._generation_transition_count += 1
             self._accepted_source_signature = signature
+            self._last_source_fingerprint = None
             self._bus = self._new_bus()
         self._last_generation_change_reasons = list(dict.fromkeys(reasons))
         return self._last_generation_change_reasons
@@ -1407,18 +1407,19 @@ class CaptureBackendV2Session:
             )
         bus_convert_started = perf_counter() if diagnostics_enabled else 0.0
         self._delivered_frame_count += 1
+        if self._first_delivery_at is None:
+            self._first_delivery_at = self._frame_clock()
         liveness_meta: dict[str, Any] = {}
         source_stalled = False
         source_stall_age_ms = 0.0
         has_explicit_sequence = dict(frame.metadata or {}).get("source_sequence") not in (None, "")
         if self._source_liveness_enabled or has_explicit_sequence:
-            fingerprint = _source_frame_fingerprint(frame)
-            if (
-                self._last_source_fingerprint is None
-                or fingerprint is None
-                or fingerprint != self._last_source_fingerprint
+            fingerprint = _source_frame_fingerprint(frame, check_content=self._source_liveness_enabled)
+            previous = self._last_source_fingerprint
+            self._last_source_fingerprint = fingerprint
+            if previous is None or not any(
+                part is not None and part == old for part, old in zip(fingerprint, previous)
             ):
-                self._last_source_fingerprint = fingerprint
                 self._last_distinct_source_at_monotonic = float(captured_at)
                 self._distinct_source_frame_count += 1
                 self._consecutive_duplicate_count = 0
@@ -1427,10 +1428,9 @@ class CaptureBackendV2Session:
                 self._duplicate_source_frame_count += 1
                 self._consecutive_duplicate_count += 1
                 source_content_changed = False
-            clock_now = self._frame_clock()
             if self._last_distinct_source_at_monotonic > 0.0:
                 source_stall_age_ms = max(
-                    0.0, (clock_now - self._last_distinct_source_at_monotonic) * 1000.0
+                    0.0, (self._frame_clock() - self._last_distinct_source_at_monotonic) * 1000.0
                 )
             if not source_content_changed and self._max_source_stall_ms > 0.0:
                 # Preserve honest source timestamp when capture returns repeated
@@ -1446,8 +1446,7 @@ class CaptureBackendV2Session:
                 "source_stall_age_ms": round(source_stall_age_ms, 3),
                 "source_frame_stalled": "true" if source_stalled else "false",
             }
-            if liveness_meta:
-                frame = replace(frame, metadata={**dict(frame.metadata or {}), **liveness_meta})
+            frame = replace(frame, metadata={**dict(frame.metadata or {}), **liveness_meta})
         bus_frame = _to_bus_frame(
             frame,
             backend_id=self.config.backend_id,
@@ -1458,6 +1457,14 @@ class CaptureBackendV2Session:
             window_generation=self.window_generation,
             materialization_id=self.materialization_id,
         )
+        if bus_frame.gpu_surface is not None and (source_stalled or continuous):
+            # No lease will be issued for a rejected delivery. A shared
+            # surface remains owned by its outstanding consumer leases.
+            resource_key = self._frame_resource_key(bus_frame)
+            if resource_key not in self._resource_lease_counts:
+                self._resource_frames[resource_key] = bus_frame
+                reason = "source_frame_stalled" if source_stalled else "continuous_gpu_transport_unavailable"
+                self._attempt_frame_resource_release(resource_key, reason)
         if source_stalled:
             self._source_stall_rejection_count += 1
             self._rejected_frame_count += 1
@@ -1493,11 +1500,6 @@ class CaptureBackendV2Session:
             )
         if continuous:
             if bus_frame.gpu_surface is not None:
-                # Unsupported GPU delivery still belongs to the existing native
-                # release/quarantine owner. Do not strand an unconsumed surface.
-                resource_key = self._frame_resource_key(bus_frame)
-                self._resource_frames[resource_key] = bus_frame
-                self._attempt_frame_resource_release(resource_key, "continuous_gpu_transport_unavailable")
                 return self._record(CaptureEvent(False, "capture_rejected", "CONTINUOUS_VISUAL_GPU_TRANSPORT_NOT_IMPLEMENTED"))
             if generation_change_reasons:
                 return self._record(CaptureEvent(False, "capture_rejected", "CONTINUOUS_VISUAL_SOURCE_CHANGED"))
@@ -1607,6 +1609,7 @@ class CaptureBackendV2Session:
         samples = list(self._recent_frame_ages_ms)
         delivered = int(self._delivered_frame_count)
         duplicates = int(self._duplicate_source_frame_count)
+        elapsed = current - self._first_delivery_at if self._first_delivery_at is not None else 0.0
         stall_age_ms = (
             max(0.0, (current - self._last_distinct_source_at_monotonic) * 1000.0)
             if self._last_distinct_source_at_monotonic > 0.0
@@ -1616,6 +1619,10 @@ class CaptureBackendV2Session:
             "source_liveness_enabled": bool(self._source_liveness_enabled),
             "max_source_stall_ms": float(self._max_source_stall_ms),
             "delivered_frames": delivered,
+            # The first delivery establishes the baseline, not an elapsed interval.
+            "delivery_fps": (delivered - 1) / elapsed if elapsed > 0 else 0.0,
+            "distinct_source_fps": (max(0, self._distinct_source_frame_count - 1) / elapsed
+                                    if elapsed > 0 else 0.0),
             "distinct_source_frames": int(self._distinct_source_frame_count),
             "duplicate_source_frames": duplicates,
             "duplicate_ratio": (float(duplicates) / float(delivered)) if delivered > 0 else 0.0,
@@ -1648,7 +1655,10 @@ class CaptureBackendV2Session:
         frame = self._bus.latest()
         if frame is None:
             return None, "no_latest_frame"
-        if frame.frame_age_ms(now=self._frame_clock()) > float(self.config.max_age_ms):
+        age_ms = frame.frame_age_ms(now=self._frame_clock())
+        if self._max_source_stall_ms and age_ms > self._max_source_stall_ms:
+            return None, "source_frame_stalled"
+        if age_ms > float(self.config.max_age_ms):
             return None, "latest_frame_expired"
         self._lease_sequence += 1
         lease_id = f"lease_{self.backend_generation}_{frame.frame_id}_{self._lease_sequence}"

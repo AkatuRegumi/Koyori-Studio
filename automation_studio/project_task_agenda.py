@@ -39,6 +39,7 @@ FACT_WORLD_STATE_REGRESSED = "WORLD_STATE_REGRESSED"
 FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED = "RECONCILED_ALREADY_APPLIED"
 FACT_UNCERTAIN_ACTION_RETRY_ALLOWED = "RECONCILED_NOT_APPLIED_RETRY_ALLOWED"
 FACT_UNCERTAIN_ACTION_MANUAL_CONFIRM = "MANUAL_CONFIRM_REQUIRED_UNKNOWN_SIDE_EFFECT"
+MANUAL_HOLD = "B2_MANUAL_CONFIRMATION_REQUIRED_UNKNOWN_SIDE_EFFECT"
 RECONCILIATION_REVERSIBILITY_POLICIES = frozenset({
     "AT_MOST_ONCE",
     "IDEMPOTENT",
@@ -140,6 +141,8 @@ class ProjectTaskAgenda:
                     summary=i["description"], dependency_refs=i["dependencies"])
                 remaining.remove(i)
         self.active_item = ""
+        self.practice_session_id = ""
+        self.practice_stop_reason = ""
         self.armed_item = ""
         self.pending_run = None
         self.observing = False
@@ -153,6 +156,7 @@ class ProjectTaskAgenda:
         self.regressed_items = set()
         self.historical_achievements = {}
         self.manual_confirmation_items = {}
+        self._single_retries = {}
         self._reconcile_retries = {}
         self.reconciliation_log = []
         self._reported_outcomes = {}
@@ -181,7 +185,17 @@ class ProjectTaskAgenda:
                 or record["resolution_ref"] != _resolution_ref(evidence)):
             raise TaskPlanError("B2_HISTORY_EVIDENCE_IDENTITY_MISMATCH")
         kind = evidence["kind"]
-        if evidence.get("reconciliation_outcome") == FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED:
+        if evidence.get("decision") == "MARK_APPLIED":
+            source = evidence.get("uncertain_action")
+            self._validate_hold(item, source)
+            if (evidence.get("actor") != "USER" or not isinstance(evidence.get("note"), str)
+                    or not evidence["note"].strip() or evidence.get("verified_learning_eligible") is not False
+                    or not terminal_receipt_truth(source["canonical_receipt"])["body_clean"]
+                    or evidence.get("effect_classification") != "UNKNOWN"
+                    or evidence.get("run_id") != source["run_id"]
+                    or evidence.get("receipt_hash") != source["receipt_hash"]):
+                raise TaskPlanError("B2_HISTORY_MANUAL_RESOLUTION_INVALID")
+        elif evidence.get("reconciliation_outcome") == FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED:
             self._validate_reconciled_evidence_record(item, evidence)
         elif kind == "MANUAL_REVIEW":
             if (evidence.get("actor") != "USER" or not isinstance(evidence.get("note"), str)
@@ -235,9 +249,8 @@ class ProjectTaskAgenda:
         manifest = (scene.get("perception") or {}).get("frame_manifest") or {}
         run_started = receipt.get("run_started_monotonic")
         cap_mono = manifest.get("captured_at_monotonic")
-        if (isinstance(run_started, (int, float)) and run_started > 0
-                and isinstance(cap_mono, (int, float)) and cap_mono > 0
-                and cap_mono < run_started):
+        if not (type(run_started) in (int, float) and type(cap_mono) in (int, float)
+                and cap_mono > run_started > 0):
             raise TaskPlanError("B2_RECONCILED_SCENE_PRECEDES_ACTION")
         cls._predicate(scene, item["completion"]["predicate"], verified_timing=timing)
         return truth
@@ -300,6 +313,28 @@ class ProjectTaskAgenda:
                 raise TaskPlanError("B2_HISTORY_PRACTICE_LINKAGE_REQUIRED")
         return truth
 
+    def _validate_hold(self, item, hold):
+        policy = _item_reconciliation_policy(item)
+        fields = {"item_id", "plan_content_hash", "reversibility", "reason", "recorded_at_ms",
+                  "requires_human_confirmation", "run_id", "receipt_hash", "canonical_receipt",
+                  "practice_session_id", "practice_episode_id", "practice_episode_hash", "retry_count"}
+        if (not isinstance(hold, dict) or set(hold) != fields or item["kind"] != "SUBTASK"
+                or item["completion"]["kind"] not in {"ACTION_VERIFIED", "ACTION_THEN_SCENE", "SCENE_PREDICATE"}
+                or hold["item_id"] != item["item_id"] or hold["plan_content_hash"] != self.definition["content_hash"]
+                or hold["reversibility"] != policy["reversibility"]
+                or type(hold["recorded_at_ms"]) is not int or hold["recorded_at_ms"] <= 0
+                or type(hold["retry_count"]) is not int
+                or not 0 <= hold["retry_count"] <= policy["max_reconcile_retries"]
+                or hold["requires_human_confirmation"] is not True
+                or any(not isinstance(hold[k], str) or not hold[k].strip()
+                       for k in ("reason", "run_id", "practice_session_id", "practice_episode_id", "practice_episode_hash"))):
+            raise TaskPlanError("B2_HISTORY_UNRESOLVED_ACTION_INVALID")
+        receipt = hold["canonical_receipt"]
+        if (not isinstance(receipt, dict) or receipt.get("run_id") != hold["run_id"]
+                or receipt.get("runner_started") is not True or _hash(receipt) != hold["receipt_hash"]
+                or not terminal_receipt_truth(receipt)["canonical_terminal"]):
+            raise TaskPlanError("B2_HISTORY_UNRESOLVED_RECEIPT_INVALID")
+
     def _read_history(self, index):
         entry = next((a for a in index.assets if a.asset_id == self._history_asset_id()), None)
         if entry is None: return {**self._history_identity(), "schema": HISTORY_SCHEMA, "revision": 0, "records": []}
@@ -311,7 +346,8 @@ class ProjectTaskAgenda:
             raise TaskPlanError("B2_HISTORY_FINGERPRINT_MISMATCH")
         d = json.loads(raw)
         identity = self._history_identity()
-        if (not isinstance(d, dict) or set(d) - {"reconciliation"} != {*identity, "schema", "revision", "records"} or d["schema"] != HISTORY_SCHEMA
+        if (not isinstance(d, dict) or set(d) - {"reconciliation", "unresolved_side_effects", "single_retries"}
+                != {*identity, "schema", "revision", "records"} or d["schema"] != HISTORY_SCHEMA
                 or any(d.get(k) != v for k, v in identity.items())
                 or type(d["plan_revision"]) is not int or entry.ownership != "internal"
                 or entry.authority != HISTORY_SCHEMA or entry.asset_kind != "task.completion_history"
@@ -334,6 +370,27 @@ class ProjectTaskAgenda:
                     FACT_UNCERTAIN_ACTION_MANUAL_CONFIRM, FACT_UNCERTAIN_ACTION_RETRY_ALLOWED,
                     FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED) for value in reports.values())):
             raise TaskPlanError("B2_HISTORY_RECONCILIATION_INVALID")
+        items = {i["item_id"]: i for i in self.definition["items"]}
+        holds, retries = d.get("unresolved_side_effects", {}), d.get("single_retries", {})
+        if (not isinstance(holds, dict) or not isinstance(retries, dict) or holds.keys() & retries.keys()
+                or not (holds.keys() | retries.keys()) <= items.keys()
+                or any(not set(items[k]["dependencies"]) <= seen for k in (*holds, *retries))):
+            raise TaskPlanError("B2_HISTORY_UNRESOLVED_ITEMS_INVALID")
+        for key, hold in holds.items():
+            self._validate_hold(items[key], hold)
+        for key, decision in retries.items():
+            if (not isinstance(decision, dict) or set(decision) != {"source", "actor", "decision", "note", "decided_at_ms"}
+                    or type(decision["decided_at_ms"]) is not int or decision["decided_at_ms"] <= 0
+                    or not isinstance(decision["note"], str) or not decision["note"].strip()
+                    or (decision["actor"], decision["decision"]) not in (
+                        ("USER", "ALLOW_SINGLE_RETRY"), ("Resident", FACT_UNCERTAIN_ACTION_RETRY_ALLOWED))):
+                raise TaskPlanError("B2_HISTORY_RETRY_DECISION_INVALID")
+            self._validate_hold(items[key], decision["source"])
+            if not terminal_receipt_truth(decision["source"]["canonical_receipt"])["body_clean"]:
+                raise TaskPlanError("B2_TERMINAL_RELEASE_UNCONFIRMED")
+            if decision["actor"] == "Resident" and (decision["source"]["reversibility"] == "AT_MOST_ONCE"
+                    or not 1 <= decision["source"]["retry_count"] <= _item_reconciliation_policy(items[key])["max_reconcile_retries"]):
+                raise TaskPlanError("B2_AT_MOST_ONCE_FORBIDS_AUTOMATIC_RETRY")
         return d
 
     def _restore_history(self):
@@ -343,6 +400,9 @@ class ProjectTaskAgenda:
             self._history_revision = data["revision"]
             self._history_records = data["records"]
             self._reported_outcomes = data.get("reconciliation", {})
+            self.manual_confirmation_items = data.get("unresolved_side_effects", {})
+            self._single_retries = data.get("single_retries", {})
+            self._reconcile_retries = {k: v["retry_count"] for k, v in self.manual_confirmation_items.items()}
             # Validate all records before applying any historical completion.
             for record in self._history_records:
                 item_id = record["item_id"]
@@ -353,7 +413,16 @@ class ProjectTaskAgenda:
                 self.historical_achievements[item_id] = deepcopy(record)
                 self.details[item_id] = {"reason": "B2_HISTORICAL_COMPLETION_RESTORED", **deepcopy(record),
                     "current_condition_satisfied": None, "execution_authorized": False}
-            if self.restored_items:
+            for item_id, hold in self.manual_confirmation_items.items():
+                self.details[item_id] = {"reason": MANUAL_HOLD, "manual_confirmation_required": True,
+                                         "run_id": hold["run_id"], "effect_classification": "UNKNOWN"}
+            for item_id in (self.manual_confirmation_items.keys() | self._single_retries.keys()) & self.restored_items:
+                # A repair may itself be interrupted. Retain the historical achievement,
+                # but do not let it make the unfinished repair look complete.
+                self.ec3.reopen_regressed_item(self.agenda.agenda_id, item_id,
+                    reason_ref=MANUAL_HOLD, evidence_ref=self.historical_achievements[item_id]["resolution_ref"])
+                self.regressed_items.add(item_id)
+            if self.restored_items or self.manual_confirmation_items or self._single_retries:
                 self.history_status, self.history_reason = "RESTORED", "B2_HISTORICAL_COMPLETION_RESTORED"
             elif any(a.asset_kind == "task.completion_history" and
                     dict(a.stable_identity.identity).get("plan_id") == self.definition["plan_id"] for a in index.assets):
@@ -388,6 +457,8 @@ class ProjectTaskAgenda:
                 raise TaskPlanError("B2_ITEM_ALREADY_HISTORICALLY_COMPLETED")
             return existing
         data["records"].append(record)
+        data.get("unresolved_side_effects", {}).pop(record["item_id"], None)
+        data.get("single_retries", {}).pop(record["item_id"], None)
         data.get("reconciliation", {}).pop(record["item_id"], None)
         if record["evidence"].get("reconciliation_outcome") == FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED:
             data.setdefault("reconciliation", {})[record["item_id"]] = FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED
@@ -437,6 +508,8 @@ class ProjectTaskAgenda:
 
     def _begin(self, item_id, reason):
         item = self._item(item_id)
+        if item_id in self.manual_confirmation_items:
+            raise TaskPlanError(MANUAL_HOLD)
         if self.active_item and self.active_item != item_id: raise TaskPlanError("B2_SINGLE_ACTIVE_SUBTASK_REQUIRED")
         state = self.agenda.items[item_id].state
         if state == "WAITING":
@@ -472,7 +545,15 @@ class ProjectTaskAgenda:
             # Preserve the original immutable historical archive in Project Asset Index;
             # validate the fresh repair evidence and restore live EC3 completion for this session.
             self._validate_completion_record(record)
-            self._report_reconciliation({item_id: FACT_HISTORICAL_VERIFIED_RETAINED})
+            if item_id in self.manual_confirmation_items or item_id in self._single_retries:
+                index, data = self._history_for_update()
+                data.get("unresolved_side_effects", {}).pop(item_id, None)
+                data.get("single_retries", {}).pop(item_id, None)
+                data["reconciliation"][item_id] = FACT_HISTORICAL_VERIFIED_RETAINED
+                data["records"] = [record if r["item_id"] == item_id else r for r in data["records"]]
+                self._publish_history(index, data)
+            else:
+                self._report_reconciliation({item_id: FACT_HISTORICAL_VERIFIED_RETAINED})
             if self.agenda.items[item_id].state != "COMPLETED":
                 if self.agenda.items[item_id].wait_ref:
                     self.ec3.clear_wait(self.agenda.agenda_id, item_id, wait_ref=self.agenda.items[item_id].wait_ref, resolution_ref=ref)
@@ -481,6 +562,7 @@ class ProjectTaskAgenda:
                 self.ec3.complete_item(self.agenda.agenda_id, item_id, resolution_ref=ref,
                     historical_completed_at_ms=record["completed_at_ms"])
             self.regressed_items.discard(item_id)
+            self._single_retries.pop(item_id, None)
             self.manual_confirmation_items.pop(item_id, None)
             self.details[item_id] = {
                 "reason": "B2_REGRESSED_ITEM_REPAIRED_AND_VERIFIED",
@@ -494,6 +576,7 @@ class ProjectTaskAgenda:
             self.active_item = ""
             return
         record = self._persist_completion(record)
+        self._single_retries.pop(item_id, None)
         self.historical_achievements[item_id] = deepcopy(record)
         self.manual_confirmation_items.pop(item_id, None)
         self.details[item_id] = {"reason": "B2_HISTORY_COMMITTED_PROJECTION_PENDING", **record,
@@ -568,6 +651,8 @@ class ProjectTaskAgenda:
     def arm_run(self, item_id):
         with self.kernel.transition_lock:
             item = self._item(item_id)
+            if item_id in self._single_retries:
+                raise TaskPlanError("B2_SINGLE_RETRY_REQUIRES_AP1_HANDOFF")
             if item["completion"]["kind"] not in {"ACTION_VERIFIED", "ACTION_THEN_SCENE"}: raise TaskPlanError("B2_ACTION_CONDITION_REQUIRED")
             if self.agenda.items[item_id].state == "COMPLETED": raise TaskPlanError("B2_ITEM_ALREADY_HISTORICALLY_COMPLETED")
             if item.get("skill_binding"): raise TaskPlanError("B2_EXACT_SKILL_BINDING_REQUIRES_AP1_HANDOFF")
@@ -681,6 +766,8 @@ class ProjectTaskAgenda:
         """Deterministically pick the next READY subtask from EC3 without user prompting."""
         with self.kernel.transition_lock:
             self._current()
+            if self.manual_confirmation_items:
+                raise TaskPlanError(MANUAL_HOLD)
             self.ec3.refresh(self.agenda.agenda_id)
             for item in self.definition["items"]:
                 if item["kind"] != "SUBTASK":
@@ -876,11 +963,24 @@ class ProjectTaskAgenda:
         with self.kernel.transition_lock:
             self._current()
             self.ec3.refresh(self.agenda.agenda_id)
+            for item_id, source in tuple(self.manual_confirmation_items.items()):
+                item = self._item(item_id)
+                if (item["completion"]["kind"] in {"ACTION_THEN_SCENE", "SCENE_PREDICATE"}
+                        and terminal_receipt_truth(source["canonical_receipt"])["body_clean"]):
+                    self._settle_observation(item, source, scene, timing, hold=None)
+            if self.manual_confirmation_items:
+                raise TaskPlanError(MANUAL_HOLD)
             for item in self.definition["items"]:
                 if item["kind"] != "SUBTASK":
                     continue
                 item_id = item["item_id"]
                 if self.agenda.items[item_id].state != "COMPLETED":
+                    continue
+                # A later change to a status lamp cannot undo a confirmed one-off delivery.
+                evidence = self.details[item_id].get("evidence") or {}
+                if evidence.get("decision") == "MARK_APPLIED" or (
+                        evidence.get("reconciliation_outcome") == FACT_UNCERTAIN_ACTION_RECONCILED_APPLIED
+                        and _item_reconciliation_policy(item)["reversibility"] == "AT_MOST_ONCE"):
                     continue
                 kind = item["completion"]["kind"]
                 if kind not in {"SCENE_PREDICATE", "ACTION_THEN_SCENE"}:
@@ -936,6 +1036,53 @@ class ProjectTaskAgenda:
                                          **dict.fromkeys(regressed_items, FACT_WORLD_STATE_REGRESSED)})
             return summary
 
+    def _save_single_retry(self, source, *, actor, decision, note):
+        item_id = source["item_id"]
+        index, data = self._history_for_update()
+        data.get("unresolved_side_effects", {}).pop(item_id, None)
+        data.setdefault("single_retries", {})[item_id] = {
+            "source": source, "actor": actor, "decision": decision, "note": note,
+            "decided_at_ms": int(time.time() * 1000)}
+        data.setdefault("reconciliation", {})[item_id] = FACT_UNCERTAIN_ACTION_RETRY_ALLOWED
+        self._publish_history(index, data)
+        self._single_retries = data["single_retries"]
+        self.manual_confirmation_items.pop(item_id, None)
+        self.details[item_id] = {"reason": decision, "run_id": source["run_id"], "effect_classification": "UNKNOWN"}
+
+    def _claim_single_retry(self, item_id):
+        # Consume the decision before issuing input. An interrupted retry must not
+        # replay a second time from an earlier approval after a restart.
+        index, data = self._history_for_update()
+        source = data["single_retries"].pop(item_id)["source"]
+        data.setdefault("unresolved_side_effects", {})[item_id] = source
+        data["reconciliation"][item_id] = FACT_UNCERTAIN_ACTION_MANUAL_CONFIRM
+        self._publish_history(index, data)
+        self._single_retries.pop(item_id)
+        self.manual_confirmation_items[item_id] = source
+        self._reconcile_retries[item_id] = source["retry_count"]
+
+    def resolve_manual_confirmation(self, item_id, *, decision, note, actor="USER", expected_history_revision=None):
+        with self.kernel.transition_lock:
+            item = self._item(item_id)
+            if expected_history_revision is not None and expected_history_revision != self._history_revision:
+                raise TaskPlanError("B2_HISTORY_REVISION_CONFLICT_RELOAD_REQUIRED")
+            if (actor != "USER" or decision not in ("MARK_APPLIED", "ALLOW_SINGLE_RETRY")
+                    or not isinstance(note, str) or not note.strip() or len(note) > 1000):
+                raise TaskPlanError("B2_EXPLICIT_USER_DECISION_AND_NOTE_REQUIRED")
+            source = self.manual_confirmation_items.get(item_id)
+            if not source:
+                raise TaskPlanError("B2_UNRESOLVED_ACTION_REQUIRED")
+            truth = terminal_receipt_truth(source["canonical_receipt"])
+            if not truth["body_clean"]:
+                raise TaskPlanError("B2_TERMINAL_RELEASE_UNCONFIRMED")
+            if decision == "ALLOW_SINGLE_RETRY":
+                self._save_single_retry(source, actor=actor, decision=decision, note=note.strip())
+            else:
+                self._complete(item_id, {"kind": item["completion"]["kind"], "actor": actor,
+                    "decision": decision, "note": note.strip(), "uncertain_action": source,
+                    "run_id": source["run_id"], "receipt_hash": source["receipt_hash"], "truth": truth,
+                    "verified_learning_eligible": False, "effect_classification": "UNKNOWN"})
+
     def reconcile_uncertain_action(self, item_id, *, session_snapshot, episode, host=None):
         """Reconcile an executed run whose post-observation was uncertain/interrupted before deciding next action.
 
@@ -948,7 +1095,6 @@ class ProjectTaskAgenda:
         """
         with self.kernel.transition_lock:
             item = self._item(item_id)
-            kind = item["completion"]["kind"]
             policy = _item_reconciliation_policy(item)
             retries_used = int(self._reconcile_retries.get(item_id, 0))
         session_id = str((session_snapshot or {}).get("session_id", "")).strip()
@@ -957,6 +1103,7 @@ class ProjectTaskAgenda:
         run = (episode or {}).get("canonical_run") if isinstance((episode or {}).get("canonical_run"), dict) else {}
         run_id = str(run.get("run_id", "")).strip()
         raw_receipt = run.get("terminal_receipt") if isinstance(run.get("terminal_receipt"), dict) else {}
+        source = None
 
         def _hold(reason_code, *, truth_obj=None, frame_id=None, effect_class="UNKNOWN"):
             rec = {
@@ -974,7 +1121,6 @@ class ProjectTaskAgenda:
                 "reversibility": policy["reversibility"],
             }
             with self.kernel.transition_lock:
-                self.manual_confirmation_items[item_id] = deepcopy(rec)
                 self.details[item_id] = {
                     "reason": reason_code,
                     "fact_class": FACT_UNCERTAIN_ACTION_MANUAL_CONFIRM,
@@ -989,11 +1135,24 @@ class ProjectTaskAgenda:
                        if isinstance(truth_obj, dict) else {}),
                 }
                 self.reconciliation_log.append(rec)
-                self._report_reconciliation({item_id: rec["outcome"]})
+                if source is None:
+                    # A diagnostic without a revalidated run cannot be made into a
+                    # resolvable side effect or a user-confirmed completion.
+                    self._report_reconciliation({item_id: rec["outcome"]})
+                else:
+                    pending = {**source, "reason": reason_code}
+                    self._validate_hold(item, pending)
+                    index, data = self._history_for_update()
+                    data.setdefault("unresolved_side_effects", {})[item_id] = pending
+                    data.setdefault("reconciliation", {})[item_id] = rec["outcome"]
+                    self._publish_history(index, data)
+                    self.manual_confirmation_items[item_id] = pending
             return rec
 
         if not run_id or raw_receipt.get("runner_started") is not True:
             return _hold("B2_UNCERTAIN_ACTION_WITHOUT_STARTED_RUN")
+        if episode.get("session_id") != session_id or episode.get("goal_spec_id") != item_id:
+            return _hold("B2_PRACTICE_SESSION_IDENTITY_MISMATCH")
         owner = self.application_service or host or self.host
         revalidate_terminal = getattr(owner, "revalidate_terminal_evidence", None)
         if not callable(revalidate_terminal):
@@ -1003,10 +1162,18 @@ class ProjectTaskAgenda:
         except (OSError, ValueError, RuntimeError) as exc:
             return _hold(f"B2_RECONCILE_RECEIPT_INVALID:{exc}")
         truth = terminal_receipt_truth(receipt)
+        source = {
+            "item_id": item_id, "plan_content_hash": self.definition["content_hash"],
+            "reversibility": policy["reversibility"], "recorded_at_ms": int(time.time() * 1000),
+            "requires_human_confirmation": True, "retry_count": retries_used,
+            "run_id": run_id, "receipt_hash": _hash(receipt), "canonical_receipt": receipt,
+            "practice_session_id": session_id, "practice_episode_id": episode_id,
+            "practice_episode_hash": episode_hash, "reason": MANUAL_HOLD,
+        }
         if not (truth["canonical_terminal"] and truth["body_clean"]):
             return _hold("B2_TERMINAL_RELEASE_UNCONFIRMED", truth_obj=truth)
         session_state = str((session_snapshot or {}).get("state", "")).strip().upper()
-        if session_state in {"TAKEN_OVER", "EMERGENCY_STOPPED"}:
+        if session_state in {"TAKEN_OVER", "EMERGENCY_STOPPED", "CANCELLED"}:
             return _hold(f"B2_RECONCILE_BLOCKED_BY_{session_state}", truth_obj=truth)
         if policy["reconcile_wait_ms"] > 0:
             time.sleep(policy["reconcile_wait_ms"] / 1000.0)
@@ -1014,12 +1181,26 @@ class ProjectTaskAgenda:
             _, scene, timing = self._acquire_fresh_scene(host=host)
         except (OSError, ValueError, RuntimeError):
             return _hold("B2_UNKNOWN_SIDE_EFFECT_MANUAL_CONFIRM_REQUIRED", truth_obj=truth)
+        return self._settle_observation(item, source, scene, timing, hold=_hold)
+
+    def _settle_observation(self, item, source, scene, timing, *, hold):
+        def _hold(reason, **details):
+            # During reload the existing CAS record remains authoritative.
+            if hold is not None:
+                return hold(reason, **details)
+
+        item_id, kind = item["item_id"], item["completion"]["kind"]
+        receipt, run_id = source["canonical_receipt"], source["run_id"]
+        truth = terminal_receipt_truth(receipt)
+        policy = _item_reconciliation_policy(item)
+        retries_used = source["retry_count"]
+        session_id, episode_id = source["practice_session_id"], source["practice_episode_id"]
+        episode_hash = source["practice_episode_hash"]
         manifest = (scene.get("perception") or {}).get("frame_manifest") or {}
         run_started = receipt.get("run_started_monotonic")
         cap_mono = manifest.get("captured_at_monotonic")
-        if (isinstance(run_started, (int, float)) and run_started > 0
-                and isinstance(cap_mono, (int, float)) and cap_mono > 0
-                and cap_mono < run_started):
+        if not (type(run_started) in (int, float) and type(cap_mono) in (int, float)
+                and cap_mono > run_started > 0):
             return _hold("B2_RECONCILE_OBSERVATION_PRECEDES_ACTION", truth_obj=truth, frame_id=scene.get("frame_id"))
         if policy["in_progress_scene_path"]:
             in_prog_found, in_prog_val = read_scene_path(scene, policy["in_progress_scene_path"])
@@ -1075,12 +1256,15 @@ class ProjectTaskAgenda:
                 self.reconciliation_log.append(rec)
             return rec
         # Fresh observation explicitly proved the target predicate is currently NOT satisfied.
-        if policy["reversibility"] == "AT_MOST_ONCE" or retries_used >= policy["max_reconcile_retries"]:
+        if (policy["reversibility"] == "AT_MOST_ONCE" or retries_used >= policy["max_reconcile_retries"]
+                or (hold is None and policy["reversibility"] != "RETRY_IF_CONFIRMED_UNAPPLIED")):
             return _hold("B2_IRREVERSIBLE_UNKNOWN_SIDE_EFFECT_HOLD", truth_obj=truth, frame_id=scene.get("frame_id"))
         if policy["reversibility"] == "RETRY_IF_CONFIRMED_UNAPPLIED" and policy["negative_proof_predicate"] is not None:
             if not scene_state_satisfies_predicate(scene, policy["negative_proof_predicate"]):
                 return _hold("B2_NEGATIVE_PROOF_UNSATISFIED_HOLD", truth_obj=truth, frame_id=scene.get("frame_id"))
         with self.kernel.transition_lock:
+            self._save_single_retry({**source, "retry_count": retries_used + 1}, actor="Resident",
+                                    decision=FACT_UNCERTAIN_ACTION_RETRY_ALLOWED, note=str(scene["frame_id"]))
             self._reconcile_retries[item_id] = retries_used + 1
             rec = {
                 "kind": "uncertain_action_reconciliation",
@@ -1109,7 +1293,6 @@ class ProjectTaskAgenda:
                 "effect_classification": "UNKNOWN",
             }
             self.reconciliation_log.append(rec)
-            self._report_reconciliation({item_id: rec["outcome"]})
         return rec
 
     def build_practice_handoff(
@@ -1364,6 +1547,17 @@ class ProjectTaskAgenda:
             self._complete(item_id, evidence)
             return True
 
+    def request_practice_stop(self, command):
+        """Stop this progression, including the gap between two AP1 sessions."""
+        with self.kernel.transition_lock:
+            self.practice_stop_reason = "B2_AGENDA_" + command.upper()
+            session_id = self.practice_session_id
+        if session_id:
+            control = {"stop": self.practice_session_service.cancel,
+                       "takeover": self.practice_session_service.takeover,
+                       "emergency_stop": self.practice_session_service.emergency_stop}
+            control[command](session_id=session_id)
+
     def advance_with_practice(
         self,
         *,
@@ -1379,6 +1573,7 @@ class ProjectTaskAgenda:
         watch_goals=(),
         reconcile_world=True,
         allow_reconcile_uncertain=True,
+        expected_target=None,
     ):
         """Autonomously progress READY subtasks through AP1 + unique Runner + verified causal evidence."""
         if self.practice_session_service is None:
@@ -1400,6 +1595,8 @@ class ProjectTaskAgenda:
                 int(snap.get("binding_generation", 0) or 0),
                 int(snap.get("window_generation", 0) or 0),
             )
+            if expected_target is not None and expected_target != pinned_target:
+                raise TaskPlanError("B2_WINDOW_TARGET_GENERATION_CHANGED")
         completed_items = []
         sessions = []
         reconciliations = []
@@ -1410,8 +1607,13 @@ class ProjectTaskAgenda:
         stopped_item = ""
         stop_reason = ""
         completed_budget = 0
+        spent_actions = spent_failures = 0
+        started = time.monotonic()
         for _ in range(max_iterations):
-            if completed_budget >= limit:
+            if self.practice_stop_reason:
+                stop_reason = self.practice_stop_reason
+                break
+            if max_subtasks is not None and completed_budget >= limit:
                 break
             if pinned_target is not None and callable(getattr(host_ref, "reresolve_window_target", None)):
                 current_snap = dict(host_ref.reresolve_window_target(reason="b2_task_agenda_subtask_gate") or {})
@@ -1422,7 +1624,7 @@ class ProjectTaskAgenda:
                 )
                 if current_snap.get("status") != "BOUND_RESOLVED" or current_target != pinned_target:
                     reason = "B2_WINDOW_TARGET_GENERATION_CHANGED"
-                    probe_item = self.next_ready_subtask()
+                    probe_item = None if self.manual_confirmation_items else self.next_ready_subtask()
                     target_id = probe_item["item_id"] if probe_item is not None else ""
                     if target_id:
                         with self.kernel.transition_lock:
@@ -1436,16 +1638,25 @@ class ProjectTaskAgenda:
                     and self.agenda.items[i["item_id"]].state == "COMPLETED"
                     for i in self.definition["items"]
                 )
-                if has_completed_observable:
+                if has_completed_observable or self.manual_confirmation_items:
                     try:
                         world_rec = self.reconcile_world_state(host=host_ref)
                     except (OSError, ValueError, RuntimeError) as exc:
-                        stop_reason = str(exc)
+                        if self.manual_confirmation_items:
+                            stopped_item = next(iter(self.manual_confirmation_items))
+                            manual_confirmation_required = True
+                            stop_reason = MANUAL_HOLD
+                        else:
+                            stop_reason = str(exc)
                         break
                     reconciliations.append(world_rec)
                     for rid in world_rec["regressed_items"]:
                         if rid not in reopened_items:
                             reopened_items.append(rid)
+            if self.manual_confirmation_items:
+                stopped_item = next(iter(self.manual_confirmation_items))
+                manual_confirmation_required, stop_reason = True, MANUAL_HOLD
+                break
             item = self.next_ready_subtask()
             if item is None:
                 break
@@ -1499,8 +1710,25 @@ class ProjectTaskAgenda:
                 stopped_item, stop_reason = item_id, str(exc)
                 break
             with self.kernel.transition_lock:
+                if self.practice_stop_reason:
+                    stopped_item, stop_reason = item_id, self.practice_stop_reason
+                    break
+                if expected_target is not None:
+                    # One user-approved budget across all AP1 handoffs, including repairs.
+                    budget = handoff["request"]["requested_budget"]
+                    budget["max_actions"] -= spent_actions
+                    budget["max_failures"] -= spent_failures
+                    budget["max_session_duration_ms"] -= int((time.monotonic() - started) * 1000)
+                    if budget["max_actions"] < 1 or budget["max_failures"] < 0 or budget["max_session_duration_ms"] < 1:
+                        stopped_item, stop_reason = item_id, "B2_AGENDA_PERMISSION_BUDGET_EXHAUSTED"
+                        break
                 self._begin(item_id, "B2_WAITING_AP1_PRACTICE_SESSION")
-            start_result = self.practice_session_service.start(handoff["request"])
+                if item_id in self._single_retries:
+                    self._claim_single_retry(item_id)
+                    handoff["request"]["requested_budget"]["max_actions"] = 1
+                start_result = self.practice_session_service.start(handoff["request"], expected_target=pinned_target)
+                if start_result.accepted:
+                    self.practice_session_id = start_result.session["session_id"]
             if not getattr(start_result, "accepted", False):
                 reason = str(getattr(start_result, "reason", "") or "B2_AP1_SESSION_REJECTED")
                 with self.kernel.transition_lock:
@@ -1509,7 +1737,17 @@ class ProjectTaskAgenda:
                 stopped_item, stop_reason = item_id, reason
                 break
             end = self.practice_session_service.wait_terminal(timeout_s=float(session_timeout_s))
+            if not end["terminal"]:
+                self.request_practice_stop("stop")
+                while not end["terminal"]:
+                    end = self.practice_session_service.wait_terminal(timeout_s=1.0)
             sid = str(end.get("session_id", ""))
+            spent_actions += end["action_count"]
+            spent_failures += end["failure_count"]
+            with self.kernel.transition_lock:
+                if sid != self.practice_session_id:
+                    raise TaskPlanError("B2_PRACTICE_SESSION_IDENTITY_MISMATCH")
+                self.practice_session_id = ""
             sessions.append({"item_id": item_id, "session_id": sid, "state": end.get("state"), "reason": end.get("reason")})
             projection_svc = getattr(self.practice_session_service, "_practice_episode_projection", None)
             episodes = (
@@ -1543,15 +1781,20 @@ class ProjectTaskAgenda:
                 if ep.get("goal_spec_id") == item_id and (ep.get("canonical_run") or {}).get("run_id")
             ]
             last_ep = matching_eps[-1] if matching_eps else (episodes[-1] if episodes else None)
+            receipts = [ep["canonical_run"]["terminal_receipt"] for ep in episodes
+                        if (ep.get("canonical_run") or {}).get("terminal_receipt")]
+            if receipts:
+                sessions[-1]["run_ids"] = [r["run_id"] for r in receipts]
+                sessions[-1]["terminal_input_release_confirmed"] = all(
+                    r["terminal_cleanup_receipt"].get("terminal_input_release_confirmed") is True for r in receipts)
             if end.get("state") != "COMPLETED":
                 with self.kernel.transition_lock:
                     self._release_active_wait(item_id, resolution_prefix="b2.session-incomplete")
                 raw_receipt = ((last_ep or {}).get("canonical_run") or {}).get("terminal_receipt") or {}
                 raw_post = ((last_ep or {}).get("postcondition") or {}).get("verification") or None
-                if (allow_reconcile_uncertain
-                        and end.get("state") == "OBSERVATION_UNCERTAIN"
-                        and last_ep is not None
-                        and raw_receipt.get("runner_started") is True):
+                if (allow_reconcile_uncertain and raw_receipt.get("runner_started") is True
+                        and (end.get("state") in {"OBSERVATION_UNCERTAIN", "TAKEN_OVER", "EMERGENCY_STOPPED", "CANCELLED"}
+                             or not terminal_receipt_truth(raw_receipt)["body_clean"])):
                     rec = self.reconcile_uncertain_action(
                         item_id, session_snapshot=end, episode=last_ep, host=host_ref,
                     )
@@ -1620,6 +1863,10 @@ class ProjectTaskAgenda:
                 break
             completed_items.append(item_id)
             completed_budget += 1
+        if not stop_reason and self.practice_stop_reason:
+            stop_reason = self.practice_stop_reason
+        if not stop_reason and completed_budget >= max_iterations:
+            stop_reason = "B2_AGENDA_REPAIR_BUDGET_EXHAUSTED"
         return {
             "completed_items": completed_items,
             "stopped_item": stopped_item,
@@ -1633,7 +1880,7 @@ class ProjectTaskAgenda:
             "projection": self.task_status_projection(),
         }
 
-    def task_status_projection(self, *, registry=None, practice_session=None, historical_report=False):
+    def task_status_projection(self, *, registry=None, practice_session=None, historical_report=False, check_registry=True):
         """Read-only, path-free unified task status projection shared by Home, MCP, and Companion."""
         with self.kernel.transition_lock:
             try:
@@ -1643,6 +1890,7 @@ class ProjectTaskAgenda:
             self.ec3.refresh(self.agenda.agenda_id)
             plan_items = {i["item_id"]: i for i in self.definition["items"]}
             verified_subtasks = []
+            user_confirmed = []
             remaining_subtasks = []
             missing_capabilities = []
             missing_evidence = []
@@ -1657,7 +1905,7 @@ class ProjectTaskAgenda:
 
             reg_repo = registry or self.registry_repository
             reg_entries = None
-            if reg_repo is not None:
+            if reg_repo is not None and check_registry:
                 try:
                     reg_entries = list(reg_repo.synchronize(persist=False).get("entries", []) or [])
                 except (OSError, ValueError):
@@ -1676,7 +1924,13 @@ class ProjectTaskAgenda:
                 ev = detail.get("evidence") if isinstance(detail.get("evidence"), dict) else {}
                 kind = item["completion"]["kind"]
                 binding = deepcopy(item["skill_binding"]) if item.get("skill_binding") else None
-                if agenda_item.state == "COMPLETED" and item_id not in regressed:
+                if item_id in self.manual_confirmation_items:
+                    detail = {**detail, "reason": MANUAL_HOLD}
+                if agenda_item.state == "COMPLETED" and item_id not in regressed and item_id not in self.manual_confirmation_items:
+                    if ev.get("decision") == "MARK_APPLIED":
+                        user_confirmed.append({"item_id": item_id, "title": bounded_failure_summary_text(item["title"]),
+                                               "run_id": ev["run_id"], "effect_state": "UNKNOWN"})
+                        continue
                     rec_receipt = ev.get("canonical_receipt") if isinstance(ev.get("canonical_receipt"), dict) else None
                     rec_post = ev.get("postcondition_verification") if isinstance(ev.get("postcondition_verification"), dict) else None
                     eff = (
@@ -1705,7 +1959,8 @@ class ProjectTaskAgenda:
                     row = {
                         "item_id": item_id,
                         "title": bounded_failure_summary_text(item["title"]),
-                        "state": "REGRESSED" if item_id in regressed else agenda_item.state,
+                        "state": ("AWAITING_CONFIRMATION" if item_id in self.manual_confirmation_items else
+                                  "REGRESSED" if item_id in regressed else agenda_item.state),
                         "completion_kind": kind,
                         "dependencies": list(item["dependencies"]),
                         "blocked_by": blocked_by,
@@ -1736,6 +1991,9 @@ class ProjectTaskAgenda:
                         cleanup_confirmed = bool(detail["body_clean"])
                     elif isinstance(detail.get("truth"), dict) and "body_clean" in detail["truth"]:
                         cleanup_confirmed = bool(detail["truth"]["body_clean"])
+                    if not binding and kind in {"ACTION_VERIFIED", "ACTION_THEN_SCENE"}:
+                        missing_capabilities.append({"item_id": item_id, "capability_id": "", "revision": "",
+                                                     "reason": "SKILL_NOT_BOUND"})
                     if binding is not None and reg_by_key is not None:
                         ekey = f"{binding['capability_id']}@{binding['revision']}"
                         found = reg_by_key.get(ekey)
@@ -1797,8 +2055,7 @@ class ProjectTaskAgenda:
                 "available": True,
                 "read_only": True,
                 "execution_authority": False,
-                "plan_id": self.definition["plan_id"],
-                "plan_revision": self.definition["revision"],
+                **self._history_identity(),
                 "plan_title": bounded_failure_summary_text(self.definition["goal"]["title"]),
                 "session_status": self.session.status,
                 "history_status": self.history_status,
@@ -1807,9 +2064,10 @@ class ProjectTaskAgenda:
                 "verified_subtasks": verified_subtasks,
                 "remaining_subtasks": remaining_subtasks,
                 "verified_count": len(verified_subtasks),
-                "total_subtasks": len(verified_subtasks) + len(remaining_subtasks),
-                "all_subtasks_verified": bool(verified_subtasks) and not remaining_subtasks,
-                "stop_reason": stop_reason,
+                "user_confirmed_subtasks": user_confirmed,
+                "total_subtasks": len(verified_subtasks) + len(remaining_subtasks) + len(user_confirmed),
+                "all_subtasks_verified": bool(verified_subtasks) and not (remaining_subtasks or user_confirmed or manual),
+                "stop_reason": MANUAL_HOLD if self.manual_confirmation_items else stop_reason,
                 "last_effect_state": last_effect_state,
                 "last_run_id": last_run_id,
                 "cleanup_confirmed": None if manual and historical_report else cleanup_confirmed,
@@ -1818,6 +2076,12 @@ class ProjectTaskAgenda:
                 "retained_verified_items": [v["item_id"] for v in verified_subtasks],
                 "regressed_items": sorted(regressed),
                 "manual_confirmation_required": manual,
+                "unresolved_side_effects": [
+                    {"title": bounded_failure_summary_text(plan_items[k]["title"]),
+                     "history_revision": self._history_revision, "reason": bounded_failure_summary_text(h["reason"]),
+                     **{field: h[field] for field in ("item_id", "run_id", "receipt_hash", "recorded_at_ms",
+                                                     "reversibility")}}
+                    for k, h in self.manual_confirmation_items.items()],
                 "reconciliation_state": reconciliation_state,
             }
 

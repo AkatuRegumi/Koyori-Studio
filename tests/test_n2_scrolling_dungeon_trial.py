@@ -567,6 +567,31 @@ def test_player_badge_leaves_the_upward_candidate_observable(app):
     assert image.pixelColor(x, y).getRgb()[:3] == (235, 40, 210)
 
 
+def test_tactical_badge_keeps_player_and_door_observable_after_occlusion(app):
+    world = TacticalDungeonRound(seed=2831, number=1, now=100)
+    world.room, world.clear_at = (1, 1), 100
+    _, (mx, my), _, _ = world.door_geometries()["up"]
+    # A real stopping pose from the scrolling trial. Stay still across the blackout.
+    world.player_x, world.player_y = mx + 7, my + 75
+    world.advance(101)
+    assert world.occlusion_until > 101
+    graph = json.loads(Path("examples/scene_units_tactical_trial.blueprint_v2.json").read_text(encoding="utf-8"))
+    config = {item["id"]: item["value"] for item in graph["resources"]}
+    anchor = config["character"]
+    template = QImage(str(Path("examples") / config["exit_png"]["path"])).convertToFormat(QImage.Format.Format_RGB888)
+    ox, oy = world.viewport_origin()
+    for now, visible in [(101, False), (world.occlusion_until + .01, True)]:
+        world.advance(now)
+        image = QImage(WIDTH, HEIGHT, QImage.Format.Format_RGB888)
+        painter = QPainter(image)
+        paint_dungeon(painter, world)
+        painter.end()
+        assert (image.copy(mx - ox - 10, my - oy - 10, 20, 20) == template) is visible
+        x = world.player_x - ox - anchor.get("offset_x", 0)
+        y = world.player_y - oy - anchor["offset_y"]
+        assert image.pixelColor(round(x), round(y)).getRgb()[:3] == (235, 40, 210)
+
+
 @pytest.mark.parametrize("dx,dy", [(4, -70), (0, -72)], ids=["windows_pose", "badge_centered_on_marker"])
 def test_corridor_badge_and_north_door_survive_overlap(app, dx, dy):
     world = CorridorDungeonRound(seed=2831, number=1, now=100)

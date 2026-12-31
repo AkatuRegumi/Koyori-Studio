@@ -837,6 +837,8 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
             self.runtime_resources_button.setObjectName("OpenRuntimeResources")
             self.project_home_task_plan_button = _style_button(QPushButton("跨运行任务计划…", home_frame), "feature")
             self.project_home_task_plan_button.setObjectName("OpenProjectTaskPlans")
+            self.project_agenda_button = _style_button(QPushButton("任务议程与授权推进…", home_frame), "feature")
+            self.project_agenda_button.setObjectName("OpenProjectTaskAgenda")
             self.project_home_task_plan_button.setToolTip(
                 "管理项目里程碑、子任务与完成条件。蓝图内部的目标、动作与路由在 Blueprint Studio 编辑。"
             )
@@ -857,6 +859,7 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
             workspace_grid.addWidget(self.project_home_gameplay_button, 0, 1)
             workspace_grid.addWidget(self.runtime_resources_button, 1, 0)
             workspace_grid.addWidget(self.project_home_task_plan_button, 1, 1)
+            workspace_grid.addWidget(self.project_agenda_button, 2, 0, 1, 2)
             home.addLayout(workspace_grid)
 
             # Zone 3: Slim Project Switcher & Maintenance Bar
@@ -1383,6 +1386,7 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
                 proposals_changed=self.refresh_blueprint_proposals,
             )
             self.companion_host.panel.plan_review_requested.connect(self._queue_capability_plan)
+            self.companion_host.panel.agenda_requested.connect(self.open_project_task_agenda)
             self.companion_host.panel.configure_project_plans(controller.state_dir,
                 lambda: project_home.load().active_project_id, self._review_companion_plan, self._save_companion_plan)
             self.pinned_capabilities = PinnedCapabilityShortcuts(
@@ -1449,6 +1453,7 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
             self.project_home_blueprint_button.clicked.connect(lambda: self._advanced_project_blueprint_dialog())
             self.runtime_resources_button.clicked.connect(lambda: self.open_runtime_resources_dialog())
             self.project_home_task_plan_button.clicked.connect(self.open_project_task_plans)
+            self.project_agenda_button.clicked.connect(self.open_project_task_agenda)
             self.project_home_player2_button.clicked.connect(self.prepare_player2_from_project)
 
             self.start_button.clicked.connect(lambda: self._run_action("启动 Resident", controller.ensure_resident_running))
@@ -1895,6 +1900,7 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
                 self.project_home_teach_button.setEnabled(False)
                 self.project_home_blueprint_button.setEnabled(False)
                 self.project_home_task_plan_button.setEnabled(False)
+                self.project_agenda_button.setEnabled(False)
                 self.companion_host.panel.refresh_agenda(None)
                 self.project_home_player2_button.setEnabled(False)
                 return
@@ -2012,6 +2018,7 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
             self.project_home_teach_button.setEnabled(project_active)
             self.project_home_blueprint_button.setEnabled(project_active)
             self.project_home_task_plan_button.setEnabled(project_active)
+            self.project_agenda_button.setEnabled(project_active)
             self.companion_host.panel.refresh_agenda(active.manifest_path if active else None,
                                                       self._active_task_agenda_summary)
             self.project_home_player2_button.setEnabled(project_active)
@@ -2019,6 +2026,20 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
 
         def open_project_blueprint_dialog(self, role: str = "") -> None:
             self.open_runtime_resources_dialog(tab=1)
+
+        def open_project_task_agenda(self) -> None:
+            from automation_studio.ui_qt.widgets.task_agenda_panel import TaskAgendaPanel
+
+            dialog = QDialog(self)
+            dialog.setWindowTitle("任务议程与授权推进")
+            dialog.resize(840, 620)
+            panel = TaskAgendaPanel(dialog, controller=controller)
+            QVBoxLayout(dialog).addWidget(panel)
+            panel.perform(panel.load_plan)
+            panel.perform(panel.read_permissions)
+            dialog.exec()
+            dialog.deleteLater()
+            self.refresh_project_home()
 
         def open_project_task_plans(self) -> None:
             self._review_companion_plan(None)
@@ -2029,6 +2050,7 @@ def run_desktop_shell(args: argparse.Namespace) -> int:
             dialog = TaskPlanDialog(
                 self, controller.koyori_project_manifest_path,
                 current_project_id=lambda: project_home.load().active_project_id,
+                registry=self.companion_host.panel.capability_registry,
             )
             if proposal:
                 owner, result = proposal

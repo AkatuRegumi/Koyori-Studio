@@ -26,6 +26,33 @@ from automation_studio.project_task_plan import (
 
 PROPOSAL_SCHEMA = "project_task_plan_proposal_v1"
 MAX_PROPOSAL_ITEMS = 8
+MAX_SKILL_CHOICES = 20
+
+
+def _binding_keys(items):
+    return {(b["capability_id"], b["revision"]) for item in items if (b := item.get("skill_binding"))}
+
+
+def _approved_entries(registry, keys):
+    """Recheck exact selected versions, independently of search order or model visibility."""
+    from automation_studio.learned_capability_registry import LearnedCapabilityRegistryEntry
+
+    if not keys:
+        return {}
+    snapshot = registry.synchronize(persist=False) if registry is not None else {"entries": []}
+    entries = {(r["capability_id"], r["revision"]): LearnedCapabilityRegistryEntry.from_dict(r)
+               for r in snapshot["entries"] if r["admission_state"] == "approved"
+               and (r["capability_id"], r["revision"]) in keys}
+    if keys != entries.keys():
+        raise TaskPlanError("B3_SKILL_NOT_IN_APPROVED_CATALOG")
+    for entry in entries.values():
+        registry.resolve_exact_entry(entry, expected_registry_revision=snapshot["registry_revision"],
+                                     expected_root=registry.root, persist=False)
+    return entries
+
+
+def validate_reviewed_bindings(registry, draft):
+    _approved_entries(registry, _binding_keys(draft["items"]))
 
 
 def task_plan_arguments_schema():
@@ -86,28 +113,53 @@ class ProjectTaskPlanProposalService:
             available_route_owners=("project.task_plan.review_candidate",)))
         self.session = self.request = self.proposal = None
 
-    def approved_choices(self):
-        # A cached Registry declaration is not execution admission. Resolve its
-        # exact Library identity through the original resolver as well. Registry
-        # refresh remains Library-derived; no approval or publication is granted.
+    def approved_choices(self, goal="", *, base=None):
         if self.registry is None:
             return ()
-        from automation_studio.learned_capability_registry import LearnedCapabilityRegistryEntry
-        snapshot = self.registry.synchronize(persist=False)
-        rows = []
-        for raw in snapshot["entries"]:
-            if raw["admission_state"] != "approved":
-                continue
-            entry = LearnedCapabilityRegistryEntry.from_dict(raw)
-            self.registry.resolve_exact_entry(entry, expected_registry_revision=snapshot["registry_revision"],
-                                              expected_root=self.registry.root, persist=False)
-            rows.append({"capability_id": entry.capability_id, "revision": entry.revision,
-                "display_name": entry.display_name})
-            if len(rows) == MAX_PROPOSAL_ITEMS:
-                break
-        return tuple(rows)
+        from automation_studio.learned_capability_registry import LearnedCapabilityRegistryQuery
+        items = base["items"] if base else []
+        phrases = [goal]
+        if base:
+            phrases.extend(row[k] for row in (base["goal"], *items) for k in ("title", "description"))
+        result = self.registry.query(LearnedCapabilityRegistryQuery.create(
+            "task.plan.authoring", allowed_admission_states=("approved",),
+            semantic_terms=[s for s in phrases if s.strip()], max_results=MAX_SKILL_CHOICES,
+        ), rank_semantic_terms=True, persist=False)
+        keys = sorted(_binding_keys(items))
+        keys.extend((m.entry.capability_id, m.entry.revision) for m in result.matches)
+        keys = list(dict.fromkeys(keys))[:MAX_SKILL_CHOICES]
+        checked = _approved_entries(self.registry, set(keys))
+        return tuple({"capability_id": key[0], "revision": key[1], "display_name": checked[key].display_name}
+                     for key in keys)
 
-    def prepare_definition(self, *, base=None):
+    def _scene_catalog(self):
+        import re
+        from automation_studio.koyori_project_context import ROLE_OBSERVATION_BLUEPRINT
+        from automation_studio.blueprint_runtime_product import compile_saved_blueprint_product
+        from automation_studio.project_observation_layer_stack import inspect_project_observation_layer_stack
+        from automation_studio.unified_perception import SceneFactDemand, UnifiedPerceptionProfile
+
+        context = self.service.context
+        if ROLE_OBSERVATION_BLUEPRINT not in context.load().selections:
+            return []
+        path = context.require_resolved_path(ROLE_OBSERVATION_BLUEPRINT)
+        stack = inspect_project_observation_layer_stack(self.service.manifest.manifest_path,
+                                                       base_observation_path=path)
+        plan = compile_saved_blueprint_product(path, observation_layer_paths=stack["layer_paths"]).plan
+        rows = []
+        for node in plan.nodes:
+            if node.op != "scene_state_source" or not node.params.get("perception_profile"):
+                continue
+            profile = UnifiedPerceptionProfile.from_dict(node.params["perception_profile"])
+            for obs in profile.observers:
+                if not obs.enabled or not re.fullmatch(r"[\w.-]+", obs.observer_id):
+                    continue
+                for path, kind in SceneFactDemand.declared_paths(obs).items():
+                    if re.fullmatch(r"[\w-]+(?:\.[\w-]+)+", path):
+                        rows.append(dict(scene_path=path, value_type=kind, observer_id=obs.observer_id))
+        return rows
+
+    def prepare_definition(self, goal="", *, base=None):
         """Bind a read-only authoring inventory to this project and selection."""
         self.baseline = base.payload if base is not None else None
         if self.baseline and len(self.baseline["items"]) > MAX_PROPOSAL_ITEMS:
@@ -117,20 +169,21 @@ class ProjectTaskPlanProposalService:
         self.selected_plan = self.service.selected()
         self.selected_hash = self.selected_plan.payload["content_hash"] if self.selected_plan else ""
         self._current()
-        self.catalog = self.approved_choices()
+        self.scene_catalog = self._scene_catalog()
+        self.catalog = self.approved_choices(goal, base=self.baseline)
         self.template = deepcopy(self.baseline) if self.baseline else new_task_plan(self.project_id)
         self.existing_ids = {f"existing_{n}": row["item_id"] for n, row in
             enumerate(self.baseline["items"] if self.baseline else (), 1)}
         return {"arguments_schema": task_plan_arguments_schema(),
                 "mode": "REVISE" if base is not None else "CREATE",
                 "approved_skill_choices": list(self.catalog),
-                "scene_path_catalog": [], "execution_authorized": False,
+                "scene_path_catalog": deepcopy(self.scene_catalog), "execution_authorized": False,
                 "rules": ["Propose a task-plan draft in the requested semantic JSON format, not a Blueprint or Typed Edit.",
                     "Use short meaningful local_ref values, e.g. prepare/check, not persistent IDs. parent_ref and dependencies refer only to this candidate's local_ref values; root parent_ref is empty.",
                     "When revising, keep the supplied existing_N aliases for retained steps. The local Owner assigns or retains all real item IDs after validation.",
                     "Keep descriptions, explanation and uncertainties concise within the bounded response budget; do not repeat the schema.",
                     "Only listed capability_id/revision pairs may be referenced; omit skill_binding if none apply.",
-                    "No new scene predicates without an authoritative scene-path catalog. Use MANUAL_REVIEW and uncertainties instead.",
+                    "For SCENE_PREDICATE or ACTION_THEN_SCENE use only scene_path_catalog paths or existing predicates. Otherwise use MANUAL_REVIEW and uncertainties.",
                     "Completion kinds are declarations, never evidence. Do not invent game mechanics, input keys or success facts."]}
 
     def prepare(self, goal, *, base=None):
@@ -140,7 +193,7 @@ class ProjectTaskPlanProposalService:
             source_schema="project_task_plan_proposal_contract_v1", observed_at_ms=self.now_ms(),
             freshness="NOT_APPLICABLE", required=True, priority=100,
             summary="Propose an unreviewed TaskPlan definition. Only the user may edit and save it.",
-            payload=self.prepare_definition(base=base))
+            payload=self.prepare_definition(goal, base=base))
         facts = [contract]
         if base is not None:
             fact = brain_source_fact_from_task_plan(base)
@@ -257,18 +310,20 @@ class ProjectTaskPlanProposalService:
             self._write(request.request_id, evidence)
 
     def _validate_bindings(self, draft, *, model_owned=False):
-        requested = {(b["capability_id"], b["revision"]) for item in draft["items"]
-                     if (b := item.get("skill_binding"))}
-        if requested:
-            allowed = ({(r["capability_id"], r["revision"]) for r in self.approved_choices()}
-                       & {(r["capability_id"], r["revision"]) for r in self.catalog})
-            if not requested <= allowed:
-                raise TaskPlanError("B3_SKILL_NOT_IN_APPROVED_CATALOG")
         if model_owned:
+            if not _binding_keys(draft["items"]) <= {(r["capability_id"], r["revision"]) for r in self.catalog}:
+                raise TaskPlanError("B3_SKILL_NOT_IN_APPROVED_CATALOG")
+            if self._scene_catalog() != self.scene_catalog:
+                raise TaskPlanError("B3_PROJECT_CONTEXT_CHANGED")
             existing = [r["completion"] for r in ([self.baseline["goal"], *self.baseline["items"]] if self.baseline else [])]
+            paths = {item["scene_path"] for item in self.scene_catalog}
             for row in [draft["goal"], *draft["items"]]:
-                if "predicate" in row["completion"] and row["completion"] not in existing:
+                predicate = row["completion"].get("predicate", {})
+                path = predicate.get("scene_path")
+                if ("predicate" in row["completion"] and row["completion"] not in existing
+                        and (not isinstance(path, str) or path not in paths)):
                     raise TaskPlanError("B3_SCENE_PATH_NOT_GROUNDED")
+        validate_reviewed_bindings(self.registry, draft)
 
     def approve(self, proposal, draft, *, reviewed_hash):
         with self.kernel.transition_lock:

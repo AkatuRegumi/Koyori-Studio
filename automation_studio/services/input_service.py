@@ -4858,7 +4858,8 @@ class InputService:
     def execute(self, request: InputRequest) -> InputResult:
         backend_name = request.backend or "dry_run"
         scoped_validator = getattr(self, "_dispatch_validator", None)
-        if scoped_validator is not None and request.action not in {"key_up", "mouse_up"}:
+        needs_admission = request.action not in {"key_up", "mouse_up"}
+        if scoped_validator is not None and needs_admission:
             prior = request.dispatch_final_admission
 
             def validate(moment):
@@ -4879,6 +4880,11 @@ class InputService:
                 return guarded
 
             request = replace(request, dispatch_final_admission=validate, metadata=dict(request.metadata or {}))
+        # Simulation has no physical transport boundary of its own. Honour its
+        # target guard here, including when no additional host guard is installed.
+        if needs_admission and (scoped_validator is not None or (
+            backend_name == "dry_run" and request.dispatch_final_admission is not None
+        )):
             rejection = _run_dispatch_final_admission(
                 request, request.metadata, preparation_complete=False)
             if rejection is not None:

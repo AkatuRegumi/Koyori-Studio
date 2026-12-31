@@ -72,6 +72,7 @@ TARGET_STATE_AMBIGUOUS = "AMBIGUOUS"
 TARGET_STATE_OBSERVATION_UNAVAILABLE = "OBSERVATION_UNAVAILABLE"
 _DEFAULT_AVOID_ROLES = ("obstacle", "hazard")
 _CARDINAL_ORDER = ("right", "left", "down", "up")
+_MAX_OCCLUSION_FRAMES = 30
 _SECTOR_8 = ("right", "down_right", "down", "down_left", "left", "up_left", "up", "up_right")
 
 
@@ -509,7 +510,7 @@ def _build_search_plan(
         candidate_sectors.remove(preferred_direction)
         candidate_sectors.insert(0, preferred_direction)
 
-    if strategy == "SEARCH_LAST_KNOWN_SECTOR" and last_known_position is not None:
+    if strategy == "SEARCH_LAST_KNOWN_SECTOR" and last_known_position is not None and candidate_sectors:
         anchor = predicted_position or last_known_position
         dx = anchor["x"] - player_pos["x"]
         dy = anchor["y"] - player_pos["y"]
@@ -520,7 +521,7 @@ def _build_search_plan(
             "target_track_id": target_track_id,
             "last_known_position": dict(last_known_position),
             "predicted_position": dict(predicted_position) if predicted_position is not None else None,
-            "recommended_direction": rec_dir or (candidate_sectors[0] if candidate_sectors else ""),
+            "recommended_direction": rec_dir if rec_dir in candidate_sectors else candidate_sectors[0],
             "distance_to_last_known_px": round(math.hypot(dx, dy), 3),
             "unexplored_sectors": candidate_sectors,
             "observed_sectors": list(observed_sectors),
@@ -667,7 +668,8 @@ class SemanticNavigationTargetQuery:
         reconfirm_disp = _finite_number(self.reconfirm_max_displacement_px, field="reconfirm_max_displacement_px")
         if reconfirm_disp < 0.0:
             raise SemanticNavigationTargetError("NAV_TARGET_RECONFIRM_DISPLACEMENT_INVALID")
-        if isinstance(self.max_occlusion_frames, bool) or not isinstance(self.max_occlusion_frames, int) or not 0 <= self.max_occlusion_frames <= 30:
+        if (isinstance(self.max_occlusion_frames, bool) or not isinstance(self.max_occlusion_frames, int)
+                or not 0 <= self.max_occlusion_frames <= _MAX_OCCLUSION_FRAMES):
             raise SemanticNavigationTargetError("NAV_TARGET_MAX_OCCLUSION_FRAMES_INVALID")
         bounds = None
         if self.walkable_bounds is not None:
@@ -2506,6 +2508,7 @@ def evaluate_camera_navigation_step(
     scene_state: Mapping[str, Any], *, now_ms: float, target_role="boss", telegraph_fact_path="facts.boss.jump_telegraph",
     far_area=.003, near_area=.008, anchor_x=.5, anchor_y=.5, deadzone_px=12,
     gain_x=.5, gain_y=.5, max_step_px=120, invert_x=False, invert_y=False,
+    search_on_loss=False, prediction_ms=0, previous_camera_step=None, stationary_view=True,
 ) -> dict[str, Any]:
     """Project one decision from screen evidence, never a world transform or an input grant.
 
@@ -2527,8 +2530,15 @@ def evaluate_camera_navigation_step(
 
     if not frame or not project_scene_state_age_validity(scene, now_ms=now_ms).is_current:
         return decision("failure", "SCENE_NOT_FRESH")
-    view = _rect(scene.get("viewport"))
     space = scene.get("coordinate_space")
+    view = _rect(scene.get("viewport"))
+    perception = scene.get("perception", {})
+    if "viewport" not in scene and space in {"window_client", "screen"}:
+        manifest = perception.get("frame_manifest", {})
+        region = manifest.get("capture_region")
+        if (str(manifest.get("frame_id")) == frame and manifest.get("coordinate_space") == space
+                and isinstance(region, (list, tuple)) and len(region) == 4):
+            view = _rect(dict(zip(("x", "y", "width", "height"), region)))
     if not view or space not in {"window_client", "screen", "normalized"}:
         return decision("failure", "VIEWPORT_INVALID")
     if not 0 <= far_area <= near_area <= 1:
@@ -2601,7 +2611,37 @@ def evaluate_camera_navigation_step(
         return decision("strafe_left" if left <= right else "strafe_right", "HAZARD_OVERLAP")
 
     targets = [e for e in entities if e.get("role") == target_role]
+    if previous_camera_step is not None:
+        history = previous_camera_step.get("visibility", ())
+        base["visibility"] = (*history[-31:], (perception["frame_manifest"]["captured_at_monotonic"],
+                                              len(targets) == 1))
     evidence = targets or [e for e in entities if e.get("role") == "target_bearing"]
+    discovery = [o for o in scene.get("observations", {}).values()
+                 if o.get("observer_type") == "rgb_discovery" and o.get("entity_role") == target_role]
+    if any(o["reason"] == "TARGET_AMBIGUOUS" for o in discovery):
+        return decision("failure", "TARGET_AMBIGUOUS")
+    if not evidence and discovery:
+        return decision("hold", "MOTION_PAIR_REQUIRED")
+    if not evidence and search_on_loss:
+        tracker = perception.get("temporal_scene_state", {}).get("diagnostics", {}).get("profile", {})
+        occlusion_frames = min(tracker.get("loss_tolerance_frames", 0), _MAX_OCCLUSION_FRAMES)
+        resolution = resolve_semantic_navigation_target(
+            scene, SemanticNavigationTargetQuery(target_role=target_role, reference_position=player,
+                                                 max_occlusion_frames=occlusion_frames))
+        plan = resolution.search_plan
+        if plan and plan["strategy"] == "REOBSERVE_IN_PLACE":
+            return decision("hold", "REOBSERVE_IN_PLACE", search_plan=plan)
+        directions = search_plan_candidate_directions(plan)
+        if directions and (resolution.absence_evidence or {}).get("proven"):
+            # A sector suggests a bounded sweep, never a target or an attack point.
+            yaw = next((d for d in directions if d in ("left", "right")), None)
+            if yaw:
+                # Overlap views through the tracker's occlusion budget. Sweeping
+                # at full slew can skip a moving target on every pass.
+                stride = w / (2 + occlusion_frames)
+                sign = -1 if (yaw == "left") != invert_x else 1
+                return decision("turn", "SEARCH_SECTOR", search_plan=plan,
+                                dx=sign * min(max_step_px, max(1, round(stride * gain_x))))
     if len(evidence) != 1:
         return decision("failure", "TARGET_AMBIGUOUS" if evidence else "TARGET_NOT_OBSERVED")
     entity = evidence[0]
@@ -2615,10 +2655,55 @@ def evaluate_camera_navigation_step(
         target = point(_position(entity.get("position")))
     if not target:
         return decision("failure", "TARGET_POSITION_INVALID")
+    lead = None
+    intercept = False
+    if prediction_ms and targets and entity.get("track_id") and space != "normalized":
+        temporal = perception.get("temporal_scene_state", {})
+        track = next((t for t in temporal.get("visible_tracks", ())
+                      if t["track_id"] == entity["track_id"] and str(t["last_seen_frame_id"]) == frame), None)
+        if track:
+            velocity = _velocity_tuple(track.get("velocity_px_per_s"))
+            reliable = stationary_view and track.get("consecutive_hits", 0) >= 2
+            if previous_camera_step is not None:
+                # A turn contaminates screen velocity. Measure only between
+                # consecutive frames taken with a stationary camera.
+                prev = previous_camera_step
+                stamp = perception["frame_manifest"]["captured_at_monotonic"]
+                base.update(tracked_point=target, tracked_at=stamp, track=entity["track_id"])
+                dt = stamp - prev.get("tracked_at", stamp)
+                reliable = (reliable and prev.get("track") == entity["track_id"]
+                            and prev.get("decision") == "hold" and 0 < dt <= .5)
+                if reliable:
+                    velocity = tuple((v - p) / dt for v, p in zip(target, prev["tracked_point"]))
+                elif bounds and far_area <= bounds[2]*bounds[3]/(w*h) <= near_area:
+                    return decision("hold", "MEASURE_TARGET_MOTION")
+                else:
+                    velocity = None
+            limit = min(max_step_px, min(w, h) / 2)
+            intercept = bool(reliable and velocity and 0 < math.hypot(*velocity) * prediction_ms / 1000 <= limit)
+            lead = _predict_position({"x": target[0], "y": target[1]}, velocity,
+                                     prediction_ms, max_displacement_px=limit if intercept else deadzone_px)
     aim = bounded_aim_delta(
         target[0] - w * anchor_x, target[1] - h * anchor_y, deadzone_px=deadzone_px,
         gain_x=gain_x, gain_y=gain_y, max_step_px=max_step_px, invert_x=invert_x, invert_y=invert_y,
+        lead_x=lead["x"] - target[0] if lead else 0., lead_y=lead["y"] - target[1] if lead else 0.,
+        tracked_intercept=intercept,
     )
+    if previous_camera_step is not None and intercept:
+        from automation_studio.visual_aim import intercept_window
+        available, next_pair = intercept_window(base["visibility"], dt, prediction_ms)
+    if previous_camera_step is not None and intercept and (not aim["aligned"] or not available):
+        # A correction is followed by a stationary pair. Steer to where
+        # that pair will end, but never fire based on this longer forecast.
+        future = _predict_position({"x": target[0], "y": target[1]}, velocity,
+                                   min(2000, prediction_ms + next_pair * 1000 * dt), max_displacement_px=limit)
+        turn = bounded_aim_delta(future["x"] - w * anchor_x, future["y"] - h * anchor_y,
+                                 deadzone_px=0, gain_x=gain_x, gain_y=gain_y, max_step_px=max_step_px,
+                                 invert_x=invert_x, invert_y=invert_y)
+        if not turn["aligned"]:
+            aim.update(dx=turn["dx"], dy=turn["dy"], aligned=False)
+        elif not available:
+            return decision("hold", "WAIT_FOR_VISIBLE_INTERCEPT")
     base.update({k: aim[k] for k in ("dx", "dy", "error_x", "error_y")})
     if not aim["aligned"]:
         return decision("turn", "TRACK_TARGET" if targets else "FOLLOW_BEARING")

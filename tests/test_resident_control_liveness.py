@@ -211,7 +211,9 @@ def test_home_actual_refresh_path_is_single_flight_and_fail_closed(tmp_path,monk
         triggered=Signal(str)
         status_changed=Signal(object)
         def __init__(self,*args,**kwargs):super().__init__()
-        def register(self):return {}
+        def status_snapshot(self):return {"bindings": []}
+        def register(self):return self.status_snapshot()
+        def unregister(self):return True
         def close(self):pass
     monkeypatch.setattr(hotkeys,'GlobalRuntimeHotkeyManager',NoSystemHotkeys)
     monkeypatch.setattr(KoyoriDesktopShellController,'unregister_auxiliary_surface',lambda *a,**k:{})

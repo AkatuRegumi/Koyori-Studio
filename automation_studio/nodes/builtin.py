@@ -717,6 +717,7 @@ def _build_builtin_specs() -> tuple[NodeSpec, ...]:
                 ParamSpec("timeout_ms", "验证超时毫秒", "int", default=1200, min_value=0),
                 ParamSpec("require_same_generation", "要求同一捕获代际", "bool", default=True),
                 ParamSpec("prefetch_for_next_scene_source", "供下一场景源复用", "bool", default=True),
+                ParamSpec("visibility_path", "效果可见性布尔事实（可选）", "string", default=""),
             ],
             capabilities=[
                 "post_action_effect_verification",
@@ -4399,9 +4400,14 @@ def _build_builtin_specs() -> tuple[NodeSpec, ...]:
             category="总控 / 控制",
             description=(
                 "只读本帧视口与角色观测。震波优先跳跃，危险区内侧步或后撤，视外依据方位标记转向。"
-                "目标框面积占视口比例仅作远近代理。没有目标或方位证据时失败，不派发输入。"
+                "目标框面积占视口比例仅作远近代理。默认丢失目标即失败。开启搜索后，短暂遮挡时等待，"
+                "确认本视野未命中时仅建议转向，需连接有界循环并重新观察。"
             ),
-            inputs=[_exec_in(), PortSpec("scene_state", "场景状态", "scene_state", "input", "data", required=True)],
+            inputs=[_exec_in(), PortSpec("scene_state", "场景状态", "scene_state", "input", "data", required=True),
+                    PortSpec("probe_out", "正向探针", "action_receipt", "input", "data"),
+                    PortSpec("probe_back", "回程探针", "action_receipt", "input", "data"),
+                    PortSpec("probe_scene", "回程画面", "scene_state", "input", "data"),
+                    PortSpec("probe_effect", "延迟测量", "action_effect_verification_result", "input", "data")],
             outputs=[
                 PortSpec(name, label, "exec", "output", "exec")
                 for name, label in (("turn", "转向"), ("advance", "向前"), ("retreat", "后撤"),
@@ -4418,6 +4424,9 @@ def _build_builtin_specs() -> tuple[NodeSpec, ...]:
                 ParamSpec("telegraph_fact_path", "震波事实", "string", default="facts.boss.jump_telegraph"),
                 ParamSpec("far_area", "推进面积占比下限", "float", default=.003, min_value=0., max_value=1.),
                 ParamSpec("near_area", "后撤面积占比上限", "float", default=.008, min_value=0., max_value=1.),
+                ParamSpec("search_on_loss", "丢失目标时搜索视野", "bool", default=False),
+                ParamSpec("calibration_landmark", "静止参照物 ID（留空不校准）", "string", default=""),
+                ParamSpec("prediction_ms", "转向预判时长（毫秒）", "int", default=0, min_value=0, max_value=250),
             ] + [
                 ParamSpec(name, label, kind, default=default, min_value=minimum, max_value=maximum)
                 for name, label, kind, default, minimum, maximum in VISUAL_AIM_NUMERIC_PARAMS

@@ -172,6 +172,10 @@ def task_agenda_text(summary):
     state = summary.get("reconciliation_state")
     if summary.get("manual_confirmation_required") or state == "MANUAL_CONFIRM_REQUIRED_UNKNOWN_SIDE_EFFECT":
         parts.append("中断后副作用不确定，需人工确认")
+    if summary.get("unresolved_side_effects"):
+        parts.append("重启后仍待确认，已阻止重复执行")
+    if confirmed := summary.get("user_confirmed_subtasks"):
+        parts.append(f"另有 {len(confirmed)} 项由用户确认生效，不计为已验证")
     if ids := summary.get("regressed_items"):
         names = [_fact(r["title"], 18) for r in summary["remaining_subtasks"] if r["item_id"] in ids]
         parts.append(f"世界状态回退待修 {len(ids)} 项（需重做）" + "、".join(names[:3]))
@@ -182,8 +186,7 @@ def task_agenda_text(summary):
         parts.append(note)
     if title := missing_task_step(summary):
         parts.append("缺能力 " + _fact(title, 24))
-    if summary.get("missing_capabilities"):
-        miss = summary["missing_capabilities"][0]
+    if miss := next((m for m in summary.get("missing_capabilities", ()) if m["capability_id"]), None):
         parts.append(f"缺能力 {_fact(miss['capability_id'], 24)}@{_fact(miss['revision'], 16)}")
     if summary.get("stop_reason"):
         parts.append("停因 " + _fact(summary["stop_reason"], 36))

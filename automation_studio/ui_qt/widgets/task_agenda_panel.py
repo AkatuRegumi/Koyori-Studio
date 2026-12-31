@@ -1,7 +1,8 @@
-"""Normal UI for B2 explicit EC3 coordination; never starts a run or a model."""
+"""Review local evidence or authorize the Resident to progress a selected plan."""
 import json
 from pathlib import Path
 
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QInputDialog, QLabel, QMessageBox,
     QPlainTextEdit, QPushButton, QVBoxLayout, QWidget, QApplication)
 
@@ -26,23 +27,135 @@ class TaskAgendaPanel(QWidget):
         QApplication.instance().aboutToQuit.connect(self._shutdown)
         self.destroyed.connect(self._shutdown)
         layout = QVBoxLayout(self)
-        note = QLabel("同一 Project / 计划版本可恢复已保存的历史完成证据；每次载入建立新的 EC3/BE4 会话。\n"
-            "历史 COMPLETED 不保证当前条件满足，也不代表现在可执行；旧运行、关联票据及输入授权不会恢复。\n"
-            "只读观察使用当前 Resident 来源，不自动应用 Project 资源。任务审阅与关联运行均不授予真实输入权限。\n"
-            "精确技能绑定子任务须经由 AP1 与正式准入校验后执行；父里程碑/目标不自动完成。", self)
+        note = QLabel("载入计划只恢复历史证据。推进前会核对当前窗口、许可和现场。关闭面板不会停止常驻端的任务。", self)
         note.setWordWrap(True); layout.addWidget(note)
         row = QHBoxLayout(); layout.addLayout(row)
-        self.button(row, "载入 Home 当前计划", self.load_plan, "LoadTaskAgenda")
-        self.button(row, "刷新协调状态", self.refresh, "RefreshTaskAgenda")
-        self.button(row, "取消本协调会话", self.cancel, "CancelTaskAgenda")
+        self.local_buttons = [
+            self.button(row, "载入 Home 当前计划", self.load_plan, "LoadTaskAgenda"),
+            self.button(row, "刷新协调状态", self.refresh, "RefreshTaskAgenda"),
+            self.button(row, "取消本协调会话", self.cancel, "CancelTaskAgenda")]
+        self.button(row, "读取常驻端许可", self.read_permissions, "ReadTaskAgendaPermissions")
+        row = QHBoxLayout(); layout.addLayout(row)
+        self.permission = QComboBox(self)
+        self.permission.setObjectName("TaskAgendaPermission")
+        self.permission.setPlaceholderText("选择已启用的练习许可")
+        row.addWidget(self.permission, 1)
+        self.start_button = self.button(row, "授权并推进计划…", self.start_agenda, "StartTaskAgenda")
+        self.confirm_button = self.button(row, "人工确认未决副作用…", self.resolve_pending, "ConfirmTaskAgenda")
+        row = QHBoxLayout(); layout.addLayout(row)
+        self.controls = [self.button(row, text, lambda cmd=cmd: self.control(cmd), name) for cmd, text, name in (
+            ("stop", "停止推进", "StopTaskAgenda"), ("takeover", "人工接管", "TakeoverTaskAgenda"),
+            ("emergency_stop", "紧急停止", "EmergencyStopTaskAgenda"))]
+        self.agenda_id = ""
+        self.resident_status = {}
+        self.monitor = SingleFlightRead(self)
+        self.monitor.ready.connect(self._resident_updated)
+        self.monitor.failed.connect(lambda exc: self.status.setText(f"暂时读不到运行状态，请在常驻端核实。{exc}"))
+        self.timer = QTimer(self, interval=250)
+        self.timer.timeout.connect(lambda: self.monitor.request(self.controller.practice_task_agenda_status))
         self.items = QComboBox(self); self.items.setObjectName("TaskAgendaItems"); layout.addWidget(self.items)
         row = QHBoxLayout(); layout.addLayout(row)
         self.observe_button = self.button(row, "只读观察并核验", self.observe, "ObserveTaskAgenda")
-        self.button(row, "人工复核…", self.review, "ReviewTaskAgenda")
-        self.button(row, "关联下一次 Workbench 正式运行", self.arm, "ArmTaskAgendaRun")
+        self.local_buttons.extend([self.observe_button,
+            self.button(row, "人工复核…", self.review, "ReviewTaskAgenda"),
+            self.button(row, "关联下一次工作台正式运行", self.arm, "ArmTaskAgendaRun")])
         self.status = QLabel("尚未载入计划；不会自动推理或运行。", self); layout.addWidget(self.status)
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setWordWrap(True)
         self.text = QPlainTextEdit(self); self.text.setReadOnly(True); self.text.setObjectName("TaskAgendaStatus")
         layout.addWidget(self.text)
+        self._set_active(False)
+
+    def _set_active(self, active):
+        for button in self.controls:
+            button.setEnabled(active)
+        for button in self.local_buttons:
+            button.setEnabled(not active)
+        self.start_button.setEnabled(not active and self.coordinator is not None)
+        self.confirm_button.setEnabled(not active and bool(self.coordinator and self.coordinator.manual_confirmation_items))
+        self.permission.setEnabled(not active)
+        if active:
+            self.timer.start()
+        else:
+            self.timer.stop()
+
+    def read_permissions(self):
+        previous = self.permission.currentData()
+        self.permission.clear()
+        for profile in self.controller.practice_permission_profiles():
+            if profile["enabled"]:
+                self.permission.addItem(f"{profile['display_name']} · {profile['target_profile_id']} · r{profile['profile_revision']}", profile)
+        self.permission.setCurrentIndex(self.permission.findData(previous) if previous else -1)
+        self.status.setText("请选择本次许可。" if self.permission.count() else "请先在自主练习中创建并启用当前窗口的许可。")
+        live = self.controller.practice_task_agenda_status()
+        if live["active"]:
+            self.agenda_id = live["agenda_id"]
+            self._resident_updated(live)
+
+    def start_agenda(self):
+        if self.worker is not None or self.coordinator.armed_item or self.coordinator.pending_run:
+            raise ValueError("请先结束当前观察或运行关联。")
+        profile = self.permission.currentData()
+        if not profile:
+            raise ValueError("请读取常驻端许可并明确选择本次使用的档位。")
+        d = self.coordinator.definition
+        bindings = [f"{i['title']} · {b['capability_id']}@{b['revision']}" for i in d["items"]
+                    if (b := i.get("skill_binding"))]
+        budget = profile["budget"]
+        scope = "、".join(profile["capability_ids"])
+        message = (f"计划《{d['goal']['title']}》第 {d['revision']} 版\n"
+            f"许可 {profile['display_name']} · {profile['profile_id']} 第 {profile['profile_revision']} 版\n"
+            f"绑定窗口 {profile['target_profile_id']} · 最多 {budget['max_actions']} 次动作，"
+            f"{budget['max_session_duration_ms'] / 1000:g} 秒\n"
+            "已绑定步骤\n" + ("\n".join(bindings) or "无") + f"\n可用技能（含前置）\n{scope}\n\n"
+            "本次为实跑，允许在许可范围内发送真实键鼠输入。只读观察不派发输入。"
+            "关闭面板后仍会继续，可随时人工接管或紧急停止。确认本次推进？")
+        if QMessageBox.question(self, "确认本次实跑范围", message, QMessageBox.Yes | QMessageBox.Cancel,
+                                QMessageBox.Cancel) != QMessageBox.Yes:
+            return
+        result = self.controller.start_practice_task_agenda(plan=d, profile=profile, operator_confirmed_real_input=True)
+        self.agenda_id = result["agenda_id"]
+        self.resident_status = result
+        self.status.setText("常驻端已接收，等待第一项进度。")
+        self._set_active(True)
+
+    def control(self, command):
+        self._resident_updated(self.controller.control_practice_task_agenda(agenda_id=self.agenda_id, command=command))
+
+    def _resident_updated(self, result):
+        if result["agenda_id"] != self.agenda_id:
+            return
+        self.resident_status = result
+        view = result["projection"]
+        current = view.get("current_item") or {}
+        progress = f"{view['plan_title']} · 已验证 {view['verified_count']}/{view['total_subtasks']} 项"
+        if result["active"]:
+            self.status.setText(progress + " · " + (current.get("title") or "正在核对完成证据"))
+            self._set_active(True)
+            return
+        self.agenda_id = ""
+        self._set_active(False)
+        reason = result["stop_reason"] or "本次推进结束"
+        release = {True: "已确认释键", False: "释键未确认，请检查安全隔离", None: "无本次释键证据"}
+        self.status.setText(f"{progress} · {reason} · {release[result['terminal_input_release_confirmed']]}")
+        self.perform(self._reload_selected)
+
+    def resolve_pending(self):
+        view = self.coordinator.task_status_projection()
+        pending = view["unresolved_side_effects"][0]
+        options = {"已核实生效，不再重做": "MARK_APPLIED", "已核实未生效，允许下一次授权后重做一次": "ALLOW_SINGLE_RETRY"}
+        label = (f"{pending['title']} · {pending['reversibility']}\n运行 {pending['run_id']}\n"
+                 f"回执 {pending['receipt_hash']}\n{pending['reason']}\n请核实现场。此次确认不启动任务，也不计为已验证经验。")
+        choice, ok = QInputDialog.getItem(self, "人工确认未决副作用", label, list(options), 0, False)
+        if not ok:
+            return
+        note, ok = QInputDialog.getText(self, choice, "请填写核查依据（必填）")
+        if not ok or not note.strip():
+            return
+        self.controller.confirm_practice_task_agenda(plan=self.coordinator.definition, pending=pending,
+            decision=options[choice], note=note, operator_confirmed_resolution=True)
+        self._reload_selected()
+        self.status.setText(choice + "。未启动推进。")
 
     def button(self, layout, text, method, name):
         b = QPushButton(text, self); b.setObjectName(name); b.clicked.connect(lambda: self.perform(method)); layout.addWidget(b)
@@ -65,14 +178,19 @@ class TaskAgendaPanel(QWidget):
         if self.coordinator is not None:
             answer = QMessageBox.question(self, "新协调会话", "结束当前协调会话并重新载入计划？已提交的历史完成会保留；未完成的运行关联不会恢复。")
             if answer != QMessageBox.StandardButton.Yes: return
+        self._reload_selected()
+        history = self.coordinator.snapshot()["history"]
+        self.status.setText(f"恢复 {history['restored_count']} 项历史完成。{history['reason']}；未启动运行。")
+
+    def _reload_selected(self):
+        if self.coordinator is not None:
             self.coordinator.cancel()
         self.coordinator = ProjectTaskAgenda(self._service(), observation_supplier=self.controller.observe_fresh_once,
             selected_plan_supplier=lambda: self._service().selected(), application_service=self.application_service)
         self.items.clear()
         for i in self.coordinator.definition["items"]:
             if i["kind"] == "SUBTASK": self.items.addItem(i["title"] + " · " + i["completion"]["kind"], i["item_id"])
-        history = self.coordinator.snapshot()["history"]
-        self.status.setText(f"新 EC3/BE4 会话；恢复 {history['restored_count']} 项历史完成。{history['reason']}；未启动运行。")
+        self._set_active(False)
         self.refresh()
 
     def refresh(self):
@@ -95,8 +213,17 @@ class TaskAgendaPanel(QWidget):
             + (f" · 停止/等待原因：{projection['stop_reason']}" if projection.get("stop_reason") else "")
         )
         if projection.get("missing_capabilities"):
-            miss_caps = "、".join(f"{m['capability_id']}@{m['revision']}({m['reason']})" for m in projection["missing_capabilities"])
+            titles = {row["item_id"]: row["title"] for row in projection["remaining_subtasks"]}
+            miss_caps = "、".join(f"{m['capability_id']}@{m['revision']}({m['reason']})" if m["capability_id"]
+                                 else titles[m["item_id"]] + "（未绑定）" for m in projection["missing_capabilities"])
             lines.append(f"缺失能力：{miss_caps}")
+        if projection["unresolved_side_effects"]:
+            lines.append("重启后仍待确认，已阻止重复执行。请核对现场或等待新的观察证据。")
+        for step in projection["user_confirmed_subtasks"]:
+            lines.append(f"人工确认生效 · {step['title']}（无因果验证）")
+        for step in projection["remaining_subtasks"]:
+            if step["completion_kind"] in {"ACTION_VERIFIED", "ACTION_THEN_SCENE"} and not step.get("skill_binding"):
+                lines.append(f"缺少技能 · {step['title']}，请在任务计划中补绑。")
         for i in self.coordinator.agenda.items.values():
             detail = self.coordinator.details.get(i.item_ref, {})
             historical = f" · 历史完成时间 {detail['completed_at_ms']}（非当前条件/执行许可）" if "completed_at_ms" in detail else ""
@@ -157,5 +284,7 @@ class TaskAgendaPanel(QWidget):
             self.status.setText("协调会话已取消；正在运行的 Canonical Run 请使用原停止入口控制。")
 
     def _shutdown(self):
+        self.timer.stop()
         self.reader.close()
+        self.monitor.close()
         if self.coordinator is not None: self.coordinator.cancel()

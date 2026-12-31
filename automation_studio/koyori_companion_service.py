@@ -1950,7 +1950,7 @@ class KoyoriCompanionService:
         if not instruction.strip():
             raise TaskPlanError("请先选择计划或输入多阶段任务目标。")
         settings = self.settings
-        inventory = owner.prepare_definition()
+        inventory = owner.prepare_definition(instruction)
         before = self.usage_snapshot()
         issues = []
         for attempt in range(2):

@@ -23,6 +23,8 @@ Build Windows desktop and game agents that read pixels, run reviewed blueprints 
 
 Both recordings come from actual runs of the [3D](examples/perspective_3d_combat_evasion_demo.blueprint_v2.json) and [2D](examples/boss_mechanic_avoidance_demo.blueprint_v2.json) examples. The agent sees only rendered RGB frames. The arenas simulate keyboard and mouse input inside the process.
 
+The [RGB discovery tests](tests/test_y_series_discovery_and_transfer.py) use synthetic scenes to measure camera response from background texture and test reversible interactions on two devices before proposing a blueprint for review.
+
 ## How it works
 
 ```text
@@ -40,6 +42,7 @@ Window pixels → SceneState ────────────────→
 The desktop app can reuse an approved skill locally without a model call. A companion or [external agent](docs/KOYORI_EXTERNAL_AGENT_GUIDE.md) can draft a blueprint for review. Saving a draft and authorizing real input are separate decisions.
 
 Ask the companion for a multi-stage plan. It checks saved project plans first and shows which steps still hold, need rework or require manual confirmation after an interruption.
+After you review the plan and grant permission in Home, Resident can work through the steps. If an action’s outcome is unclear, restarting keeps that step on hold until a fresh observation or your explicit decision resolves it.
 
 The [runtime](docs/ARCHITECTURE.md) records execution and effects separately. A completed run can still be `UNVERIFIED` if no effect check ran. A check can confirm the effect (`VERIFIED`), disprove it (`REJECTED`) or lack usable evidence (`UNKNOWN`).
 
@@ -54,6 +57,8 @@ Use Windows 10 or 11 x64 and Python 3.11. Open PowerShell in the repository root
 ```
 
 Use `--mode headless` for a scorecard or `--mode interactive` to play. No model weights, API key or desktop control permission is needed for the demos.
+
+Run `.\.venv\Scripts\python.exe -B tools\dynamic_unfamiliar_arena_exam.py` to test reordering buttons and moving targets behind cover using synthetic RGB frames, a replay clock and simulated input.
 
 - Run [`start_koyori.bat`](start_koyori.bat) to open Home, then launch Blueprint Studio to inspect the examples.
 - Run [`stop_koyori_resident.bat`](stop_koyori_resident.bat) to stop the resident process when you finish.
