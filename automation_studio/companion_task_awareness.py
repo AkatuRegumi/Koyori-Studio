@@ -189,7 +189,13 @@ def task_agenda_text(summary):
     if miss := next((m for m in summary.get("missing_capabilities", ()) if m["capability_id"]), None):
         parts.append(f"缺能力 {_fact(miss['capability_id'], 24)}@{_fact(miss['revision'], 16)}")
     if summary.get("stop_reason"):
-        parts.append("停因 " + _fact(summary["stop_reason"], 36))
+        reason = summary["stop_reason"]
+        if reason in ("NO_SEMANTIC_COMPOSITION_WITHIN_BOUNDS", "B2_PRACTICE_GOAL_INTENT_UNRESOLVED"):
+            parts.append("缺少可用技能，请在任务议程检查可逆探索授权")
+        elif reason == "EXPLORATION_REVIEW_REQUIRED":
+            parts.append("探索结束，请检查待审提案，尚未批准")
+        else:
+            parts.append("停因 " + _fact(reason, 36))
     return " · ".join(parts)
 
 

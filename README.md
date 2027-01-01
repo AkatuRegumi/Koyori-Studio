@@ -23,7 +23,7 @@ Build Windows desktop and game agents that read pixels, run reviewed blueprints 
 
 Both recordings come from actual runs of the [3D](examples/perspective_3d_combat_evasion_demo.blueprint_v2.json) and [2D](examples/boss_mechanic_avoidance_demo.blueprint_v2.json) examples. The agent sees only rendered RGB frames. The arenas simulate keyboard and mouse input inside the process.
 
-The [RGB discovery tests](tests/test_y_series_discovery_and_transfer.py) use synthetic scenes to measure camera response from background texture and test reversible interactions on two devices before proposing a blueprint for review.
+The [RGB discovery tests](tests/test_y_series_discovery_and_transfer.py) use synthetic scenes to measure camera response from background texture and test reversible interactions on two devices before proposing a blueprint for review. [Interference and exploration tests](tests/test_z_series_causal_discovery_graduation.py) check unrelated notifications and explicitly authorized reversible key trials that produce reviewable drafts.
 
 ## How it works
 
@@ -80,6 +80,16 @@ The core runs without PyAutoGUI, pynput, PyTorch or Ultralytics. See [third-part
 **Live trial** takes three steps. Check the window and picture, record or freeze a frame, then select an input method and run the preflight check. This preview uses a frozen frame from the 3D demo.
 
 ![Live trial with a synthetic arena frame](docs/assets/ui_live_trial_workbench.png)
+
+## What the isolated trials demonstrate
+
+- **Z · Causal discovery.** Quiet controls, competing explanations and repeated probes help separate an action's effect from unrelated animation.
+- **AA · Second workday.** A reviewed blueprint must pass a live-mode trial with verified effects before explicit publication. A fresh process reuses the pinned version. When the effect is rejected, another reviewed trial can produce a new revision without rewriting the old one.
+- **AB · Unfamiliar warehouse.** A moving RGB viewport supplies unknown objects and background motion. The agent maps reachable views, checks local cues with reversible keys and asks for help when it cannot establish the goal. Run `python -m pytest -q -s tests/test_ab_unfamiliar_warehouse_graduation.py` to see the scorecards.
+
+These tests use isolated input and display ports and scripted review decisions. AB assumes textured scenes, fixed cardinal steps, an approved control set and a visible completion criterion. Its map lasts one session. It does not learn arbitrary controls or publish new skills automatically.
+
+Use `rgb_discovery` with `presence_flag`, `survey: true` and a `survey_controls` mapping from `left/right/up/down` to approved movement keys. The session also needs one or two reviewed reversible interaction keys.
 
 ## Compatibility
 

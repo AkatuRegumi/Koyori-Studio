@@ -12,10 +12,15 @@ jobs:
   core:
     runs-on: windows-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, workday, exploration, survey]
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUTF8: "1"
+      SUITE: ${{ matrix.suite }}
       PYTHONNOUSERSITE: "1"
     steps:
       - uses: actions/checkout@v6
@@ -44,31 +49,34 @@ jobs:
             throw 'Architecture Guard must report zero errors and warnings'
           }
 
-      - name: Cold start, input, ONNX, arenas, companion, workday and dynamic grounding
+      - name: Cold start, input, ONNX, arenas, companion, workday, dynamic grounding and cold recall
         run: |
           $runs = New-Item -ItemType Directory -Path (Join-Path $PWD 'runs') -Force
-          $job = 'core', 'workday' | ForEach-Object -Parallel {
-            $base = Join-Path $using:runs.FullName ("ci-$_-" + [guid]::NewGuid().ToString("N"))
-            if (Test-Path -LiteralPath $base) { throw "pytest directory already exists" }
-            if ($_ -eq 'core') {
-              python -B -m pytest -p no:cacheprovider -q --basetemp $base `
-                tests/test_public_oss_cold_start.py::test_empty_profile_qt_startup_without_optional_packages `
-                tests/test_input_backend_authority_unification_closure.py `
-                tests/test_external_computer_use_mcp.py::test_external_scancode_through_canonical_runner `
-                tests/test_onnx_yolo_runtime.py `
-                tests/test_layer5h_real_model_roundtrip.py::test_model_prelabeling_default_uses_isolated_worker_source `
-                tests/test_boss_mechanic_evasion_and_arena_demo.py `
-                tests/test_perspective_3d_combat_evasion.py `
-                tests/test_companion_soul_loop_blueprint_draft_and_reuse.py `
-                tests/test_companion_multi_stage_task_plan_closure.py
-            } else {
-              python -B -m pytest -p no:cacheprovider -q -s --basetemp $base `
-                tests/test_w_series_unattended_workday_graduation.py `
-                tests/test_x_series_dynamic_grounding_and_exploration.py `
-                tests/test_y_series_verification_and_calibration.py `
-                tests/test_y_series_discovery_and_transfer.py
-            }
-            if ($LASTEXITCODE -ne 0) { throw "$_ tests failed ($LASTEXITCODE)" }
-          } -AsJob
-          $job | Receive-Job -Wait
-          if ($job.State -ne 'Completed') { throw 'Windows tests failed' }
+          $base = Join-Path $runs.FullName ("ci-$env:SUITE-" + [guid]::NewGuid().ToString("N"))
+          if (Test-Path -LiteralPath $base) { throw "pytest directory already exists" }
+          if ($env:SUITE -eq 'core') {
+            python -B -m pytest -p no:cacheprovider -q --basetemp $base `
+              tests/test_public_oss_cold_start.py::test_empty_profile_qt_startup_without_optional_packages `
+              tests/test_input_backend_authority_unification_closure.py `
+              tests/test_external_computer_use_mcp.py::test_external_scancode_through_canonical_runner `
+              tests/test_onnx_yolo_runtime.py `
+              tests/test_layer5h_real_model_roundtrip.py::test_model_prelabeling_default_uses_isolated_worker_source `
+              tests/test_boss_mechanic_evasion_and_arena_demo.py `
+              tests/test_perspective_3d_combat_evasion.py `
+              tests/test_companion_soul_loop_blueprint_draft_and_reuse.py `
+              tests/test_companion_multi_stage_task_plan_closure.py
+          } elseif ($env:SUITE -eq 'workday') {
+            python -B -m pytest -p no:cacheprovider -q -s --basetemp $base `
+              tests/test_w_series_unattended_workday_graduation.py `
+              tests/test_x_series_dynamic_grounding_and_exploration.py `
+              tests/test_y_series_verification_and_calibration.py `
+              tests/test_y_series_discovery_and_transfer.py
+          } elseif ($env:SUITE -eq 'exploration') {
+            python -B -m pytest -p no:cacheprovider -q -s --basetemp $base `
+              tests/test_z_series_causal_discovery_graduation.py `
+              tests/test_aa_second_workday.py
+          } else {
+            python -B -m pytest -p no:cacheprovider -q -s --basetemp $base `
+              tests/test_ab_unfamiliar_warehouse_graduation.py
+          }
+          if ($LASTEXITCODE -ne 0) { throw "$env:SUITE tests failed ($LASTEXITCODE)" }

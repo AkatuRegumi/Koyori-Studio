@@ -252,6 +252,7 @@ class DeclarativeObserverProfile:
         elif observer_type == "rgb_discovery":
             if (
                 output.kind not in {"entity_position", "presence_flag"}
+                or (params.get("survey") is True and output.kind != "presence_flag")
                 or params.get("motion", "any") not in {"left", "right", "any", "salient"}
                 or params.get("shape") not in {None, "square", "wide", "ring"}
             ):
@@ -1822,10 +1823,58 @@ class _PixelDiscovery:
     """One RGB stream. Keep the previous texture and bounded component history off receipts."""
 
     def __init__(self):
+        self.previous_survey = []
+        self.prior_survey = []
         self.sample_key = None
         self.history = []
+        self.recent_changes = []
         self.effect = None
         self.flow = None
+
+    def _survey(self, frame):
+        import cv2
+        import numpy as np
+
+        w, h = frame.content_size
+        rgb = np.frombuffer(frame.payload, np.uint8).reshape(h, w, 3)
+        # Outliers on either side of the luminance distribution include neutral objects.
+        median = np.median(self.gray)
+        contrast = np.abs(self.gray.astype(np.float32) - median)
+        mask = (contrast > max(32, 4 * np.median(contrast))) | (np.ptp(rgb, axis=2) > 64)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+        entities = []
+        for idx in range(1, count):
+            x, y, bw, bh, area = map(int, stats[idx])
+            if area < 12 or area > w*h/4 or min(bw, bh) < 2:
+                continue
+            if len(entities) == 64:
+                return None
+            patch = labels[y:y+bh, x:x+bw] == idx
+            pixels = rgb[y:y+bh, x:x+bw][patch]
+            shape = cv2.resize(patch.astype(np.uint8), (8,8), interpolation=cv2.INTER_NEAREST)
+            color = tuple(map(int, pixels.mean(axis=0)))
+            signature = (bw, bh, np.packbits(shape).tobytes().hex(), *color)
+            histogram = np.bincount((pixels[:,0]//64)*16 + (pixels[:,1]//64)*4 + pixels[:,2]//64, minlength=64)
+            appearance = dict(contract="accepted_bbox_rgb_histogram_v1", histogram=(histogram/area).tolist())
+            entities.append(dict(purpose="unknown", appearance=appearance, box=[x,y,bw,bh], center=[x+bw/2, y+bh/2],
+                signature=signature, contrast=round(float(contrast[y:y+bh, x:x+bw][patch].mean()), 2),
+                motion="unknown", proximity_cue=False, frame_id=str(frame.frame_id)))
+        if self.flow and self.previous_survey:
+            dx, dy = self.flow["x"], self.flow["y"]
+            for e in entities:
+                old = [o for o in self.previous_survey if o["signature"] == e["signature"]]
+                aligned = [o for o in old if max(abs(b-a-d) for a,b,d in zip(
+                    o["center"], e["center"], (dx,dy))) <= 1]
+                if len(aligned) == 1:
+                    e["motion"] = "camera_coupled" if dx or dy else "stationary"
+                elif len(old) == 1 and old[0]["center"] != tuple(e["center"]):
+                    e["motion"] = "moving_independent"
+                elif not dx and not dy and self.prior_survey:
+                    prev2 = [o for o in self.prior_survey if o["signature"] == e["signature"]
+                             and max(abs(b-a) for a,b in zip(o["center"], e["center"])) <= 1]
+                    if len(prev2) == 1:
+                        e["motion"] = "stationary"
+        return dict(entities=entities, size=[w,h], frame_id=str(frame.frame_id), flow=self.flow)
 
     def _sample(self, frame, key):
         import cv2
@@ -1836,8 +1885,16 @@ class _PixelDiscovery:
         rgb = np.frombuffer(frame.payload, np.uint8).reshape(h, w, 3)
         gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
         self.flow = None
-        if not self.sample_key or self.sample_key[2:] != key[2:] or key[0] <= self.sample_key[0]:
+        if (
+            not self.sample_key
+            or self.sample_key[2:] != key[2:]
+            or key[0] < self.sample_key[0]
+            or (key[0] == self.sample_key[0] and key[1] == self.sample_key[1])
+        ):
             self.history.clear()
+            self.recent_changes.clear()
+            self.previous_survey = []
+            self.prior_survey = []
         else:
             delta = background_translation(self.gray, gray)
             if delta:
@@ -1847,6 +1904,7 @@ class _PixelDiscovery:
         chroma = np.ptp(rgb, axis=2)
         mask = (chroma > max(16, np.percentile(chroma, 50) * 1.5)).astype(np.uint8)
         count, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+        self.colors = colors = {}
         boxes = {}
         for idx in range(1, count):
             x, y, bw, bh, size = map(int, stats[idx])
@@ -1855,6 +1913,7 @@ class _PixelDiscovery:
             patch = labels[y : y + bh, x : x + bw] == idx
             signature = cv2.resize(patch.astype(np.uint8), (8, 8), interpolation=cv2.INTER_NEAREST).tobytes()
             boxes[(x, y, bw, bh)] = signature
+            colors[(x, y, bw, bh)] = tuple(map(int, rgb[y:y+bh, x:x+bw][patch].mean(axis=0)))
             if len(boxes) > 64:
                 break
         if not self.flow or max(abs(self.flow["x"]), abs(self.flow["y"])) > 1:
@@ -1890,12 +1949,32 @@ class _PixelDiscovery:
             self._sample(frame, key)
         boxes = self.history[-1][0]
         meta = {"background_flow": self.flow}
+        if profile.params.get("survey") is True:
+            survey = self._survey(frame)
+            if survey is None:
+                return ObserverResult(
+                    False,
+                    *args,
+                    reason="SURVEY_CAPACITY",
+                    component_extraction_complete=False,
+                    source_metadata={**meta, "survey_error": "SURVEY_CAPACITY"},
+                )
+            survey["controls"] = profile.params.get("survey_controls", {})
+            if self.flow and not self.flow["x"] and not self.flow["y"]:
+                self.prior_survey = self.previous_survey
+            else:
+                self.prior_survey = []
+            self.previous_survey = [dict(signature=e["signature"], center=tuple(e["center"])) for e in survey["entities"]]
+            meta["survey"] = survey
+            return ObserverResult(bool(self.previous_survey), *args, confidence=1.0,
+                                  match_count=len(self.previous_survey), source_metadata=meta)
         if len(boxes) > 64:
             return ObserverResult(
                 False, *args, reason="TARGET_AMBIGUOUS", component_extraction_complete=False
             )
         if profile.output.kind == "presence_flag":
             meta["components"] = list(boxes)
+            meta["features"] = [[*rect, *self.colors[rect], sig.hex()] for rect, sig in boxes.items()]
             if profile.params.get("shape") == "ring":
                 present = any(sig[36] == 0 and sum(sig) >= 12 for sig in boxes.values())
                 return ObserverResult(
@@ -1932,10 +2011,12 @@ class _PixelDiscovery:
                         stable.append(rect)
                 if len(stable) == 1:
                     self.effect = stable[0], boxes[stable[0]], t
+                    self.recent_changes = [*self.recent_changes[-15:], (stable[0], t)]
                 if self.effect and len(stable) <= 1:
                     rect, _, first = self.effect
                     stable = [rect]
-                    meta.update(first_change=first, region=rect)
+                    meta.update(first_change=first, region=rect, signature=[*rect[2:], *self.colors[rect], boxes[rect].hex()])
+                    meta["change_history"] = list(self.recent_changes)
             return ObserverResult(
                 len(stable) == 1,
                 *args,
@@ -3936,7 +4017,25 @@ class UnifiedPerceptionSceneSource:
                 for observation in observation_records:
                     if observation["observer_type"] == "rgb_discovery":
                         scene_state["perception"]["background_flow"] = observation["source_metadata"].get("background_flow")
-                        break
+                        if "survey" in observation["source_metadata"]:
+                            scene_state["perception"]["survey"] = observation["source_metadata"]["survey"]
+                        if "survey_error" in observation["source_metadata"]:
+                            scene_state["perception"]["survey_error"] = observation["source_metadata"]["survey_error"]
+                # A cue candidate is local to the observed subject or shares its pigment.
+                # Proximity and reversibility are tested by the author, not inferred here.
+                for obs in observation_records:
+                    if obs["observer_type"] != "rgb_discovery" or not obs["matched"] or obs["output"].get("entity_role") != "target":
+                        continue
+                    rect = [obs["box"][k] for k in ("x","y","width","height")]
+                    parts = next((o["source_metadata"]["features"] for o in observation_records
+                                  if o["observer_type"] == "rgb_discovery" and "features" in o["source_metadata"]), [])
+                    anchor = next((part for part in parts if part[:4] == rect), None)
+                    if anchor:
+                        x, y, w, h = rect
+                        cues = [p for p in parts if p != anchor and (p[4:7] == anchor[4:7] or
+                                (abs(p[0]-x) <= 2*w and abs(p[1]-y) <= 2*h))]
+                        if len(cues) <= 1:
+                            scene_state["perception"].update(visual_cue=bool(cues), target_area=w*h)
                 self.last_scene_state = scene_state
             observer = self.scene_state_projection_observer
             if observer is not None:

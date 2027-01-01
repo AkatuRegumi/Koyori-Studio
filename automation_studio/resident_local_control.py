@@ -1087,6 +1087,7 @@ class ResidentLocalControlServer:
         self._practice_start_lock = threading.Lock()
         self._practice_agenda = None
         self._agenda_worker = None
+        # Only this Resident's latest agenda can supply a one-use experiment review.
         self._agenda_result = {}
         self._practice_episode_service = practice_episode_service
         self._practice_learning_feedback_service = practice_learning_feedback_service
@@ -2324,6 +2325,10 @@ class ResidentLocalControlServer:
             with self._practice_start_lock:
                 if self._agenda_worker is not None and self._agenda_worker.is_alive():
                     raise ValueError("B2_TASK_AGENDA_BUSY")
+                if operation == CONTROL_PRACTICE_TASK_AGENDA_START and "confirmed_reversible_experiment" in payload:
+                    review = self._agenda_result.get("exploration_request")
+                    if not review or payload["confirmed_reversible_experiment"] != review:
+                        raise ValueError("EXPLORATION_REVIEW_REQUIRED")
                 return dispatch_practice_and_ledger_operation(self, operation, payload)
         for _domain_dispatch in (
             dispatch_teaching_operation,

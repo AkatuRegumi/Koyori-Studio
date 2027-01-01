@@ -251,6 +251,14 @@ class SupervisedDesktopIOPolicy:
                 "SupervisedDesktopIOPolicy.backend is forbidden; "
                 "bind one explicit OutputTransport resource instead"
             )
+        def _int_field(key: str, default: int) -> int:
+            raw = data.get(key, default)
+            if raw is None or raw == "":
+                return default
+            if isinstance(raw, bool):
+                raise ValueError(f"{key} must be an integer")
+            return int(raw)
+
         policy = cls(
             policy_id=str(data.get("policy_id", "") or "").strip(),
             mode=str(data.get("mode", "") or "").strip().lower(),
@@ -258,18 +266,16 @@ class SupervisedDesktopIOPolicy:
             allowed_actions=_strings(data.get("allowed_actions")),
             allowed_coordinate_spaces=_strings(data.get("allowed_coordinate_spaces")),
             window_binding_id=str(data.get("window_binding_id", "") or "").strip(),
-            monitor_index=int(data.get("monitor_index", 0) or 0),
-            max_actions=int(data.get("max_actions", DEFAULT_SUPERVISED_ACTIONS) or DEFAULT_SUPERVISED_ACTIONS),
-            max_total_duration_ms=int(data.get("max_total_duration_ms", DEFAULT_SUPERVISED_DURATION_MS) or DEFAULT_SUPERVISED_DURATION_MS),
-            max_actions_per_second=int(
-                data.get("max_actions_per_second", LEGACY_DEFAULT_ACTIONS_PER_SECOND)
-                or LEGACY_DEFAULT_ACTIONS_PER_SECOND
+            monitor_index=_int_field("monitor_index", 0),
+            max_actions=_int_field("max_actions", DEFAULT_SUPERVISED_ACTIONS),
+            max_total_duration_ms=_int_field("max_total_duration_ms", DEFAULT_SUPERVISED_DURATION_MS),
+            max_actions_per_second=_int_field(
+                "max_actions_per_second", LEGACY_DEFAULT_ACTIONS_PER_SECOND
             ),
-            max_action_burst=int(
-                data.get("max_action_burst", LEGACY_DEFAULT_ACTION_BURST)
-                or LEGACY_DEFAULT_ACTION_BURST
+            max_action_burst=_int_field(
+                "max_action_burst", LEGACY_DEFAULT_ACTION_BURST
             ),
-            max_target_age_ms=int(data.get("max_target_age_ms", 1500) or 1500),
+            max_target_age_ms=_int_field("max_target_age_ms", 1500),
             require_fresh_action_target=bool(data.get("require_fresh_action_target", True)),
             require_operator_presence=bool(data.get("require_operator_presence", False)),
             require_emergency_stop=bool(data.get("require_emergency_stop", False)),

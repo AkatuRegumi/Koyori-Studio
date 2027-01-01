@@ -256,6 +256,7 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
     latest_scene = dict(scene_state) if isinstance(scene_state, dict) else {}
     last_barrier_result: dict[str, Any] = {}
     change = None
+    calibration = node.params.get("calibration_only", False)
     visibility_path = node.params.get("visibility_path", "")
     clock = ctx.observation_monotonic
     started_verify = clock()
@@ -464,6 +465,14 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
                 if change and change["first_change"] <= anchor_monotonic:
                     outcome, detail, causal_verification = "failure", "CHANGE_PREDATES_ACTION", {}
                     break
+                source = node.params.get("calibration_source")
+                reference = ctx.data_outputs.get(source, {}).get("verification_result", {})
+                # A deliberate calibration pulse is not a no-action control.
+                if change and any(rect == change["region"] and stamp != reference.get("sample_time") and
+                                  0 < anchor_monotonic - stamp <= change["first_change"] - anchor_monotonic
+                                  for rect, stamp in change["change_history"]):
+                    outcome, detail, causal_verification = "failure", "spurious_ambient", {}
+                    break
                 verification_attempts += 1
                 boundary = causal_scene_boundary(scene_state, latest_scene,
                     run_id=str(ctx.control.run_id), action_id=str(canonical_action.get("action_id", "")),
@@ -485,6 +494,15 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
                     detail = verification.reason
                     break
                 if causal_verification["outcome"] == "CONFIRMED":
+                    if change and not calibration:
+                        from automation_studio.action_effect_verification import attribute_pixel_change
+                        reason = attribute_pixel_change(
+                            change, signature=None if source else node.params.get("change_signature"),
+                            reference=reference,
+                        )
+                        if reason:
+                            outcome, detail, causal_verification = "failure", reason, {}
+                            break
                     outcome = "success"
                     detail = verification.reason
                     break
@@ -497,12 +515,15 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
                 effect_contract=effect_contract,
                 before_satisfied=False, after_satisfied=verification.verified, values_observed=False)
     payload = verification.to_dict()
+    if change and detail == "UNATTRIBUTED_SCREEN_CHANGE":
+        payload.update(effect_region=change["region"], effect_signature=change["signature"])
     if (outcome == "success" and causal_verification.get("outcome") == "CONFIRMED"
             and anchor_kind == "input_dispatch_issued_at_monotonic"):
         captured = latest_scene.get("perception", {}).get("frame_manifest", {}).get("captured_at_monotonic")
         if change:
             captured = change["first_change"]
             payload["effect_region"] = change["region"]
+            payload["effect_signature"] = change["signature"]
         if captured and captured > anchor_monotonic:
             payload["observed_effect_latency_ms"] = round((captured - anchor_monotonic) * 1000, 3)
     payload.update({
@@ -515,6 +536,9 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
         "last_barrier_result": dict(last_barrier_result),
         "causal_verification": dict(causal_verification),
     })
+    if calibration:
+        payload.update(verified=False, causal_verification={}, sample_time=change["first_change"] if change else None,
+                       status="observed" if change and outcome == "success" else "unknown")
     ctx.data_outputs[ctx.current] = {
         "result": dict(payload),
         "verification_result": dict(payload),
@@ -522,14 +546,15 @@ def action_effect_verification(ctx: _RunnerContext, node: RuntimeNode) -> _NodeO
         "verified": bool(payload.get("verified", False)),
         "timed_out": bool(outcome == "timeout"),
     }
-    ctx.task_progress.record_verifier(ctx.current, payload, run_id=ctx.control.run_id,
+    if not calibration:
+        ctx.task_progress.record_verifier(ctx.current, payload, run_id=ctx.control.run_id,
                                  action_id=canonical_action.get("action_id", ""))
     ctx.logs.append(
         f"[ACTION_EFFECT_VERIFICATION] {ctx.current} effect={effect_kind} outcome={outcome} "
         f"attempts={verification_attempts} barrier_attempts={barrier_attempts} {detail}"
     )
     ctx.emit_runtime_event(
-        "action_effect_verified" if outcome == "success" else "action_effect_verification_timeout" if outcome == "timeout" else "action_effect_verification_failed",
+        "calibration_sample" if calibration else "action_effect_verified" if outcome == "success" else "action_effect_verification_timeout" if outcome == "timeout" else "action_effect_verification_failed",
         node_id=ctx.current,
         detail=str(detail),
         state=str(ctx.control.state),

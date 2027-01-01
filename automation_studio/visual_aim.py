@@ -176,17 +176,22 @@ def identify_camera_response(scenes, motions, landmark):
         return None
     positions = []
     stamp = 0.0
+    prev_frame_id = None
     for scene in scenes:
         manifest = scene.get("perception", {}).get("frame_manifest", {})
         captured = manifest.get("captured_at_monotonic", 0)
+        frame_id = str(scene.get("frame_id", ""))
         if (
             not scene.get("fresh")
-            or captured <= stamp
+            or not frame_id
+            or captured <= 0.0
+            or captured < stamp
+            or (captured == stamp and frame_id == prev_frame_id)
             or frame_identity_from_scene_state(scene) != identity
             or manifest.get("capture_region") != region
         ):
             return None
-        stamp = captured
+        stamp, prev_frame_id = captured, frame_id
         matches = [
             e
             for e in scene.get("entities", ())
@@ -251,14 +256,15 @@ def background_translation(before, after):
     import numpy as np
 
     h, w = before.shape
+    radius = min(240, max(87, max(w, h) * 3 // 4))
     votes = []
     for y in np.unique(np.linspace(8, h - 8, 4, dtype=int)):
         for x in np.unique(np.linspace(8, w - 8, 6, dtype=int)):
             patch = before[y - 7 : y + 7, x - 7 : x + 7]
             if patch.std() < 6:
                 continue
-            left, top = max(0, x - 87), max(0, y - 87)
-            scores = cv2.matchTemplate(after[top : y + 87, left : x + 87], patch, cv2.TM_CCOEFF_NORMED)
+            left, top = max(0, x - radius), max(0, y - radius)
+            scores = cv2.matchTemplate(after[top : y + radius, left : x + radius], patch, cv2.TM_CCOEFF_NORMED)
             _, peak, _, (i, j) = cv2.minMaxLoc(scores)
             if peak < 0.88:
                 continue

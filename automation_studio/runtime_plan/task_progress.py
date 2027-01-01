@@ -86,7 +86,8 @@ class TaskProgressRecorder:
         self._started = monotonic()
         self.recovery_budget = plan.settings.get(RECOVERY_BUDGET, 0)
         self.verifier_ids = {node.id for node in nodes.values()
-                             if node.enabled and node.op == ACTION_EFFECT_VERIFICATION_OP}
+                             if node.enabled and node.op == ACTION_EFFECT_VERIFICATION_OP
+                             and not node.params.get("calibration_only")}
         self._stage_checks = {stage_id: set() for stage_id in self.sequence}
         for node_id in self.verifier_ids:
             owner = nodes[node_id].provenance.get("instance_path", "").partition("/")[0]

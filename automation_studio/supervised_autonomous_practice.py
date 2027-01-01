@@ -650,6 +650,7 @@ class SupervisedAutonomousPracticeSessionService:
         ).verify
         self._lock = threading.RLock()
         self._worker: threading.Thread | None = None
+        self._gap = None
         self._request: PracticeSessionRequest | None = None
         self._session_id = ""
         self._state = SESSION_IDLE
@@ -684,6 +685,7 @@ class SupervisedAutonomousPracticeSessionService:
             "schema": PRACTICE_SESSION_SCHEMA,
             "contract": PRACTICE_SESSION_CONTRACT,
             "session_id": self._session_id,
+            **({"exploration_request": deepcopy(self._gap)} if self._gap else {}),
             "state": self._state,
             "reason": self._reason,
             "terminal": self._state in SESSION_TERMINAL_STATES,
@@ -876,7 +878,7 @@ class SupervisedAutonomousPracticeSessionService:
         return ""
 
     def start(self, request: PracticeSessionRequest | Mapping[str, Any], *,
-              expected_target: tuple[str, int, int] | None = None) -> PracticeSessionStartResult:
+              expected_target: tuple[str, int, int] | None = None, _experiment=None) -> PracticeSessionStartResult:
         candidate = request if isinstance(request, PracticeSessionRequest) else PracticeSessionRequest.from_dict(request)
         with self._lock:
             if self._closed:
@@ -907,6 +909,7 @@ class SupervisedAutonomousPracticeSessionService:
             return PracticeSessionStartResult(False, "PRACTICE_SESSION_HOST_NOT_IDLE", self.status())
 
         with self._lock:
+            self._gap = None
             self._request = candidate
             self._session_id = f"practice.session.{uuid.uuid4().hex}"
             self._state = SESSION_RUNNING
@@ -931,7 +934,7 @@ class SupervisedAutonomousPracticeSessionService:
             self._last_practice_episode_projection_error = ""
             self._last_postcondition_verification = {}
             worker = threading.Thread(
-                target=self._run_session,
+                target=self._run_session, args=(_experiment,),
                 name=f"practice-session-{self._session_id[-12:]}",
                 daemon=True,
             )
@@ -1778,8 +1781,231 @@ class SupervisedAutonomousPracticeSessionService:
             with self._lock:
                 self._last_practice_episode_projection_error = f"{type(exc).__name__}:{exc}"
 
-    def _run_session(self) -> None:
+    def _submit_action(self, saved_path, requested_run_id, attempt_sequence, remaining_ms,
+                       admit_request, prepared_admission, admit_baseline_at_input):
+        return self._inbox.submit(
+            ResidentRunSavedBlueprintRequest(
+                project_path=saved_path,
+                request_id=f"{self._session_id}.action.{self._action_count + 1}.attempt.{attempt_sequence}",
+                request_admission_check=admit_request,
+                execution_admission_check=prepared_admission,
+                input_dispatch_admission_check=admit_baseline_at_input,
+                run=ResidentRunOptions(
+                    run_timeout_ms=max(1, remaining_ms),
+                    execution_mode="live_auto",
+                    operator_confirmed_real_input=True,
+                    operator_confirmed_target_preparation=True,
+                    emergency_stop_armed=True,
+                    human_takeover_priority=True,
+                    requested_run_id=requested_run_id,
+                    source_surface="resident_supervised_autonomous_practice",
+                ),
+            )
+        )
+
+    def _input_check(self, request, goal, requested_run_id, baseline_admission, baseline):
+        def admit_baseline_at_input(input_request: Any, moment: float) -> dict[str, Any]:
+            # This callback is composed by the existing InputService at
+            # preflight AND the transport's last pre-issue boundary.
+            # Never latch a successful preflight as permission to issue.
+            terminal = self._terminal_signal()
+            if terminal or self._pause_requested:
+                return {"ok": False, "admitted": False, "outcome": "cancelled_before_issue",
+                        "reason": terminal[1] if terminal else PRACTICE_SESSION_PAUSE_REQUESTED}
+            blocker = self._permission_check(request, goal, pinned=True)
+            if blocker:
+                baseline_admission.update(rejected_phase="input_dispatch", rejection_reason=blocker,
+                                          permission_block=blocker)
+                return {"ok": False, "admitted": False, "outcome": "cancelled_before_issue",
+                        "reason": blocker}
+            metadata = dict(input_request.metadata or {})
+            run_refs = [metadata[key] for key in ("run_id", "atomic_input_run_id") if metadata.get(key)]
+            checked_at = max(float(moment), time.monotonic())
+            timing = scene_age_evidence(baseline(), now_monotonic=checked_at)
+            exact_run = bool(run_refs) and all(ref == requested_run_id for ref in run_refs)
+            admitted = exact_run and timing["is_current"] and not baseline_admission.get("rejected_phase")
+            detail = timing["reason"] if exact_run else "input_run_identity_mismatch"
+            fact = {"admitted": bool(admitted), "detail": detail, "timing": timing,
+                    **baseline_admission["binding"], "issue_boundary_monotonic": float(moment),
+                    "checked_at_monotonic": checked_at}
+            checks = baseline_admission.setdefault("input_dispatch", {"check_count": 0})
+            checks["check_count"] += 1
+            checks.setdefault("first_check", fact)
+            checks["last_check"] = fact
+            if not admitted:
+                baseline_admission["rejected_phase"] = "input_dispatch"
+                baseline_admission["rejection_reason"] = PRACTICE_SESSION_CAUSAL_BASELINE_INPUT_REJECTED
+            # These are admission observations, not proof of OS delivery.
+            return {"ok": bool(admitted), "admitted": bool(admitted),
+                    "outcome": "success" if admitted else "cancelled_before_issue",
+                    "reason": "PRACTICE_SESSION_CAUSAL_BASELINE_CURRENT_AT_INPUT" if admitted else PRACTICE_SESSION_CAUSAL_BASELINE_INPUT_REJECTED,
+                    **fact}
+
+        return admit_baseline_at_input
+
+    def _run_exploration(self, request, experiment):
+        """Run only reviewed atoms. The agenda owns final goal confirmation."""
+        from automation_studio.self_authoring_behavior import discover_interaction
+        from automation_studio.observation_barrier import frame_identity_from_scene_state, identity_is_complete
+
+        goal, = request.goals
+        controls = experiment["controls"]
+        choices = experiment["candidates"]
+        target = goal.goal_predicate["scene_path"]
+        atoms = {}
+        identity = None
+        previous = None
+        boundary = SceneStatePostconditionVerifier.application_boundary(self._host)
+        lineage = SceneStatePostconditionVerifier.observation_context(self._host)
+
+        def check():
+            terminal = self._terminal_signal() or self._budget_gate(request, current_run_id=self._current_run_id)
+            if terminal or self._pause_requested:
+                raise PracticeSessionError(terminal[1] if terminal else PRACTICE_SESSION_PAUSE_REQUESTED)
+            error = self._permission_check(request, goal, pinned=True)
+            if error:
+                raise PracticeSessionError(error)
+            SceneStatePostconditionVerifier.revalidate_application_boundary(self._host, boundary)
+            if SceneStatePostconditionVerifier.observation_context(self._host) != lineage:
+                raise PracticeSessionError("SCENE_POSTCONDITION_PRODUCT_CONTEXT_LINEAGE_CHANGED")
+
+        def observe():
+            nonlocal identity, previous
+            check()
+            scene, error = self._observe_fresh()
+            if error:
+                raise PracticeSessionError(error)
+            current = frame_identity_from_scene_state(scene)
+            if (not identity_is_complete(current) or identity is not None and current != identity
+                    or previous and not compare_scene_state_recency(previous, scene).is_newer
+                    or not scene_age_evidence(scene, now_monotonic=time.monotonic())["is_current"]):
+                raise PracticeSessionError("EXPLORATION_OBSERVATION_STALE")
+            identity, previous = current, scene
+            view = scene.get("perception", {}).get("survey")
+            if view is not None and not controls:
+                raise PracticeSessionError("SURVEY_APPROVED_DIRECTIONS_REQUIRED")
+            if controls:
+                present, value = read_scene_path(scene, target)
+                if (not view or view["controls"] != controls or not present or type(value) is not bool
+                        or view["frame_id"] != str(scene["frame_id"])):
+                    raise PracticeSessionError("SURVEY_FRESH_FACTS_REQUIRED")
+                return dict(view, goal=value)
+            values = {cid: read_scene_path(scene, row["path"])[1] for cid, row in choices.items()}
+            values[target] = read_scene_path(scene, target)[1]
+            if not all(type(value) is bool for value in values.values()):
+                raise PracticeSessionError("EXPLORATION_MISSING_FACT")
+            return values
+
+        for cid, row in choices.items():
+            check()
+            prepared = self._final_admission.prewarm_atomic_capability(
+                capability_id=cid, target_dir=self._root / self._session_id)
+            if not prepared or prepared[2].exact_ref() != row["ref"]:
+                raise PracticeSessionError("EXPLORATION_ATOM_CHANGED")
+            _, path, _ = prepared
+            atoms[cid] = path, _SessionAtomicSource(_AtomicCompileHandoff.fingerprint(Path(path)))
+        context = self._host.begin_fresh_cognition_applicability_context()
+        if not context or any(row["environment"] != context.environment_contract_id or
+                              row["scope"] and row["scope"] != context.learning_scope_id
+                              for row in choices.values()):
+            raise PracticeSessionError("EXPLORATION_SCOPE_MISMATCH")
+        if controls:
+            from automation_studio.self_authoring_behavior import explore_viewport
+            movement = {cid for cid,row in choices.items() if row["key"] in controls.values()}
+
+            def center(view):
+                return {(tuple(e["signature"]), tuple(e["center"])) for e in view["entities"]
+                        if e["motion"] == "stationary" and max(abs(c-s/2) for c,s in
+                            zip(e["center"], view["size"])) < min(view["size"])/6}
+
+            experiment["survey"] = {}
+            trials = explore_viewport(choices, controls, experiment["survey"])
+        else:
+            trials = discover_interaction(candidates=choices, switch_goal=target, authorized=True)
+        atom = next(trials)
+        while True:
+            rid = ""
+            if atom is not None:
+                check()
+                path, source = atoms[atom]
+                rid = f"practice-{self._session_id[-12:]}-{self._action_count + 1:06d}"
+                started = self._now_ms()
+                binding = {"binding": {"run_id": rid}}
+                def validate():
+                    check()
+                    if not scene_age_evidence(before, now_monotonic=time.monotonic())["is_current"]:
+                        raise PracticeSessionError(PRACTICE_SESSION_BASELINE_NOT_CURRENT_AT_ADMISSION)
+
+                def acquire(actual):
+                    nonlocal before
+                    if actual != rid or self._verify_pinned_skill_bindings(goal):
+                        raise PracticeSessionError("EXPLORATION_ATOM_CHANGED")
+                    fresh = observe()
+                    if controls:
+                        flow = fresh["flow"]
+                        if (fresh["goal"] or not flow or flow["x"] or flow["y"]
+                                or flow["from"] != settled[-1]["frame_id"]):
+                            raise PracticeSessionError("SURVEY_BASELINE_CHANGED")
+                        if atom not in movement and center(fresh) != center(settled[-1]):
+                            raise PracticeSessionError("SURVEY_SUBJECT_CHANGED")
+                    elif fresh != settled:
+                        raise PracticeSessionError("EXPLORATION_AMBIENT_CHANGE")
+                    before = previous
+                    return before
+
+                before = {}
+                if not source.matches_disk(Path(path)):
+                    raise PracticeSessionError("EXPLORATION_SOURCE_CHANGED")
+                submission = self._submit_action(
+                    path, rid, self._action_count + 1, self._remaining_ms(request), check,
+                    _PreparedObservationAdmission(acquire, validate, atomic_source=source),
+                    self._input_check(request, goal, rid, binding, lambda: before))
+                if not submission.accepted:
+                    raise PracticeSessionError(submission.reason)
+                with self._lock:
+                    self._current_run_id = rid
+                    self._action_count += 1
+                snap, error = self._wait_canonical_terminal(request, rid)
+                receipt = thaw_value(snap.receipt_summary) if snap else {}
+                cleanup = receipt.get("terminal_cleanup_receipt", {})
+                released = cleanup.get("cleanup_complete") is True and cleanup.get("terminal_input_release_confirmed") is True
+                boundary["last_terminal_run_id"] = rid
+                experiment["released"] = released
+                experiment["run_ids"].append(rid)
+                self._record_practice_episode(request=request, goal=goal, attempt_sequence=self._action_count,
+                    attempt_started_at_ms=started, outcome_class=OUTCOME_OBSERVATION_UNCERTAIN,
+                    outcome_reason="EXPLORATION_REVIEW_REQUIRED", before_scene=before, run_id=rid,
+                    run_snapshot=snap, capability_ids=[atom], blueprint_path=path)
+                if error or not released or snap.lifecycle_state != LIFECYCLE_SUCCEEDED or not receipt.get("identity_match"):
+                    raise PracticeSessionError(error or receipt.get("terminal_reason") or "EXPLORATION_RUN_FAILED")
+            settle_frames = 5 if (controls and rid and atom not in movement) else 3
+            settled = [observe() for _ in range(settle_frames)] if controls else observe()
+            if controls and rid:
+                flow = settled[0]["flow"]
+                if not flow or flow["from"] != str(before["frame_id"]):
+                    raise PracticeSessionError("SURVEY_ODOMETRY_UNCERTAIN")
+            if not controls and observe() != settled:
+                raise PracticeSessionError("EXPLORATION_AMBIENT_CHANGE")
+            with self._lock:
+                self._current_run_id = ""
+            try:
+                atom = trials.send((settled, rid))
+            except StopIteration as done:
+                if controls:
+                    self._set_state(SESSION_COMPLETED, "SURVEY_TARGET_OBSERVED")
+                    return
+                experiment["discovery"] = dict(done.value, observation=lineage)
+                self._set_state(SESSION_COMPLETED, "EXPLORATION_REVIEW_REQUIRED")
+                return
+
+    def _run_session(self, experiment=None) -> None:
         request = self._request
+        if experiment is not None:
+            try:
+                self._run_exploration(request, experiment)
+            except (ValueError, RuntimeError, OSError) as exc:
+                self._set_state(*(self._terminal_signal() or (SESSION_FAILED, str(exc))))
+            return
         if request and request.completion_policy == PRACTICE_COMPLETION_STEPWISE and len(request.goals) > 1:
             sink = self._practice_episode_projection
             writer = sink.store.session_writer() if isinstance(sink, AutonomousPracticeEpisodeProjectionService) else nullcontext()
@@ -2053,8 +2279,13 @@ class SupervisedAutonomousPracticeSessionService:
                         continue
                     failure_reason = reason or "PRACTICE_SESSION_NO_PROPOSAL"
                     self._record_practice_episode(request=request, goal=goal, attempt_sequence=attempt_sequence, attempt_started_at_ms=attempt_started_at_ms, outcome_class=OUTCOME_FAILURE, outcome_reason=failure_reason, before_scene=scene_state)
+                    if reason == "NO_SEMANTIC_COMPOSITION_WITHIN_BOUNDS":
+                        self._gap = dict(predicate=goal.goal_predicate, permitted_ids=list(goal.capability_ids),
+                                         max_actions=min(86, request.requested_budget.max_actions - self._action_count),
+                                         max_ms=min(120000, self._remaining_ms(request)),
+                                         excluded_paths=[list(k) for k in sorted(excluded)[:32]], execution_authorized=False)
                     if goal.watch_preempt or reason in {
-                        "NAVIGATION_APPROACH_SKILL_REQUIRED", "NAVIGATION_TARGET_SEARCH_EXHAUSTED", "STEPWISE_STATE_CYCLE"
+                        "NO_SEMANTIC_COMPOSITION_WITHIN_BOUNDS", "NAVIGATION_APPROACH_SKILL_REQUIRED", "NAVIGATION_TARGET_SEARCH_EXHAUSTED", "STEPWISE_STATE_CYCLE"
                     }:
                         self._set_state(SESSION_FAILED, failure_reason)
                         return
@@ -2236,6 +2467,7 @@ class SupervisedAutonomousPracticeSessionService:
                         saved_atom_reused=bool(cached),
                     )
                 atomic_source = None
+                action_cost = 1
                 if cached:
                     saved_path, resolved, atomic_source = cached
                     self._activation.retire_latest_proposal(proposal_id=proposal_id, claim_token=claim_token)
@@ -2316,9 +2548,15 @@ class SupervisedAutonomousPracticeSessionService:
                         continue
 
                     materialization = admitted.materialization
-                    step = materialization.resolved_steps[0]
-                    if stepwise and (step.visual_click or step.bounded_dynamic) and not action_goal.verification_policy:
-                        action_goal = replace(action_goal, verification_policy={"verification_window_ms": 2500})
+                    if stepwise:
+                        step = materialization.resolved_steps[0]
+                        if step.sequence_presses:
+                            action_cost = step.sequence_presses
+                            if self._action_count + action_cost > request.requested_budget.max_actions:
+                                self._set_state(SESSION_FAILED, PRACTICE_SESSION_ACTION_BUDGET_EXHAUSTED)
+                                return
+                        if (step.visual_click or step.bounded_dynamic) and not action_goal.verification_policy:
+                            action_goal = replace(action_goal, verification_policy={"verification_window_ms": 2500})
                     saved_path = _stable_text(
                         getattr(getattr(materialization, "authoring", None), "saved_path", "")
                     ) or _stable_text(getattr(materialization, "target_blueprint_path", ""))
@@ -2330,7 +2568,7 @@ class SupervisedAutonomousPracticeSessionService:
                         if not self._pace_before_next_attempt(request):
                             return
                         continue
-                    if atom_key and not (step.visual_click or step.bounded_dynamic):
+                    if atom_key and not (step.visual_click or step.bounded_dynamic or step.sequence_presses):
                         files = _AtomicCompileHandoff.fingerprint(Path(saved_path))
                         if files:
                             atomic_source = _SessionAtomicSource(files)
@@ -2465,42 +2703,7 @@ class SupervisedAutonomousPracticeSessionService:
                         baseline_admission["rejected_phase"] = phase
                         raise PracticeSessionError(PRACTICE_SESSION_BASELINE_NOT_CURRENT_AT_ADMISSION)
 
-                def admit_baseline_at_input(input_request: Any, moment: float) -> dict[str, Any]:
-                    # This callback is composed by the existing InputService at
-                    # preflight AND the transport's last pre-issue boundary.
-                    # Never latch a successful preflight as permission to issue.
-                    terminal = self._terminal_signal()
-                    if terminal or self._pause_requested:
-                        return {"ok": False, "admitted": False, "outcome": "cancelled_before_issue",
-                                "reason": terminal[1] if terminal else PRACTICE_SESSION_PAUSE_REQUESTED}
-                    blocker = self._permission_check(request, goal, pinned=True)
-                    if blocker:
-                        baseline_admission.update(rejected_phase="input_dispatch", rejection_reason=blocker,
-                                                  permission_block=blocker)
-                        return {"ok": False, "admitted": False, "outcome": "cancelled_before_issue",
-                                "reason": blocker}
-                    metadata = dict(input_request.metadata or {})
-                    run_refs = [metadata[key] for key in ("run_id", "atomic_input_run_id") if metadata.get(key)]
-                    checked_at = max(float(moment), time.monotonic())
-                    timing = scene_age_evidence(causal_baseline, now_monotonic=checked_at)
-                    exact_run = bool(run_refs) and all(ref == requested_run_id for ref in run_refs)
-                    admitted = exact_run and timing["is_current"] and not baseline_admission.get("rejected_phase")
-                    detail = timing["reason"] if exact_run else "input_run_identity_mismatch"
-                    fact = {"admitted": bool(admitted), "detail": detail, "timing": timing,
-                            **baseline_admission["binding"], "issue_boundary_monotonic": float(moment),
-                            "checked_at_monotonic": checked_at}
-                    checks = baseline_admission.setdefault("input_dispatch", {"check_count": 0})
-                    checks["check_count"] += 1
-                    checks.setdefault("first_check", fact)
-                    checks["last_check"] = fact
-                    if not admitted:
-                        baseline_admission["rejected_phase"] = "input_dispatch"
-                        baseline_admission["rejection_reason"] = PRACTICE_SESSION_CAUSAL_BASELINE_INPUT_REJECTED
-                    # These are admission observations, not proof of OS delivery.
-                    return {"ok": bool(admitted), "admitted": bool(admitted),
-                            "outcome": "success" if admitted else "cancelled_before_issue",
-                            "reason": "PRACTICE_SESSION_CAUSAL_BASELINE_CURRENT_AT_INPUT" if admitted else PRACTICE_SESSION_CAUSAL_BASELINE_INPUT_REJECTED,
-                            **fact}
+                admit_baseline_at_input = self._input_check(request, goal, requested_run_id, baseline_admission, lambda: causal_baseline)
 
                 def baseline_rejection_result(source_run_id: str = "") -> dict[str, Any]:
                     result = {
@@ -2547,25 +2750,9 @@ class SupervisedAutonomousPracticeSessionService:
                     watch_sample_observer=record_first_watch_sample,
                     watch_during_wait=watching and not goal.watch_priority and any(
                         g.watch_preempt for g in request.goals[1:]))
-                submission = self._inbox.submit(
-                    ResidentRunSavedBlueprintRequest(
-                        project_path=saved_path,
-                        request_id=f"{self._session_id}.action.{self._action_count + 1}.attempt.{attempt_sequence}",
-                        request_admission_check=lambda: revalidate_action_baseline("request"),
-                        execution_admission_check=prepared_admission,
-                        input_dispatch_admission_check=admit_baseline_at_input,
-                        run=ResidentRunOptions(
-                            run_timeout_ms=max(1, remaining_ms),
-                            execution_mode="live_auto",
-                            operator_confirmed_real_input=True,
-                            operator_confirmed_target_preparation=True,
-                            emergency_stop_armed=True,
-                            human_takeover_priority=True,
-                            requested_run_id=requested_run_id,
-                            source_surface="resident_supervised_autonomous_practice",
-                        ),
-                    )
-                )
+                submission = self._submit_action(
+                    saved_path, requested_run_id, attempt_sequence, remaining_ms,
+                    lambda: revalidate_action_baseline("request"), prepared_admission, admit_baseline_at_input)
                 if not bool(getattr(submission, "accepted", False)) or _stable_text(
                     getattr(submission, "reason", "")
                 ) != REQUEST_RUN_ACCEPTED:
@@ -2585,7 +2772,7 @@ class SupervisedAutonomousPracticeSessionService:
 
                 run_id = _stable_text(getattr(submission, "run_id", ""))
                 with self._lock:
-                    self._action_count += 1
+                    self._action_count += action_cost
                     self._current_run_id = run_id
                     self._current_blueprint_path = str(saved_path)
                     self._updated_at_ms = int(self._now_ms())

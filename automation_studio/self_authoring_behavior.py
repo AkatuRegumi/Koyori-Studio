@@ -800,14 +800,23 @@ __all__ = [
 ]
 
 
-def discover_interaction(
+def discover_interaction(*, switch_goal=None, candidates, authorized, **options):
+    if switch_goal is not None:
+        if authorized is not True or not 1 <= len(candidates) <= 6:
+            raise ValueError("EXPLORATION_REVIEW_REQUIRED")
+        return (yield from _discover_switches(tuple(candidates), switch_goal))
+    return (yield from _discover_visual_interaction(candidates=candidates, authorized=authorized, **options))
+
+
+def _discover_visual_interaction(
     *,
     candidates,
     reversible_keys,
     approach_key,
     leave_key,
     instance_ids,
-    prompt_path,
+    prompt_path=None,
+    movement_keys=(),
     effect_path,
     max_actions,
     timeout_s,
@@ -837,11 +846,15 @@ def discover_interaction(
         or set(candidates) & {approach_key, leave_key}
     ):
         raise ValueError("EXPLORATION_REVIEW_REQUIRED")
+    prompt_path = prompt_path or "perception.visual_cue"
+    if movement_keys and set(movement_keys) != {approach_key, leave_key}:
+        raise ValueError("EXPLORATION_MOVEMENT_PAIR_REQUIRED")
     deadline = time.monotonic() + timeout_s
     evidence = []
     actions = 0
     winner = None
 
+    signatures = []
     visited_runs = set()
     for instance in instance_ids:
         identity = None
@@ -916,20 +929,25 @@ def discover_interaction(
             visited_runs.add(result.run_id)
             views = [result.data_outputs.get("view" + str(i), {}).get("scene_state", {}) for i in range(4)]
             stamp = 0.0
+            prev_fid = None
             for view in views:
                 current = frame_identity_from_scene_state(view)
                 captured = (
                     view.get("perception", {}).get("frame_manifest", {}).get("captured_at_monotonic", 0.0)
                 )
+                fid = str(view.get("frame_id", ""))
                 if (
                     not view.get("fresh")
+                    or not fid
                     or not identity_is_complete(current)
-                    or captured <= stamp
+                    or captured <= 0.0
+                    or captured < stamp
+                    or (captured == stamp and fid == prev_fid)
                     or identity is not None
                     and current != identity
                 ):
                     raise ValueError("PROBE_OBSERVATION_UNKNOWN")
-                stamp, identity = captured, current
+                stamp, prev_fid, identity = captured, fid, current
 
             def fact(scene, path):
                 group, field = path.split(".", 1)
@@ -944,26 +962,53 @@ def discover_interaction(
             state = "OBSERVED"
             if verify:
                 state = canonical_result_verification(result, run_id=result.run_id, project=p)[0]
-                if state not in ("VERIFIED", "REJECTED") or (state == "VERIFIED" and not result.ok):
+                sample = result.data_outputs.get("effect", {}).get("result", {})
+                if sample.get("reason") == "UNATTRIBUTED_SCREEN_CHANGE" and near and sample.get("effect_signature"):
+                    state = "CANDIDATE"
+                if state not in ("CANDIDATE", "VERIFIED", "REJECTED") or (state == "VERIFIED" and not result.ok):
                     raise ValueError("PROBE_EFFECT_UNKNOWN_REVIEW_REQUIRED")
-            evidence.append(dict(instance=instance, run_id=result.run_id, key=key, ready=ready, state=state))
+            evidence.append(dict(instance=instance, run_id=result.run_id, key=key, ready=ready, state=state,
+                                 **({"region": sample["effect_region"], "signature": sample["effect_signature"]}
+                                    if state == "CANDIDATE" else {})))
             return views[-1], ready, state, result.data_outputs.get("effect", {}).get("result", {})
 
-        _, ready, _, _ = yield from request()
+        view, ready, _, _ = yield from request()
         if ready:
             raise ValueError("DISTANT_CONTROL_REQUIRED")
+        rejected = []
+        stagnant = 0
+        while not ready:
+            previous = view["perception"].get("target_area")
+            yield from request(approach_key)
+            view, ready, _, _ = yield from request()
+            area = view["perception"].get("target_area")
+            if not ready:
+                stagnant = stagnant + 1 if not previous or not area or area <= previous else 0
+                if stagnant >= 2:
+                    rejected.append(approach_key)
+                    if not movement_keys or leave_key in rejected:
+                        raise ValueError("PROBE_NO_PROGRESS:" + ",".join(rejected))
+                    other = _experiment_order(movement_keys, {k: False for k in rejected})
+                    if not other:
+                        raise ValueError("PROBE_NO_PROGRESS:" + ",".join(rejected))
+                    approach_key, leave_key = other, approach_key
+                    stagnant = 0
+        # Establish a reversible cue before trying any interaction key.
+        yield from request(leave_key, near=True)
+        _, ready, _, _ = yield from request()
+        if ready:
+            raise ValueError("PROBE_CUE_NOT_REVERSIBLE")
         for key in [winner] if winner else candidates:
             _, ready, state, _ = yield from request(key, verify=True)
             if ready or state != "REJECTED":
                 raise ValueError("PROBE_PRECONDITION_NOT_CONFIRMED")
-        while not ready:
-            yield from request(approach_key)
-            _, ready, _, _ = yield from request()
+        yield from request(approach_key)
         for key in [winner] if winner else candidates:
             _, near, state, effect = yield from request(key, verify=True, near=True)
             if not near:
                 raise ValueError("PROBE_PRECONDITION_CHANGED")
-            if state == "VERIFIED":
+            if state == "CANDIDATE":
+                signatures.append((effect["effect_signature"], effect["effect_region"]))
                 winner = key
                 break
         else:
@@ -981,32 +1026,43 @@ def discover_interaction(
             )
         ):
             raise ValueError("PROBE_PERSISTENCE_UNCONFIRMED")
+    anchor = [a if a == b else None for a, b in zip(signatures[0][1][:2], signatures[1][1][:2])]
+    if signatures[0][0] != signatures[1][0] or anchor.count(None) != 1:
+        raise ValueError("PROBE_AMBIGUOUS_EFFECT_REVIEW_REQUIRED")
     return dict(
+        signature=dict(features=signatures[0][0], anchor=anchor),
         key=winner, prompt_path=prompt_path, effect_path=effect_path, actions=actions, evidence=evidence
     )
 
 
 def propose_discovered_interaction(
-    discovery, *, seed, target, store, capability_id, environment, learning_scope_id, created_at_ms
+    discovery, *, target, store, repository=None, seed=None, capability_id=None, environment=None, learning_scope_id=None, created_at_ms=None
 ):
     """Fill a host-supplied bounded interaction seed. No publication or input authority."""
+    if "sequence" in discovery:
+        p, metadata = _switch_blueprint(discovery, target, repository)
+        assets = _attach_goal_observation(p, discovery["observation"], discovery["target"], target)
+        capability_id = _digest("interaction", [metadata["applicability"], discovery["target"]])
+        terminal = "done"
+        title = p.name
+        reason = "静默对照与复验一致，仍须审阅、实跑并验证目标。"
+    else:
+        return _visual_proposal(discovery, target, store, seed, capability_id, environment, learning_scope_id, created_at_ms)
+    preview, _, _ = _export_interaction(p, metadata, capability_id, terminal, title, target)
+    return store.create_proposal(target, [], preview, title=title, reason=reason, source="self_authoring",
+                                 proposal_kind="new_blueprint", step_evidence=discovery["evidence"], composition_assets=assets)
+
+
+def _visual_proposal(discovery, target, store, seed, capability_id, environment, learning_scope_id, created_at_ms):
     from dataclasses import replace
     from tempfile import TemporaryDirectory
     from automation_studio.blueprint_v2 import save_blueprint_v2
-    from automation_studio.blueprint_v2.models import (
-        BlueprintInterfaceDefinition,
-        BlueprintInterfacePort,
-        BlueprintInterfaceBinding,
-        ProjectCapabilityExport,
-    )
-    from automation_studio.project_capability_composition import canonical_port_contracts
-    from automation_studio.blueprint_live_patch import preview_new_blueprint
     from automation_studio.learned_capability_manifest import build_promoted_learned_capability_manifest
 
     verified = [
         r
         for r in discovery["evidence"]
-        if r["state"] == "VERIFIED" and r["ready"] and r["key"] == discovery["key"]
+        if r["state"] == "CANDIDATE" and r["ready"] and r["key"] == discovery["key"]
     ]
     if len({r["instance"] for r in verified}) != 2 or len({r["run_id"] for r in verified}) != 2:
         raise ValueError("INDEPENDENT_CONFIRMATION_REQUIRED")
@@ -1017,36 +1073,9 @@ def propose_discovered_interaction(
     (terminal,) = [e.dst_node for e in p.edges if e.src_node == verify.id and e.src_port == "success"]
     p.node_map()[action].params["key"] = discovery["key"]
     condition.params["path"] = discovery["prompt_path"]
-    verify.params["scene_path"] = discovery["effect_path"]
-    revision = sha256(_canonical_json(p.to_dict()).encode()).hexdigest()
-    interface = BlueprintInterfaceDefinition(
-        interface_id="interface." + capability_id,
-        definition_document_id="definition." + capability_id,
-        revision_or_hash=revision,
-        ports=[
-            BlueprintInterfacePort("start", "Start", "input", "exec", "exec", required=True),
-            BlueprintInterfacePort("completed", "Completed", "output", "exec", "exec"),
-        ],
-        bindings=[
-            BlueprintInterfaceBinding("start", p.entry_node, "exec_in"),
-            BlueprintInterfaceBinding("completed", terminal, "success"),
-        ],
-    )
-    p.blueprint_interface = interface
-    p.project_capability_exports = [
-        ProjectCapabilityExport(
-            capability_id,
-            interface.interface_id,
-            revision,
-            revision,
-            port_contracts=canonical_port_contracts(interface),
-            display_name=capability_id,
-            metadata={"side_effect_policy": "SEND_INPUT"},
-        )
-    ]
-    preview = preview_new_blueprint(p.to_dict(), source_path=target)
-    if not preview["ok"]:
-        raise ValueError(preview["issues"])
+    verify.params.update(scene_path=discovery["effect_path"], change_signature=discovery["signature"],
+                         calibration_source="")
+    preview, revision, interface = _export_interaction(p, {"side_effect_policy": "SEND_INPUT"}, capability_id, terminal, capability_id, target)
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / target.name
         save_blueprint_v2(preview["candidate"], path)
@@ -1081,3 +1110,367 @@ def propose_discovered_interaction(
         step_evidence=discovery["evidence"],
     )
     return proposal, replace(draft, admission_state="draft")
+
+
+def _experiment_order(options, outcomes):
+    """One mutually exclusive row per experiment plus the null hypothesis."""
+    from automation_studio.cognitive_state import (
+        create_cognitive_state, WorldHypothesisSpec, ScoutQuestionSpec, update_belief_state,
+    )
+
+    names = {f"probe{i:02d}": option for i, option in enumerate(options)}
+    trials = {name: outcomes[value] for name, value in names.items() if value in outcomes}
+    belief = update_belief_state(
+        create_cognitive_state(goal_ref="interaction.discovery"),
+        scene_state={"fresh": True, "trials": trials},
+        hypotheses=[WorldHypothesisSpec(
+            choice, choice, 1.0, {"trials." + name: name == choice for name in names}
+        ) for choice in (*names, "absent")],
+        scout_questions=[ScoutQuestionSpec(name, name, ("trials." + name,), {})
+                         for name in names if name not in trials],
+    )
+    return names.get(belief.recommended_question_id)
+
+
+def explore_viewport(candidates, controls, report):
+    """One reversible action at a time. Observations alone cannot publish a skill."""
+    from automation_studio.temporal_scene_state import CARDINAL_TARGET_DIRECTIONS, ViewportSurvey
+
+    def _moving_near_center(window):
+        for frame in window:
+            w, h = frame["size"]
+            limit = min(w, h) / 3
+            for ent in frame["entities"]:
+                if ent["motion"] in ("moving_independent", "unknown"):
+                    cx, cy = ent["center"]
+                    if max(abs(cx - w / 2), abs(cy - h / 2)) < limit:
+                        return True
+        return False
+
+    memory = ViewportSurvey()
+    ids = {row["key"]: cid for cid, row in candidates.items()}
+    moves = {CARDINAL_TARGET_DIRECTIONS[name]: ids[key] for name, key in controls.items()}
+    probes = [cid for cid in candidates if cid not in moves.values()]
+    direction = None
+    attempted = {}
+    expected_local = None
+    samples, rid = yield None
+    while True:
+        local = memory.integrate(samples, direction)
+        if expected_local is not None and set(local) != expected_local:
+            for _ in range(2):
+                if not _moving_near_center(samples):
+                    break
+                samples, _ = yield None
+                local = memory.integrate(samples, None)
+                if set(local) == expected_local:
+                    break
+            if set(local) != expected_local:
+                raise ValueError("SURVEY_CHANGE_UNSTABLE")
+        expected_local = None
+        report.update(unknown_count=len(memory.tracks), reidentified=memory.reidentified,
+                      avoided=len(memory.avoided), visited=len({memory.origin, *memory.routes.values()}),
+                      inspected_no_affordance=list(memory.checked.values()).count("inspected_no_affordance"),
+                      rejected_candidate=list(memory.checked.values()).count("rejected_candidate"))
+        report["inspections"] = [
+            dict(id=memory.tracks[k]["id"], state=v, proximity_cue=memory.tracks[k].get("proximity_cue", False))
+            for k,v in memory.checked.items()]
+        if all(s["goal"] for s in samples[-2:]):
+            if not rid:
+                raise ValueError("SURVEY_GOAL_ALREADY_PRESENT")
+            return
+        if any(s["goal"] for s in samples):
+            raise ValueError("SURVEY_GOAL_UNSTABLE")
+        centered = [k for k in local if max(abs(a-b) for a,b in zip(k, memory.origin)) <= min(k[2][:2])/2]
+        if not centered and _moving_near_center(samples):
+            for _ in range(2):
+                samples, _ = yield None
+                local = memory.integrate(samples, None)
+                centered = [k for k in local if max(abs(a-b) for a,b in zip(k, memory.origin)) <= min(k[2][:2])/2]
+                if centered:
+                    break
+        if len(centered) > 1:
+            raise ValueError("SURVEY_AMBIGUOUS_SUBJECT")
+        if centered and (subject := centered[0]) not in memory.checked:
+            cues = [k for k in local if k != subject and local[k]["first"] == memory.generation]
+            if len(local) > 1 and not cues and subject not in attempted:
+                memory.landmarks[memory.origin] = set(local)
+            if cues or (subject not in attempted and len(local) > 1 and local[subject]["first"] == memory.generation):
+                local[subject]["proximity_cue"] = True
+                attempted.setdefault(subject, {})
+            if subject in attempted and len(attempted[subject]) < len(probes):
+                cid = _experiment_order(probes, attempted[subject])
+                # Quiet control followed by change, reversal and exact reproduction.
+                quiet, _ = yield None
+                quiet_local = memory.integrate(quiet, None)
+                if set(quiet_local) != set(local) and _moving_near_center(quiet):
+                    for _ in range(2):
+                        quiet, _ = yield None
+                        quiet_local = memory.integrate(quiet, None)
+                        if set(quiet_local) == set(local):
+                            break
+                if set(quiet_local) != set(local) or any(s["goal"] for s in quiet):
+                    raise ValueError("SURVEY_AMBIENT_CHANGE")
+                samples, rid = yield cid
+                if any(s["goal"] for s in samples):
+                    raise ValueError("SURVEY_GOAL_DURING_PROBE")
+                changed = memory.integrate(samples, None)
+                if (subject not in changed or len(set(changed) ^ set(local)) > 1) and _moving_near_center(samples):
+                    for _ in range(2):
+                        samples, _ = yield None
+                        changed = memory.integrate(samples, None)
+                        if subject in changed and len(set(changed) ^ set(local)) <= 1:
+                            break
+                if subject not in changed or len(set(changed) ^ set(local)) > 1:
+                    raise ValueError("SURVEY_AMBIGUOUS_CHANGE")
+                if set(changed) == set(local):
+                    attempted[subject][cid] = False
+                else:
+                    for expected in (local, changed):
+                        samples, rid = yield cid
+                        if any(s["goal"] for s in samples):
+                            raise ValueError("SURVEY_NOT_REPRODUCIBLE")
+                        check_local = memory.integrate(samples, None)
+                        if set(check_local) != set(expected) and _moving_near_center(samples):
+                            for _ in range(2):
+                                samples, _ = yield None
+                                check_local = memory.integrate(samples, None)
+                                if set(check_local) == set(expected):
+                                    break
+                        if set(check_local) != set(expected):
+                            raise ValueError("SURVEY_NOT_REPRODUCIBLE")
+                    memory.checked[subject] = "observed_change"
+                    report["local_change_run_id"] = rid
+                    memory.schedule_rechecks()
+                expected_local = set(changed)
+                samples, rid = yield None
+                direction = None
+                continue
+            memory.checked[subject] = ("rejected_candidate" if subject in attempted else "inspected_no_affordance")
+        direction = memory.next_move(moves)
+        if direction is None:
+            raise ValueError("SURVEY_FRONTIERS_EXHAUSTED")
+        samples, rid = yield moves[direction]
+
+
+def _discover_switches(candidates, target):
+    """Yield approved atom IDs, never keys. The host supplies settled, fresh observations."""
+    from itertools import permutations
+
+    baseline, _ = yield None
+    if any(baseline.values()):
+        raise ValueError("EXPLORATION_NEUTRAL_BASELINE_REQUIRED")
+    evidence = []
+    active = set()
+
+    def probe(atom):
+        scene, run_id = yield atom
+        active.symmetric_difference_update({atom})
+        if any(scene[a] != (a in active) for a in candidates):
+            raise ValueError("EXPLORATION_NOT_REVERSIBLE")
+        evidence.append(dict(run_id=run_id, capability_id=atom, goal_observed=scene[target]))
+        return scene[target]
+
+    for length in (1, 2):
+        options = tuple(permutations(candidates, length))
+        outcomes = {}
+        prefix = ()
+        while (seq := _experiment_order(options, outcomes)):
+            if prefix and prefix != seq[:-1]:
+                if (yield from probe(prefix[0])):
+                    raise ValueError("EXPLORATION_RESET_FAILED")
+                prefix = ()
+            for i, atom in enumerate(seq[len(prefix):], start=len(prefix)):
+                found = yield from probe(atom)
+                if found and i != length - 1:
+                    raise ValueError("EXPLORATION_INCONSISTENT_PREFIX")
+            prefix = () if found else seq[:-1]
+            for atom in reversed(seq[len(prefix):]):
+                if (yield from probe(atom)):
+                    raise ValueError("EXPLORATION_RESET_FAILED")
+            if found:
+                quiet, _ = yield None
+                if quiet != baseline:
+                    raise ValueError("EXPLORATION_AMBIENT_CHANGE")
+                for i, atom in enumerate(seq):
+                    if (yield from probe(atom)) != (i == length - 1):
+                        raise ValueError("EXPLORATION_REPEAT_FAILED")
+                return dict(sequence=seq, evidence=evidence, target=target)
+            outcomes[seq] = False
+    raise ValueError("EXPLORATION_NO_REPRODUCIBLE_SEQUENCE")
+
+def _attach_goal_observation(project, lineage, goal, target):
+    """Copy only the pinned primary-window observer for this goal, never source actions."""
+    from automation_studio.blueprint_v2.models import BlueprintV2Project, BlueprintV2Edge
+    from automation_studio.learned_capability_dependency_closure import (
+        build_learned_capability_dependency_closure, verify_materialized_dependency_closure,
+    )
+
+    if not lineage.get("source_blueprint_path"):
+        return {}  # host-provided scene port
+    source = Path(lineage["source_blueprint_path"])
+    closure = build_learned_capability_dependency_closure(source)
+    if closure["root_blueprint_sha256"] != lineage["source_identity"]["sha256"]:
+        raise ValueError("EXPLORATION_OBSERVER_CHANGED")
+    original = BlueprintV2Project.from_dict(json.loads(source.read_bytes()))
+    candidates = [(node, observer) for node in original.nodes
+                  if node.enabled and node.spec == "orchestrator.scene_state_source"
+                  for observer in node.params.get("perception_profile", {}).get("observers", [])
+                  if observer["output"]["scene_path"] == goal]
+    if len(candidates) != 1:
+        raise ValueError("EXPLORATION_SINGLE_INLINE_OBSERVER_REQUIRED")
+    scene, observer = candidates[0]
+    resources = {r.id: r for r in original.resources}
+    bindings = [edge for edge in original.edges if edge.enabled and edge.kind == "resource"
+                and edge.dst_node == scene.id]
+    if sorted(e.dst_port for e in bindings) != ["capture_source", "capture_transport"]:
+        raise ValueError("EXPLORATION_CAPTURE_BINDINGS_REQUIRED")
+    views = [n for n in project.nodes if n.spec == "orchestrator.scene_state_source"]
+    for edge in bindings:
+        node = original.node_map()[edge.src_node]
+        resource = resources[node.params["resource_id"]]
+        if edge.dst_port == "capture_source" and (
+                resource.value.get("source_kind") != "window_client" or resource.value.get("target_role") != "primary"):
+            raise ValueError("EXPLORATION_PRIMARY_WINDOW_REQUIRED")
+        project.resources.append(resource)
+        project.nodes.append(node)
+        for view in views:
+            project.edges.append(BlueprintV2Edge(view.id + "_" + edge.dst_port, "resource",
+                                                 node.id, edge.src_port, view.id, edge.dst_port))
+    for view in views:
+        view.params["perception_profile"] = dict(scene.params["perception_profile"], observers=[observer])
+    assets = {}
+    template = observer["params"].get("template_resource_id")
+    if template:
+        resource = resources[template]
+        locator = resource.value["path"]
+        if not any(d["kind"] == "template_image" and d["declared_locator"] == locator for d in closure["dependencies"]):
+            raise ValueError("EXPLORATION_TEMPLATE_DEPENDENCY_REQUIRED")
+        relative = f"observations/{target.stem}/{Path(locator).name}"
+        assets[relative] = (source.parent / locator).read_bytes()
+        resource.value["path"] = relative
+        project.resources.append(resource)
+    verify_materialized_dependency_closure(source, closure)
+    return assets
+
+
+def _switch_blueprint(discovery, target, repository):
+    """Inline only self-contained reviewed press atoms. Never flatten arbitrary programs."""
+    from automation_studio.blueprint_v2.models import BlueprintV2Project, BlueprintV2Edge, BlueprintV2Node, Position
+    from automation_studio.learned_capability_composition import prepare_composed_blueprint
+    from automation_studio.input_backend_registry import default_input_backend_descriptor_registry
+
+    sequence = discovery["sequence"]
+    rows = discovery["choices"]
+    goal = discovery["target"]
+    preview, assets = prepare_composed_blueprint(
+        target, [(cid, rows[cid]["revision"]) for cid in sequence],
+        "待复核的交互顺序", repository, step_parameters=[{} for _ in sequence],
+    )
+    if not preview["ok"] or len(assets) != len(sequence):
+        raise ValueError("EXPLORATION_SELF_CONTAINED_ATOMS_REQUIRED")
+    first = rows[sequence[0]]
+    project = BlueprintV2Project("可逆交互 · " + goal, "before_1",
+                                 settings={"real_input": False, "dry_run": True, "run_timeout_ms": 15000})
+    from automation_studio.blueprint_v2.models import BlueprintV2Resource
+    from automation_studio.supervised_desktop_io import SupervisedDesktopIOPolicy, SUPERVISED_DESKTOP_REAL_MODE
+    policy = SupervisedDesktopIOPolicy("sequence.policy", SUPERVISED_DESKTOP_REAL_MODE,
+        "virtual_desktop", ("key_press",), ("window_client",), max_actions=len(sequence),
+        max_action_burst=len(sequence), max_total_duration_ms=15000)
+    previous = None
+
+    def edge(kind, src, port, dst, input_name):
+        project.edges.append(BlueprintV2Edge("link_" + str(len(project.edges)), kind, src, port, dst, input_name))
+
+    def add(name, spec, **params):
+        nonlocal previous
+        project.nodes.append(BlueprintV2Node(name, spec, params=params,
+            position=Position(280.0 * len(project.nodes), 0.0)))
+        if previous:
+            edge("exec", *previous, name, "exec_in")
+        previous = (name, "success")
+
+    for i, (cid, data) in enumerate(zip(sequence, assets.values()), 1):
+        child = BlueprintV2Project.from_dict(json.loads(data))
+        key = child.node_map()[child.entry_node]
+        transports = [r.value for r in child.resources if r.resource_type == "output_transport"]
+        if (len(transports) != 1 or default_input_backend_descriptor_registry().require(
+                transports[0]["backend_id"]).actuation_target_scope != "exact_window"
+                or any(not n.enabled for n in child.nodes) or any(not e.enabled for e in child.edges)
+                or key.spec != "input.key_press" or key.params["key"] != rows[cid]["key"]
+                or child.watchers or child.subblueprint_instances
+                or any(n != key and not n.spec.startswith("resource.") for n in child.nodes)
+                or any(e.kind != "resource" or e.dst_node != key.id for e in child.edges)):
+            raise ValueError("EXPLORATION_EXACT_PRESS_REQUIRED")
+        if i == 1:
+            project.resources = child.resources
+            project.nodes.extend(n for n in child.nodes if n != key)
+        elif child.resources != project.resources:
+            raise ValueError("EXPLORATION_OUTPUT_MISMATCH")
+        before, press = f"before_{i}", f"press_{i}"
+        add(before, "orchestrator.scene_state_source", required_fresh=True)
+        add("idle_" + str(i), "logic.scene_state_path_condition", path=goal, operator="==", expected=False)
+        edge("data", before, "scene_state", previous[0], "scene_state")
+        edge("exec", previous[0], "false", "blocked", "exec_in")
+        previous = (previous[0], "true")
+        add(press, key.spec, **key.params)
+        edge("resource", "limit", "supervised_desktop_io_policy", press, "supervised_desktop_io_policy")
+        for e in child.edges:
+            edge("resource", e.src_node, e.src_port, press, e.dst_port)
+
+    add("effect", "perception.verify_action_effect", effect_kind="scene_path_equals",
+        scene_path=goal, expected_value=True, timeout_ms=1200, require_same_generation=True)
+    edge("data", before, "scene_state", "effect", "scene_state")
+    edge("data", press, "action_receipt", "effect", "action_receipt")
+    edge("exec", "effect", "timeout", "blocked", "exec_in")
+    project.resources.append(BlueprintV2Resource("limit", "supervised_desktop_io_policy", value=policy.to_dict()))
+    project.nodes.append(BlueprintV2Node("limit", "resource.supervised_desktop_io_policy", params={"resource_id": "limit"}, position=Position(520, -340)))
+    add("done", "core.log", message="已验证目标变化")
+    project.nodes.append(BlueprintV2Node("blocked", "core.fail", params={"reason": "INTERACTION_EFFECT_NOT_ESTABLISHED"}, position=Position(1680, 360)))
+    predicate = dict(scene_path=goal, operator="eq", expected=True)
+    meta = dict(intent_family=first["intent"], intent_signature={"goal": goal},
+                preconditions=[], side_effect_policy="SEND_INPUT",
+                applicability=dict(environment_contract_id=first["environment"], learning_scope_id=first["scope"],
+                                   allowed_side_effect_policies=["SEND_INPUT"], composition_family="verified_key_sequence"),
+                verification=dict(**predicate, require_fresh=True, settle_seconds=0.0),
+                effect_signature=dict(kind="verified_scene_state_transition", **predicate),
+                source_atoms=[rows[cid]["ref"] for cid in sequence],
+                replaces=discovery["replaces"], rejected_run=discovery["rejected_run"])
+    return project, meta
+
+
+def _export_interaction(p, metadata, capability_id, terminal, title, target):
+    from automation_studio.blueprint_v2.models import BlueprintInterfaceDefinition, BlueprintInterfacePort, BlueprintInterfaceBinding, ProjectCapabilityExport
+    from automation_studio.project_capability_composition import canonical_port_contracts
+    from automation_studio.blueprint_live_patch import preview_new_blueprint
+
+    revision = sha256(_canonical_json(p.to_dict()).encode()).hexdigest()
+    interface = BlueprintInterfaceDefinition(
+        interface_id="interface." + capability_id,
+        definition_document_id="definition." + capability_id,
+        revision_or_hash=revision,
+        ports=[
+            BlueprintInterfacePort("start", "Start", "input", "exec", "exec", required=True),
+            BlueprintInterfacePort("completed", "Completed", "output", "exec", "exec"),
+        ],
+        bindings=[
+            BlueprintInterfaceBinding("start", p.entry_node, "exec_in"),
+            BlueprintInterfaceBinding("completed", terminal, "success"),
+        ],
+    )
+    p.blueprint_interface = interface
+    p.project_capability_exports = [
+        ProjectCapabilityExport(
+            capability_id,
+            interface.interface_id,
+            revision,
+            revision,
+            port_contracts=canonical_port_contracts(interface),
+            display_name=title,
+            metadata=metadata,
+        )
+    ]
+    preview = preview_new_blueprint(p.to_dict(), source_path=target)
+    if not preview["ok"]:
+        raise ValueError(preview["issues"])
+    return preview, revision, interface

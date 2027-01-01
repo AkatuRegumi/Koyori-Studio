@@ -2192,3 +2192,23 @@ __all__ = [
     "target_identity_from_action_target",
     "target_present",
 ]
+
+
+def attribute_pixel_change(change, *, signature, reference):
+    """A raw change is only an observation. A calibration must recur at its exact anchor."""
+    if reference:
+        if reference.get("status") != "observed" or reference.get("effect_region") != change["region"]:
+            return "COUNTERFACTUAL_NOT_ESTABLISHED"
+        signature = reference["effect_signature"]
+    elif isinstance(signature, dict):
+        if not any(v is not None for v in signature.get("anchor", ())):
+            return "COUNTERFACTUAL_NOT_ESTABLISHED"
+        for axis, value in zip(change["region"][:2], signature["anchor"]):
+            if value is not None and value != axis:
+                return "UNATTRIBUTED_SCREEN_CHANGE"
+        signature = signature.get("features")
+    else:
+        return "UNATTRIBUTED_SCREEN_CHANGE"
+    if not signature or change["signature"] != signature:
+        return "UNATTRIBUTED_SCREEN_CHANGE"
+    return ""

@@ -186,6 +186,7 @@ class ResolvedSemanticCompositionStep:
     side_effect_policy: str
     visual_click: bool = False
     bounded_dynamic: bool = False
+    sequence_presses: int = 0
 
     def exact_ref(self) -> str:
         return f"{self.capability_id}@{self.revision}#{self.content_hash}"
@@ -207,6 +208,7 @@ class ResolvedSemanticCompositionStep:
             "exec_output_port": self.exec_output_port,
             "side_effect_policy": self.side_effect_policy,
             **({"bounded_dynamic": True} if self.bounded_dynamic else {}),
+            **({"sequence_presses": self.sequence_presses} if self.sequence_presses else {}),
         }
 
 
@@ -405,6 +407,7 @@ def _require_bounded_dynamic_skill(project, manifest, closure):
     )
     require(
         len(checks) == 1
+        and not checks[0].params.get("calibration_only")
         and checks[0].params.get("effect_kind") == "scene_path_equals"
         and checks[0].params.get("scene_path") == manifest.effect_signature.get("scene_path")
         and checks[0].params.get("expected_value") == manifest.effect_signature.get("expected")
@@ -548,6 +551,53 @@ def _require_bounded_dynamic_skill(project, manifest, closure):
     require((action.id, True, baseline.id, len(probes)) in seen, "UNREACHABLE_ACTION")
 
 
+def _require_key_sequence(project, manifest, closure):
+    """Only the reviewed one/two-press chain with a fresh negative baseline for each press."""
+    nodes = project.node_map()
+    steps = [n for n in project.nodes if n.spec == "input.key_press"]
+    count = len(steps)
+    goal = manifest.effect_signature.get("scene_path")
+    from automation_studio.input_backend_registry import default_input_backend_descriptor_registry
+    outputs = [r for r in project.resources if r.resource_type == "output_transport"]
+    backends = default_input_backend_descriptor_registry()
+    policies = [r.value for r in project.resources if r.resource_type == "supervised_desktop_io_policy"]
+    if (len(outputs) != 1 or backends.require(outputs[0].value["backend_id"]).actuation_target_scope != "exact_window"
+            or not closure or manifest.admission_state != "approved" or manifest.side_effect_policy != "SEND_INPUT"
+            or project.subblueprint_instances or project.watchers or count not in (1, 2)
+            or not goal or manifest.effect_signature.get("expected") is not True
+            or len(policies) != 1 or policies[0]["max_actions"] != count
+            or policies[0]["allowed_actions"] != ["key_press"] or not policies[0]["allow_human_takeover"]):
+        raise SemanticCompositionProductClosureError("SC4_SEQUENCE_SCOPE_INVALID")
+    specs = {"effect": "perception.verify_action_effect", "done": "core.log", "blocked": "core.fail"}
+    links = {("effect", "success", "done", "exec_in"), ("effect", "timeout", "blocked", "exec_in")}
+    for i in range(1, count + 1):
+        view, idle, press = f"before_{i}", f"idle_{i}", f"press_{i}"
+        specs.update({view: "orchestrator.scene_state_source", idle: "logic.scene_state_path_condition",
+                      press: "input.key_press"})
+        links.update({(view, "success", idle, "exec_in"), (view, "scene_state", idle, "scene_state"),
+                      (idle, "true", press, "exec_in"), (idle, "false", "blocked", "exec_in"),
+                      (press, "success", "effect" if i == count else f"before_{i+1}", "exec_in")})
+    links.update({(view, "scene_state", "effect", "scene_state"), (press, "action_receipt", "effect", "action_receipt")})
+    if (any({e.dst_port for e in project.edges if e.enabled and e.kind == "resource" and e.dst_node == n.id}
+            != {"output_transport", "supervised_desktop_io_policy"} for n in steps)
+            or project.entry_node != "before_1" or
+            {n.id: n.spec for n in project.nodes if not n.spec.startswith("resource.")} != specs
+            or any(not n.enabled for n in project.nodes)
+            or {(e.src_node, e.src_port, e.dst_node, e.dst_port) for e in project.edges
+                if e.enabled and e.kind != "resource"} != links):
+        raise SemanticCompositionProductClosureError("SC4_SEQUENCE_GRAPH_INVALID")
+    verify = nodes["effect"].params
+    if (verify.get("effect_kind") != "scene_path_equals" or verify.get("scene_path") != goal
+            or verify.get("expected_value") is not True or verify.get("calibration_only")
+            or not verify.get("require_same_generation", True)
+            or any(not nodes[f"before_{i}"].params.get("required_fresh")
+                   or nodes[f"idle_{i}"].params.get("path") != goal
+                   or nodes[f"idle_{i}"].params.get("operator") != "=="
+                   or nodes[f"idle_{i}"].params.get("expected") is not False for i in range(1, count + 1))):
+        raise SemanticCompositionProductClosureError("SC4_SEQUENCE_EFFECT_INVALID")
+    return count
+
+
 def _require_visual_click(project, manifest, closure):
     """One approved, window-scoped recognition action per AP1 budget unit."""
     if (manifest.admission_state != "approved" or manifest.side_effect_policy != "SEND_INPUT"
@@ -646,7 +696,9 @@ def _resolve_step(
     project = validate_manifest_blueprint_integrity(manifest, blueprint_path, load_project=True)
     from automation_studio.body_vocabulary import observed_key_press
     dynamic = stepwise and manifest.applicability.get("composition_family") == "bounded_dynamic"
-    visual_click = stepwise and not dynamic and not (
+    sequence = stepwise and manifest.applicability.get("composition_family") == "verified_key_sequence"
+    presses = _require_key_sequence(project, manifest, closure) if sequence else 0
+    visual_click = stepwise and not dynamic and not sequence and not (
         manifest.applicability.get("composition_family") == "verified_atomic_side_effect"
         and not project.subblueprint_instances
         and ([n.spec for n in project.nodes if not n.spec.startswith("resource.")] == ["input.key_press"]
@@ -656,7 +708,7 @@ def _resolve_step(
         _require_bounded_dynamic_skill(project, manifest, closure)
     if visual_click:
         _require_visual_click(project, manifest, closure)
-    if visual_click or dynamic:
+    if visual_click or dynamic or sequence:
         # Hierarchical template references must stay inside the new parent root.
         target.parent.mkdir(parents=True, exist_ok=True)
         local = Path(mkdtemp(prefix="visual_", dir=target.parent)) / blueprint_path.name
@@ -701,7 +753,7 @@ def _resolve_step(
         exec_input_port=exec_inputs[0].port_id,
         exec_output_port=exec_outputs[0].port_id,
         side_effect_policy=manifest.side_effect_policy,
-        visual_click=visual_click, bounded_dynamic=dynamic,
+        visual_click=visual_click, bounded_dynamic=dynamic, sequence_presses=presses,
     )
     return resolved, manifest, blueprint_path.resolve(strict=False)
 
@@ -785,7 +837,7 @@ def materialize_semantic_composition_proposal(
         # Always resolve and integrity-check the exact manifest and asset above.
         # Visual bundles are relocated per action and must never reuse paths.
         key = resolved_rows[0]
-        reusable = _catalogs is not None and len(resolved_rows) == 1 and not (key.visual_click or key.bounded_dynamic)
+        reusable = _catalogs is not None and len(resolved_rows) == 1 and not (key.visual_click or key.bounded_dynamic or key.sequence_presses)
         structural_plan = plan_generalized_multi_stage_composition(
             proposal.goal_ref,
             node_registry,

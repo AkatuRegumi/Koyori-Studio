@@ -1547,6 +1547,129 @@ class ProjectTaskAgenda:
             self._complete(item_id, evidence)
             return True
 
+    def exploration_request(self, item_id, profile, target, *, rejected_run=""):
+        from automation_studio.learned_capability_manifest import load_learned_capability_manifest
+
+        item = self._item(item_id)
+        predicate = item["completion"].get("predicate", {})
+        binding = item.get("skill_binding")
+        if rejected_run:
+            if not binding or item["completion"]["kind"] != "ACTION_THEN_SCENE":
+                return None
+            verified = self.verify_skill_binding(item, allowed_capability_ids=profile["capability_ids"])
+            if verified["composition_family"] != "verified_key_sequence":
+                return None
+            receipt = self.host.revalidate_terminal_evidence(rejected_run)
+            truth = terminal_receipt_truth(receipt)
+            if not truth["body_clean"] or truth["effect_state"] != "REJECTED":
+                return None
+        elif binding or item["completion"]["kind"] != "SCENE_PREDICATE":
+            return None
+        if predicate.get("expected") is not True or predicate.get("operator") not in ("eq", "=="):
+            return None
+        repo = self.registry_repository
+        candidates = {}
+        for row in repo.synchronize(persist=False)["entries"]:
+            cid = row["capability_id"]
+            app = row["applicability"]
+            affordance = app.get("action_affordance") or {}
+            effect = row["effect_signature"]
+            if (cid not in profile["capability_ids"] or not row.get("enabled", True) or row["admission_state"] != "approved"
+                    or app.get("composition_family") != "verified_atomic_side_effect"
+                    or affordance.get("kind") != "body_vocabulary_key_press"
+                    or affordance.get("postcondition_verified_before_admission") is not True
+                    or row["side_effect_policy"] != "SEND_INPUT" or effect.get("expected") is not True
+                    or effect.get("operator") not in ("eq", "==") or not effect.get("scene_path")):
+                continue
+            manifest = load_learned_capability_manifest(repo.root / row["manifest_relative_path"])
+            if any(p["kind"] not in {"environment_contract", "side_effect_policy"} for p in manifest.preconditions):
+                continue
+            if cid in candidates or len(candidates) == 6:
+                return None
+            candidates[cid] = dict(ref=row["entry_key"] + "#" + row["content_hash"],
+                revision=row["revision"], path=effect["scene_path"], key=affordance["physical_control"],
+                environment=app["environment_contract_id"], scope=app.get("learning_scope_id"),
+                intent=row["intent_family"])
+        if (not candidates or predicate["scene_path"] in candidates
+                or len({v["key"] for v in candidates.values()}) != len(candidates)
+                or len({v["intent"] for v in candidates.values()}) != 1
+                or len({v["path"] for v in candidates.values()} | {predicate["scene_path"]}) != len(candidates)+1):
+            return None
+        budget = profile["budget"]
+        controls = {}
+        if not rejected_run and len(candidates) >= 5:
+            _, scene, _ = self._acquire_fresh_scene()
+            perception = scene.get("perception", {})
+            if perception.get("survey_error"):
+                raise TaskPlanError(str(perception["survey_error"]))
+            survey = perception.get("survey")
+            if survey is not None:
+                from automation_studio.temporal_scene_state import CARDINAL_TARGET_DIRECTIONS
+                controls = survey["controls"]
+                if (not isinstance(controls, dict) or set(controls) != set(CARDINAL_TARGET_DIRECTIONS)
+                        or not all(isinstance(key, str) for key in controls.values()) or len(set(controls.values())) != 4
+                        or not set(controls.values()) <= {r["key"] for r in candidates.values()}):
+                    raise TaskPlanError("SURVEY_APPROVED_DIRECTIONS_REQUIRED")
+        return dict(item_id=item_id, predicate=predicate, candidates=candidates, controls=controls,
+                    excluded_paths=[binding] if rejected_run else [], rejected_run=rejected_run,
+                    max_actions=min(86, budget["max_actions"]), max_ms=min(120000, budget["max_session_duration_ms"]),
+                    target=list(target), profile_hash=profile["content_hash"], plan_hash=self.definition["content_hash"],
+                    execution_authorized=False)
+
+    def explore_switches(self, review, profile, target, state_dir):
+        from automation_studio.practice_control_center import build_practice_goal_spec, build_practice_session_request_from_profile
+        from automation_studio.blueprint_live_patch import BlueprintPatchProposalStore
+        from automation_studio.self_authoring_behavior import propose_discovered_interaction
+
+        item = self.next_ready_subtask()
+        if (not item or self.manual_confirmation_items or
+                self.exploration_request(item["item_id"], profile, target, rejected_run=review["rejected_run"]) != review):
+            raise TaskPlanError("EXPLORATION_REVIEW_STALE")
+        choices = review["candidates"]
+        revisions = {cid: c["revision"] for cid, c in choices.items()}
+        goal = build_practice_goal_spec(goal_spec_id=item["item_id"], goal_predicate={
+            "kind": "scene_state_predicate", **review["predicate"]},
+            goal_intent=next(iter(choices.values()))["intent"], composition_family="verified_atomic_side_effect",
+            side_effect_policy="SEND_INPUT", capability_ids=list(choices), required_capability_revisions=revisions)
+        request = build_practice_session_request_from_profile(profile, goals=[goal], requested_budget={
+            **profile["budget"], "max_actions": review["max_actions"], "max_session_duration_ms": review["max_ms"]})
+        experiment = dict(candidates=choices, run_ids=[], released=None, controls=review["controls"])
+        with self.kernel.transition_lock:
+            if self.practice_stop_reason:
+                raise TaskPlanError(self.practice_stop_reason)
+            start = self.practice_session_service.start(request, expected_target=target, _experiment=experiment)
+            if not start.accepted:
+                raise TaskPlanError(start.reason)
+            self.practice_session_id = start.session["session_id"]
+        end = self.practice_session_service.wait_terminal(timeout_s=review["max_ms"]/1000 + 2)
+        if not end["terminal"]:
+            self.request_practice_stop("stop")
+            raise TaskPlanError("EXPLORATION_TIMEOUT")
+        proposal_id = ""
+        if experiment["controls"]:
+            done = (end["state"] == "COMPLETED" and experiment["released"] is True
+                    and not self.practice_stop_reason and self._observe_item_if_satisfied(item["item_id"]))
+            reason = self.practice_stop_reason or end["reason"]
+            if not done and reason == "SURVEY_TARGET_OBSERVED":
+                reason = "SURVEY_GOAL_NOT_CONFIRMED"
+            return dict(stop_reason=reason, stopped_item="" if done else item["item_id"],
+                        survey=experiment.get("survey", {}), projection=self.task_status_projection(),
+                        assistance=None if done else dict(reason=reason, goal=review["predicate"]["scene_path"]),
+                        terminal_input_release_confirmed=experiment["released"],
+                        sessions=[dict(session_id=self.practice_session_id, state=end["state"],
+                                       reason=reason, run_ids=experiment["run_ids"])])
+        if "discovery" in experiment and not self.practice_stop_reason:
+            draft = propose_discovered_interaction(
+                dict(experiment["discovery"], choices=choices, replaces=review["excluded_paths"],
+                     rejected_run=review["rejected_run"]), repository=self.registry_repository,
+                store=BlueprintPatchProposalStore(state_dir),
+                target=Path(state_dir).parent / "generated_blueprints" / (self.practice_session_id + ".blueprint_v2.json"))
+            proposal_id = draft["proposal_id"]
+        return dict(stop_reason=end["reason"], proposal_id=proposal_id, stopped_item=item["item_id"],
+                    terminal_input_release_confirmed=experiment["released"], projection=self.task_status_projection(),
+                    sessions=[dict(session_id=self.practice_session_id, reason=end["reason"], state=end["state"],
+                                   run_ids=experiment["run_ids"], terminal_input_release_confirmed=experiment["released"])])
+
     def request_practice_stop(self, command):
         """Stop this progression, including the gap between two AP1 sessions."""
         with self.kernel.transition_lock:
@@ -1606,6 +1729,7 @@ class ProjectTaskAgenda:
         manual_confirmation_required = False
         stopped_item = ""
         stop_reason = ""
+        rejected_run = ""
         completed_budget = 0
         spent_actions = spent_failures = 0
         started = time.monotonic()
@@ -1812,6 +1936,9 @@ class ProjectTaskAgenda:
                     canonical_effect_classification(raw_receipt, postcondition_verification=raw_post)
                     if raw_receipt else "UNKNOWN"
                 )
+                if (effect_class == "REJECTED" and end.get("state") == "FAILED"
+                        and terminal_receipt_truth(raw_receipt)["body_clean"]):
+                    rejected_run = raw_receipt["run_id"]
                 reason = str(end.get("reason") or end.get("state") or "B2_AP1_SESSION_NOT_COMPLETED")
                 with self.kernel.transition_lock:
                     self.details[item_id] = {
@@ -1867,8 +1994,21 @@ class ProjectTaskAgenda:
             stop_reason = self.practice_stop_reason
         if not stop_reason and completed_budget >= max_iterations:
             stop_reason = "B2_AGENDA_REPAIR_BUDGET_EXHAUSTED"
+        exploration_req = None
+        if self.registry_repository and pinned_target and (rejected_run or
+            stop_reason in ("B2_PRACTICE_GOAL_INTENT_UNRESOLVED", "NO_SEMANTIC_COMPOSITION_WITHIN_BOUNDS")):
+            try:
+                exploration_req = self.exploration_request(
+                    stopped_item, profile, pinned_target, rejected_run=rejected_run
+                )
+            except TaskPlanError as exc:
+                if str(exc) == "SURVEY_CAPACITY":
+                    stop_reason = "SURVEY_CAPACITY"
+                else:
+                    raise
         return {
             "completed_items": completed_items,
+            "exploration_request": exploration_req,
             "stopped_item": stopped_item,
             "stop_reason": stop_reason,
             "sessions": sessions,

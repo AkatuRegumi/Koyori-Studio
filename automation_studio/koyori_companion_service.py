@@ -351,7 +351,9 @@ _COMPANION_DRAFT_SPECS = (
 )
 _CLOUD_SENSITIVE_PATH_RE = re.compile(
     r"""(?i)(?:(?:[a-z]:[\\/](?!/)|\\\\|file://|/(?:home|Users)/)[^\r\n"'`，。；;,]+"""
-    r"""|(?:\w*_)?hwnd\b["']?\s*[=:：]\s*["']?(?:0x[\da-f]+|\d+))"""
+    r"""|(?:\w*_)?hwnd\b["']?\s*[=:：]\s*["']?(?:0x[\da-f]+|\d+)"""
+    r"""|\bBearer\s+[A-Za-z0-9._\-+/=]{8,}"""
+    r"""|\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_\-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})\b)"""
 )
 _BLUEPRINT_DRAFT_SYSTEM = (
     "你是 Koyori 的蓝图草稿规划助手。你只生成供人类审阅的标准 Blueprint v2 草稿 JSON，"

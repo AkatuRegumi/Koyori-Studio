@@ -717,6 +717,9 @@ def _build_builtin_specs() -> tuple[NodeSpec, ...]:
                 ParamSpec("timeout_ms", "验证超时毫秒", "int", default=1200, min_value=0),
                 ParamSpec("require_same_generation", "要求同一捕获代际", "bool", default=True),
                 ParamSpec("prefetch_for_next_scene_source", "供下一场景源复用", "bool", default=True),
+                ParamSpec("change_signature", "已复验的变化特征", "json", default=None),
+                ParamSpec("calibration_only", "仅测量变化，不确认效果", "bool", default=False),
+                ParamSpec("calibration_source", "本次测量节点", "string", default=""),
                 ParamSpec("visibility_path", "效果可见性布尔事实（可选）", "string", default=""),
             ],
             capabilities=[

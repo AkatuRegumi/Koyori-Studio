@@ -231,6 +231,19 @@ def _wait(qt, condition, *, timeout=40):
     assert condition(), "product UI did not finish"
 
 
+def _agenda_terminal(qt, env):
+    # Match Home's monitor cadence. Consume the terminal snapshot once.
+    deadline = time.monotonic() + 75
+    interval = env.panel.timer.interval() / 1000
+    while time.monotonic() < deadline:
+        qt.processEvents()
+        status = env.controller.practice_task_agenda_status()
+        if not status["active"]:
+            return status
+        time.sleep(interval)
+    raise AssertionError("agenda did not finish within 75 seconds")
+
+
 def _language_port(projection, request, **kwargs):
     """Only the real user utterance and the candidate list shown to the provider are visible."""
     assert kwargs["cloud_consent"] and kwargs["sensory_attachment_repository"] is None
@@ -322,7 +335,7 @@ def _review_and_rebind(tmp_path, home, service, desk, registry, qt):
 
 
 @contextmanager
-def _desktop_session(tmp_path, desk, *, input_fault="none", max_actions=14):
+def _desktop_session(tmp_path, desk, *, input_fault="none", max_actions=14, live_review=False):
     """Restartable Home + authenticated loopback Resident; only the device ports are synthetic."""
     with pytest.MonkeyPatch.context() as ports:
         library = LearnedBehaviorLibraryRepository(tmp_path / "learned_library")
@@ -369,6 +382,24 @@ def _desktop_session(tmp_path, desk, *, input_fault="none", max_actions=14):
         recording_observation_port(host, observe)
         ports.setattr(host, "begin_fresh_cognition_applicability_context", context)
         ports.setattr(host, "current_cognition_applicability_context", lambda: state.context)
+        review = None
+        if live_review:
+            from automation_studio.reviewed_learned_capability_admission import ReviewedLearnedCapabilityAdmissionService
+            review = ReviewedLearnedCapabilityAdmissionService(library_repository=library)
+            from hashlib import sha256
+            source = tmp_path / "lamp.blueprint_v2.json"
+            snapshot = host.environment_snapshot
+            ports.setattr(host, "environment_snapshot", lambda: replace(snapshot(),
+                source_blueprint_path=str(source),
+                configured_source_identity={"sha256": "sha256:" + sha256(source.read_bytes()).hexdigest()}))
+
+            def barrier(*, request, cancel_requested):
+                packet = observe()
+                return dict(**packet, status="fresh", observed_at_monotonic=time.monotonic())
+
+            ports.setattr(app, "_build_application_services", lambda req: RuntimeServiceBundle(
+                input_service=native, input_window_service=_WindowService(),
+                scene_state_provider=lambda **kw: observe(), observation_barrier_awaiter=barrier))
         permission = PracticePermissionService(PracticePermissionRepository(tmp_path / "permit.json"),
             window_target_snapshot_provider=lambda: deepcopy(target), window_target_reresolve=host.reresolve_window_target)
         if not permission.list_profiles()["profiles"]:
@@ -385,6 +416,7 @@ def _desktop_session(tmp_path, desk, *, input_fault="none", max_actions=14):
         server = ResidentLocalControlServer(host, inbox, state_dir=tmp_path / "home",
             request_process_stop=lambda reason: None, started_at_ms=int(time.time() * 1000),
             practice_permission_service=permission, practice_session_service=practice,
+            reviewed_learned_capability_admission_service=review,
             learned_capability_registry_repository=registry, practice_episode_service=ap2)
         server.start()
         controller = KoyoriDesktopShellController(state_dir=tmp_path / "home", project_root=tmp_path)

@@ -900,13 +900,28 @@ def test_cloud_chat_scrubs_paths_and_handles_even_in_history(tmp_path):
         task_context_provider=lambda: r"状态 D:\Test Folder\hidden-directory\recent.json，target_hwnd=0xFFAABB",
     )
     try:
-        response = service.chat(r"看看 \\server\share\hidden-chat-folder 的记录", cloud_consent=True,
-                                recent_run_summary={"hwnd": 8421005, "asset": "/home/private/hidden-file.png"})
+        fake_api_key = "sk-proj-" + "AbCdEf1234567890XyZ987654"
+        fake_bearer = "Bearer " + "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+        response = service.chat(
+            rf"看看 \\server\share\hidden-chat-folder 和 {fake_api_key} 与 Authorization: {fake_bearer} 的记录",
+            cloud_consent=True,
+            recent_run_summary={"hwnd": 8421005, "asset": "/home/private/hidden-file.png"},
+        )
         assert response.ok, response
         assert service.chat("刚才为什么停下？", cloud_consent=True).ok
         assert len(projections) == 2
         assert "companion.chat.history" in projections[1]
-        assert not any(value in str(projections) for value in
-                       ("8421005", "FFAABB", "hidden-directory", "hidden-file", "hidden-chat-folder"))
+        assert not any(
+            value in str(projections)
+            for value in (
+                "8421005",
+                "FFAABB",
+                "hidden-directory",
+                "hidden-file",
+                "hidden-chat-folder",
+                fake_api_key[:14],
+                fake_bearer[7:24],
+            )
+        )
     finally:
         service.close()

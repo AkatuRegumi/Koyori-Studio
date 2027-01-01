@@ -41,6 +41,8 @@ class TaskAgendaPanel(QWidget):
         self.permission.setPlaceholderText("选择已启用的练习许可")
         row.addWidget(self.permission, 1)
         self.start_button = self.button(row, "授权并推进计划…", self.start_agenda, "StartTaskAgenda")
+        self.explore_button = self.button(row, "审阅可逆探索…", self.review_exploration, "ReviewExploration")
+        self.explore_button.hide()
         self.confirm_button = self.button(row, "人工确认未决副作用…", self.resolve_pending, "ConfirmTaskAgenda")
         row = QHBoxLayout(); layout.addLayout(row)
         self.controls = [self.button(row, text, lambda cmd=cmd: self.control(cmd), name) for cmd, text, name in (
@@ -71,6 +73,7 @@ class TaskAgendaPanel(QWidget):
             button.setEnabled(active)
         for button in self.local_buttons:
             button.setEnabled(not active)
+        self.explore_button.setVisible(not active and bool(self.resident_status.get("exploration_request")))
         self.start_button.setEnabled(not active and self.coordinator is not None)
         self.confirm_button.setEnabled(not active and bool(self.coordinator and self.coordinator.manual_confirmation_items))
         self.permission.setEnabled(not active)
@@ -92,7 +95,10 @@ class TaskAgendaPanel(QWidget):
             self.agenda_id = live["agenda_id"]
             self._resident_updated(live)
 
-    def start_agenda(self):
+    def review_exploration(self):
+        self.start_agenda(experiment=self.resident_status["exploration_request"])
+
+    def start_agenda(self, *, experiment=None):
         if self.worker is not None or self.coordinator.armed_item or self.coordinator.pending_run:
             raise ValueError("请先结束当前观察或运行关联。")
         profile = self.permission.currentData()
@@ -110,10 +116,24 @@ class TaskAgendaPanel(QWidget):
             "已绑定步骤\n" + ("\n".join(bindings) or "无") + f"\n可用技能（含前置）\n{scope}\n\n"
             "本次为实跑，允许在许可范围内发送真实键鼠输入。只读观察不派发输入。"
             "关闭面板后仍会继续，可随时人工接管或紧急停止。确认本次推进？")
+        if experiment:
+            keys = "\n".join(f"{c['key']} · {cid}@{c['revision']}" for cid, c in experiment["candidates"].items())
+            message = (f"目标 {experiment['predicate']['scene_path']} · 绑定窗口 {profile['target_profile_id']}\n"
+                       f"试探上限 {experiment['max_actions']} 次，{experiment['max_ms']/1000:g} 秒。\n{keys}\n"
+                       "请先将所有开关和目标恢复至未激活状态。将以真实输入逐项尝试单键、双键及逆序复位。请确认每个键都能再次按下还原，"
+                       "不会购买、删除或造成不可逆后果。可随时接管，结果仅供待审。确认全部可逆并授权本次试探？")
+            if experiment.get("controls"):
+                directions = "、".join(f"{title} {experiment['controls'][name]}" for name,title in
+                                     (("up","上"),("down","下"),("left","左"),("right","右")))
+                message = (f"空间探索 · 目标 {experiment['predicate']['scene_path']} · 窗口 {profile['target_profile_id']}\n"
+                           f"移动 {directions}。其余键仅用于可逆交互。\n{keys}\n"
+                           f"最多 {experiment['max_actions']} 次真实按键，{experiment['max_ms']/1000:g} 秒。"
+                           "请确认方向正确、所有操作均可逆且无交易或删除风险。可随时接管。确认授权？")
         if QMessageBox.question(self, "确认本次实跑范围", message, QMessageBox.Yes | QMessageBox.Cancel,
                                 QMessageBox.Cancel) != QMessageBox.Yes:
             return
-        result = self.controller.start_practice_task_agenda(plan=d, profile=profile, operator_confirmed_real_input=True)
+        result = self.controller.start_practice_task_agenda(plan=d, profile=profile, operator_confirmed_real_input=True,
+            **({"confirmed_reversible_experiment": experiment} if experiment else {}))
         self.agenda_id = result["agenda_id"]
         self.resident_status = result
         self.status.setText("常驻端已接收，等待第一项进度。")
@@ -136,6 +156,15 @@ class TaskAgendaPanel(QWidget):
         self.agenda_id = ""
         self._set_active(False)
         reason = result["stop_reason"] or "本次推进结束"
+        if result.get("assistance"):
+            reason = f"探索停止，需要协助 · {result['assistance']['goal']} · {reason}"
+        elif reason == "SURVEY_TARGET_OBSERVED":
+            reason = "已重新观察并确认目标"
+        elif result.get("proposal_id"):
+            reason = "已送往待审蓝图，请审阅、实跑验证并绑定"
+        elif result.get("exploration_request"):
+            reason = ("旧版技能效果已被否定，请复位后审阅重新探索范围（尚未授权）"
+                      if result["exploration_request"].get("rejected_run") else "缺少目标技能，可审阅探索范围（尚未授权）")
         release = {True: "已确认释键", False: "释键未确认，请检查安全隔离", None: "无本次释键证据"}
         self.status.setText(f"{progress} · {reason} · {release[result['terminal_input_release_confirmed']]}")
         self.perform(self._reload_selected)

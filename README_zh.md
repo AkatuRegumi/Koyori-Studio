@@ -23,7 +23,7 @@
 
 两段录像分别来自 [3D 蓝图](examples/perspective_3d_combat_evasion_demo.blueprint_v2.json) 和 [2D 蓝图](examples/boss_mechanic_avoidance_demo.blueprint_v2.json) 的实际运行。Koyori 只看渲染后的 RGB 像素，竞技场在进程内模拟键鼠输入。
 
-[像素发现测试](tests/test_y_series_discovery_and_transfer.py)在合成场景中通过背景纹理测量镜头响应，并在两台装置上复验可逆交互后提交待审蓝图。
+[像素发现测试](tests/test_y_series_discovery_and_transfer.py)在合成场景中通过背景纹理测量镜头响应，并在两台装置上复验可逆交互后提交待审蓝图。[干扰与探索测试](tests/test_z_series_causal_discovery_graduation.py)还检查无关通知误判，以及在单次授权下试探可逆按键组合并提交待审提案。
 
 ## 工作原理
 
@@ -80,6 +80,16 @@
 **实机试跑**分三步。先核对窗口与画面，再录制素材或冻结画面标定，最后选择输入方式并预检试跑。图中冻结的是 3D 演示场的一帧画面。
 
 ![实机试跑工作台中的演示场画面](docs/assets/ui_live_trial_workbench.png)
+
+## 隔离考场验证了什么
+
+- **Z · 因果探索。** 对比静止观察与实际操作，提出不同假设并重复试探，区分动作效果和无关动画。
+- **AA · 第二天上班。** 探索方案经审阅保存、实跑模式验效和明确批准后才能入库。新进程按精确版本复用。效果被否定时，可重新探索、审阅并验证新版，保留旧版记录。
+- **AB · 陌生仓库。** 从移动视口的 RGB 画面发现未知物体，利用背景位移记住走过的区域，用可逆按键复核局部线索。无法确认目标时停止求助。运行 `python -m pytest -q -s tests/test_ab_unfamiliar_warehouse_graduation.py` 查看逐组成绩。
+
+这些测试使用隔离的显示与输入端口，由测试脚本模拟人工审阅决定。AB 需要有纹理的画面、固定步长的四向移动、已批准的按键和可见的完成标准。地图仅在本次会话有效，未覆盖任意操作方式，也不会自行发布新技能。
+
+在 `rgb_discovery` 观察器中选择 `presence_flag` 输出，设置 `survey: true`，用 `survey_controls` 将 `left/right/up/down` 映射到已批准的移动键。另需一至两个经审阅的可逆交互键。
 
 ## 适用范围
 

@@ -160,6 +160,128 @@ class TemporalSceneStateProfile:
         return value
 
 
+class ViewportSurvey:
+    """Session-local cardinal odometry. Only measured transitions create return routes."""
+    def __init__(self):
+        self.origin = (0, 0)
+        self.routes = {}
+        self.blocked = set()
+        self.tracks = {}
+        self.checked = {}
+        self.landmarks = {}
+        self.rechecks = set()
+        self.landmark_changed = False
+        self.silent_recheck_done = False
+        self.reidentified = 0
+        self.avoided = set()
+        self.generation = 0
+        self.scale = {}
+
+    def schedule_rechecks(self):
+        self.landmark_changed = False
+        self.silent_recheck_done = False
+        self.rechecks.update(pos for pos in self.landmarks if pos != self.origin)
+
+    def integrate(self, samples, direction):
+        if len(samples) < 3:
+            raise ValueError("SURVEY_ODOMETRY_UNCERTAIN")
+        first, rest, last = samples[0], samples[1:], samples[-1]
+        for a, b in zip(samples, samples[1:]):
+            if not b["flow"] or b["flow"]["from"] != a["frame_id"]:
+                raise ValueError("SURVEY_ODOMETRY_UNCERTAIN")
+        if any(v["flow"]["x"] or v["flow"]["y"] for v in rest):
+            raise ValueError("SURVEY_VIEW_UNSTABLE")
+        if self.generation:
+            if not first["flow"]:
+                raise ValueError("SURVEY_ODOMETRY_UNCERTAIN")
+            change = (-round(first["flow"]["x"]), -round(first["flow"]["y"]))
+            old = self.origin
+            if any(change):
+                if not direction or sum(a*b for a,b in zip(change,direction)) != sum(map(abs,change)):
+                    raise ValueError("SURVEY_UNEXPECTED_TRANSLATION")
+                axis = tuple(map(abs, direction))
+                if self.scale.setdefault(axis, tuple(map(abs, change))) != tuple(map(abs, change)):
+                    raise ValueError("SURVEY_VARIABLE_STEP")
+                self.origin = tuple(a+b for a,b in zip(old, change))
+                self.routes[old, direction] = self.origin
+                self.routes[self.origin, tuple(-d for d in direction)] = old
+            elif direction:
+                if (old, direction) in self.routes:
+                    raise ValueError("SURVEY_ROUTE_CHANGED")
+                self.blocked.add((old, direction))
+        self.generation += 1
+        # A transient screen overlay must not become a landmark at every camera position.
+        initial = {(tuple(e["center"]), tuple(e["signature"])) for e in first["entities"]}
+        local = {}
+        for e in last["entities"]:
+            if e["motion"] != "stationary":
+                continue
+            x,y = (v-s/2 for v,s in zip(e["center"], last["size"]))
+            visible_at_start = (tuple(e["center"]), tuple(e["signature"])) in initial
+            nearby = max(abs(x), abs(y)) < min(last["size"])/6
+            if not nearby and not visible_at_start:
+                continue
+            key = (self.origin[0]+x, self.origin[1]+y, tuple(e["signature"]))
+            if key not in self.tracks:
+                matches = [k for k, t in self.tracks.items() if k[:2] == key[:2] and k[2][:3] == key[2][:3]
+                           and visual_identity_similarity(t["appearance"], e["appearance"]) >= .95]
+                if len(matches) > 1:
+                    raise ValueError("SURVEY_AMBIGUOUS_IDENTITY")
+                if matches:
+                    key = matches[0]
+            if key not in self.tracks:
+                if len(self.tracks) >= 256:
+                    raise ValueError("SURVEY_ENTITY_LIMIT")
+                self.tracks[key] = dict(id=len(self.tracks), appearance=e["appearance"], first=self.generation, last=self.generation)
+            track = self.tracks[key]
+            if track["last"] < self.generation-1 or (track["last"] < self.generation and not visible_at_start):
+                self.reidentified += 1
+            track.update(last=self.generation, frame_id=e["frame_id"], motion=e["motion"],
+                         box=e["box"], purpose="unknown", contrast=e["contrast"])
+            if nearby:
+                local[key] = track
+        if self.origin in self.rechecks:
+            self.rechecks.remove(self.origin)
+            if set(local) != self.landmarks[self.origin]:
+                self.landmark_changed = True
+                self.blocked = {edge for edge in self.blocked if edge[0] != self.origin}
+        return local
+
+    def next_move(self, directions):
+        from collections import deque
+        for _ in range(2):
+            queue = deque([(self.origin, None)])
+            seen = {self.origin}
+            while queue:
+                at, first = queue.popleft()
+                if at in self.rechecks:
+                    return first
+                # Prefer frontiers leading to uninspected stationary objects.
+                def toward_candidate(d):
+                    step = self.scale.get(tuple(map(abs, d)))
+                    if not step:
+                        return False
+                    dest = tuple(p + delta * n for p, delta, n in zip(at, d, step))
+                    return any(k[:2] == dest and k not in self.checked for k in self.tracks)
+
+                for d in sorted(directions, key=toward_candidate, reverse=True):
+                    edge = (at, d)
+                    if edge in self.blocked:
+                        self.avoided.add(edge)
+                    elif edge not in self.routes:
+                        return first or d
+                    elif self.routes[edge] not in seen:
+                        seen.add(self.routes[edge])
+                        queue.append((self.routes[edge], first or d))
+            if (any(v == "observed_change" for v in self.checked.values())
+                    and not self.landmark_changed and not self.silent_recheck_done and self.blocked):
+                self.silent_recheck_done = True
+                self.blocked.clear()
+                continue
+            return None
+        return None
+
+
 def observed_visual_identity(record, frame):
     """Bounded appearance evidence from this accepted bbox and its leased RGB.
 

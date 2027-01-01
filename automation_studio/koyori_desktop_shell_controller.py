@@ -981,8 +981,9 @@ class KoyoriDesktopShellController:
     def practice_task_agenda_status(self) -> dict[str, Any]:
         return self._request_result(CONTROL_PRACTICE_TASK_AGENDA_STATUS)
 
-    def start_practice_task_agenda(self, *, plan, profile, operator_confirmed_real_input: bool) -> dict[str, Any]:
+    def start_practice_task_agenda(self, *, plan, profile, operator_confirmed_real_input: bool, confirmed_reversible_experiment=None) -> dict[str, Any]:
         return self._request_result(CONTROL_PRACTICE_TASK_AGENDA_START, {
+            **({"confirmed_reversible_experiment": confirmed_reversible_experiment} if confirmed_reversible_experiment is not None else {}),
             "project_id": plan["project_id"], "plan_id": plan["plan_id"], "plan_content_hash": plan["content_hash"],
             "permission_profile_id": profile["profile_id"], "expected_permission_revision": profile["profile_revision"],
             "expected_permission_content_hash": profile["content_hash"],

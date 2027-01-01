@@ -75,7 +75,7 @@ def test_probe_identity_and_visibility(tmp_path):
     scenes = [result.data_outputs[n]["scene_state"] for n in ("initial", "shifted", "returned")]
     motions = [result.input_results[n]["metadata"] for n in ("outward", "reverse")]
     assert identify_camera_response(scenes, motions, "marker")["invert_x"]
-    for case in ("lost", "stall", "binding", "inconsistent"):
+    for case in ("lost", "stall", "binding", "inconsistent", "backwards"):
         frames = deepcopy(scenes)
         if case == "lost":
             frames[1]["entities"] = []
@@ -83,9 +83,21 @@ def test_probe_identity_and_visibility(tmp_path):
             frames[1] = frames[0]
         elif case == "binding":
             frames[2]["perception"]["frame_manifest"]["window_generation"] += 1
+        elif case == "backwards":
+            frames[1]["perception"]["frame_manifest"]["captured_at_monotonic"] = (
+                frames[0]["perception"]["frame_manifest"]["captured_at_monotonic"] - 0.001
+            )
         else:
             next(e for e in frames[2]["entities"] if e["entity_id"] == "marker")["position"]["x"] += 6
         assert identify_camera_response(frames, motions, "marker") is None
+
+    # Distinct frames quantized onto the same Windows monotonic tick must still calibrate.
+    quantized = deepcopy(scenes)
+    quantized[1]["perception"]["frame_manifest"]["captured_at_monotonic"] = (
+        quantized[0]["perception"]["frame_manifest"]["captured_at_monotonic"]
+    )
+    assert quantized[1]["frame_id"] != quantized[0]["frame_id"]
+    assert identify_camera_response(quantized, motions, "marker")["invert_x"]
 
 
 def test_project_catalog_and_grounding(tmp_path):

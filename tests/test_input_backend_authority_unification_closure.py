@@ -308,6 +308,28 @@ def test_supervised_policy_has_no_backend_authority_and_rejects_reintroduction()
         SupervisedDesktopIOPolicy.from_dict(invalid)
 
 
+@pytest.mark.parametrize(
+    "field",
+    (
+        "max_actions",
+        "max_total_duration_ms",
+        "max_actions_per_second",
+        "max_action_burst",
+        "max_target_age_ms",
+    ),
+)
+def test_supervised_policy_from_dict_rejects_explicit_zero_and_bool_budgets(field: str) -> None:
+    zero_payload = _policy().to_dict()
+    zero_payload[field] = 0
+    with pytest.raises(ValueError, match=field):
+        SupervisedDesktopIOPolicy.from_dict(zero_payload)
+
+    bool_payload = _policy().to_dict()
+    bool_payload[field] = False
+    with pytest.raises(ValueError, match=field):
+        SupervisedDesktopIOPolicy.from_dict(bool_payload)
+
+
 def test_materialization_requires_explicit_output_transport_and_adopts_its_backend() -> None:
     backend_id = "foreground_pyautogui"
     transport = OutputTransportResource(

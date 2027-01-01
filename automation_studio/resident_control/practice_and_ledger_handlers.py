@@ -57,23 +57,32 @@ def _agenda_status(server):
         summary[key] = projection[key][:16]
     return {"active": active, "agenda_id": agenda.session.session_id, "read_only": True,
             "practice_session_id": agenda.practice_session_id, "projection": summary,
+            "survey": result.get("survey"), "assistance": result.get("assistance"),
+            "exploration_request": result.get("exploration_request"), "proposal_id": result.get("proposal_id", ""),
             "stop_reason": result.get("stop_reason") or projection["stop_reason"],
             "stopped_item": result.get("stopped_item", ""),
             "sessions": result.get("sessions", []), "reopened_items": result.get("reopened_items", []),
             "terminal_input_release_confirmed": result.get("terminal_input_release_confirmed")}
 
 
-def _advance_agenda(server, agenda, profile, target):
+def _advance_agenda(server, agenda, profile, target, exploration):
     try:
+        if exploration:
+            server._agenda_result = agenda.explore_switches({k: v for k, v in exploration.items() if k != "agenda_id"},
+                                                           profile.to_dict(), target, server._state_dir)
+            return
         # A first negative frame can precede the UI update. Let the original
         # temporal verifier observe the effect without repeating the action.
         outcome = agenda.advance_with_practice(permission_profile=profile, expected_target=target,
             verification_policy={"verification_window_ms": 2500},
             session_timeout_s=profile.budget.max_session_duration_ms / 1000)
+        if outcome.get("exploration_request"):
+            outcome["exploration_request"]["agenda_id"] = agenda.session.session_id
         sessions = outcome["sessions"]
         releases = [s["terminal_input_release_confirmed"] for s in sessions if "terminal_input_release_confirmed" in s]
         server._agenda_result = {
             "projection": outcome["projection"], "stopped_item": outcome["stopped_item"],
+            "exploration_request": outcome.get("exploration_request"),
             "stop_reason": bounded_failure_summary_text(outcome["stop_reason"]),
             "reopened_items": outcome["reopened_items"],
             "sessions": [{**s, "reason": bounded_failure_summary_text(s["reason"]),
@@ -105,6 +114,10 @@ def _task_agenda_request(server, operation, payload):
          "expected_history_revision"} if confirm else
         {"permission_profile_id", "expected_permission_revision", "expected_permission_content_hash",
          "operator_confirmed_real_input"})
+    exploration = None
+    if not confirm and "confirmed_reversible_experiment" in payload:
+        exploration = server._agenda_result["exploration_request"]
+        fields.add("confirmed_reversible_experiment")
     _strict_keys(payload, allowed=fields, required=fields)
     if payload["operator_confirmed_resolution" if confirm else "operator_confirmed_real_input"] is not True:
         raise ValueError("B2_EXPLICIT_USER_CONFIRMATION_REQUIRED")
@@ -144,7 +157,7 @@ def _task_agenda_request(server, operation, payload):
     if min(admitted.binding_generation, admitted.window_generation) < 1:
         raise ValueError("B2_WINDOW_TARGET_NOT_RESOLVED")
     target = (admitted.target_profile_id, admitted.binding_generation, admitted.window_generation)
-    worker = threading.Thread(target=_advance_agenda, args=(server, agenda, profile, target),
+    worker = threading.Thread(target=_advance_agenda, args=(server, agenda, profile, target, exploration),
                               name="resident-task-agenda", daemon=True)
     with server._lifecycle_condition:
         if not server._accept_mutations:

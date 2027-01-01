@@ -94,7 +94,8 @@ def discovery_project():
     for name in ("pulse", "check"):
         project.node_map()[name].params.update(scene_path="facts.changed", visibility_path="")
     project.node_map()["test"].params["key"] = "p"
-    project.node_map()["pulse"].params["prefetch_for_next_scene_source"] = False
+    project.node_map()["pulse"].params.update(prefetch_for_next_scene_source=False, calibration_only=True)
+    project.node_map()["check"].params["calibration_source"] = "pulse"
     project.nodes.append(_node("quiet", "orchestrator.scene_state_source", 960, required_fresh=True))
     project.edges = [
         e for e in project.edges if e.dst_node != "test" and e.id != "bind_returned_scene_state_pulse"
@@ -133,7 +134,8 @@ class Console(UnknownPanorama):
         image[-14:-10, self.width // 2 - 12 : self.width // 2 + 12] = (160, 235, 30)
         x = self.width // 2 + self.start - self.pan
         y = self.height // 2 + self.elevation - self.tilt
-        image[y - 10 : y + 10, x - 10 : x + 10] = self.ink
+        radius = max(4, 10 - max(0, self.distance))
+        image[y-radius:y+radius, x-radius:x+radius] = self.ink
         if self.distance <= 0:
             image[9:21, 18:38] = self.ink
             image[12:18, 21:35] = 0
@@ -288,7 +290,7 @@ def explore(root, devices, candidates=("h", "j", "k"), *, limit=24):
         approach_key="w",
         leave_key="s",
         instance_ids=tuple(devices),
-        prompt_path="facts.ready",
+        movement_keys=("w", "s"),
         effect_path="facts.changed",
         max_actions=limit,
         timeout_s=45,
